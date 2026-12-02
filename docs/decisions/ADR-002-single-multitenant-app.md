@@ -44,3 +44,7 @@ tested reliably. Fallback: two apps in the same monorepo sharing the packages.
   database constraint (the column is nullable).
 - Tests: `tests/integration/tenancy.test.ts` (read/create/update/delete/move across sites, as each site's staff and
   as a visitor), `tests/e2e/pages.spec.ts` (same slug, two hosts).
+- **Plugin bug found in the manual test** (3.93.0): the one-document-per-site view (`site-settings`) sent every user
+  back to the dashboard, because the plugin registers its `GlobalViewRedirect` with `tenantsArrayFieldName` while
+  the component reads `tenantArrayFieldName`. Fixed upstream in 3.94.0. Until we move there, a marked workaround in
+  `payload.config.ts` (`passMultiTenantRedirectProps`) passes both names; delete it with the upgrade.

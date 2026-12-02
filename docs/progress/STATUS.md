@@ -495,11 +495,13 @@ PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Supervisor's manual test of **3.2** (PR on `feat/m3-tenants`), locally: log in as `equipe.upwilling@example.test`
-   and as `benevole.careerboost@example.test` (password in `apps/web/scripts/seed-data.ts`): each sees and edits only
-   its own site's pages and settings; `http://upwilling.localhost:3000/a-propos` and
-   `http://careerboost.localhost:3000/a-propos` show different text. Then the merge (squash), CI on `develop`, the
-   recette deploy (the migration creates both sites and gives the recette admin both), branch deletion.
+1. **3.2 manual test passed** (2026-12-02, run by the agent at the supervisor's request, local admin and dev server):
+   the UpWilling editor and the Career Boost volunteer each see only their site's page and settings; direct links to
+   the other site's page are refused ("not found"), to its settings redirected to their own; the volunteer edited
+   and published their page and only `careerboost.localhost/a-propos` changed. **Found and fixed:** a plugin 3.93.0
+   bug sent everyone from the settings to the dashboard (workaround in `payload.config.ts`, gone with Payload 3.94,
+   ADR-002). Next: PR #41 CI green, then the merge (squash), CI on `develop`, the recette deploy (the migration
+   creates both sites and gives the recette admin both), branch deletion.
 2. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
