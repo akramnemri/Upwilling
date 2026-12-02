@@ -30,7 +30,7 @@ const envSchema = z
       .string()
       .regex(/^([0-9a-f]{40}|local)$/, "must be a full commit SHA or local")
       .default("local"),
-    // Payload (Task 3.1). Required by the cms and migrate roles (Task 3.1b). Locally optional: Payload itself
+    // Payload (Task 3.1). Required by the web (Task 3.2), cms and migrate (Task 3.1b) roles. Locally optional: Payload itself
     // refuses to start without them (src/lib/payload-settings.ts), while public pages keep working.
     DATABASE_URL: z
       .string()
@@ -69,7 +69,7 @@ const envSchema = z
         message: "is invalid: only allowed when APP_ROLE is web",
       });
     }
-    if (env.APP_ROLE === "cms" || env.APP_ROLE === "migrate") {
+    if (env.APP_ROLE === "web" || env.APP_ROLE === "cms" || env.APP_ROLE === "migrate") {
       for (const variable of ["DATABASE_URL", "PAYLOAD_SECRET"] as const) {
         if (env[variable] === undefined) {
           ctx.addIssue({

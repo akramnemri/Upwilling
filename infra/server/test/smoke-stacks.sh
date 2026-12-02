@@ -251,7 +251,7 @@ if recette exec -T postgres pg_isready -U postgres -d app >/dev/null; then pass 
 echo "== Payload on recette (Task 3.1b)"
 expect_status 200 recette-admin.upwilling.fr /admin/login "Payload's login page" "${AUTH[@]}"
 expect_body recette-admin.upwilling.fr /api/ready '"database":"ok"' "${AUTH[@]}"
-expect_body recette.upwilling.fr /api/ready '"database":"not_configured"' "${AUTH[@]}"
+expect_body recette.upwilling.fr /api/ready '"database":"ok"' "${AUTH[@]}"
 app_is_superuser=$(recette exec -T postgres psql -U postgres -d app -Atc \
   "select rolsuper from pg_roles where rolname = 'app'" | tr -d '\r')
 if [[ $app_is_superuser == "f" ]]; then pass "role app exists and is not a superuser"; else fail "role app: superuser='$app_is_superuser'"; fi

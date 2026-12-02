@@ -50,9 +50,18 @@ describe("readiness database check (Task 3.1b)", () => {
 });
 
 describe("seed", () => {
-  it("creates the administrator and the image once, and changes nothing when run again", async () => {
-    expect(await seed(payload)).toEqual({ adminCreated: true, imageCreated: true });
-    expect(await seed(payload)).toEqual({ adminCreated: false, imageCreated: false });
+  it("creates its records once, and changes nothing when run again", async () => {
+    expect((await seed(payload)).created).toEqual([
+      "admin",
+      "staff:upwilling",
+      "staff:careerboost",
+      "settings:upwilling",
+      "page:upwilling",
+      "settings:careerboost",
+      "page:careerboost",
+      "image",
+    ]);
+    expect((await seed(payload)).created).toEqual([]);
 
     const admins = await payload.count({
       collection: "users",

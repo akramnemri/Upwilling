@@ -14,6 +14,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       APP_ROLE: web
       SITE: upwilling
+      # Payload (Task 3.2): the site reads its pages through role `app`; no password in the URL.
+      DATABASE_URL: postgres://app@postgres:5432/app
+      PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 320m
     networks:
       default: {}
@@ -27,6 +34,13 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       APP_ROLE: web
       SITE: careerboost
+      # Payload (Task 3.2): the site reads its pages through role `app`; no password in the URL.
+      DATABASE_URL: postgres://app@postgres:5432/app
+      PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 320m
     networks:
       default: {}

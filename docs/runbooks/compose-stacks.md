@@ -84,6 +84,7 @@ Each folder gets a `.env` from the matching template (`infra/server/.env.edge.ex
   `sudo docker run --rm -it caddy:2.11.7-alpine caddy hash-password` and paste it **between single quotes**.
 - Recette and production: `POSTGRES_PASSWORD` from `openssl rand -hex 32` (a different one per stack, both in the
   password manager). `APP_IMAGE`: see §4.
+- Since Task 3.2 the `web-*` containers read the database too (site pages): same `APP_DB_PASSWORD` and `PAYLOAD_SECRET`.
 - Recette and production, since Task 3.1b: `APP_DB_PASSWORD` (the non-superuser role `app` that Payload uses) and
   `PAYLOAD_SECRET`, each from `openssl rand -hex 32`, different per stack. Production also needs the four `R2_*`
   values (ADR-008): its cms refuses to start without them.

@@ -28,7 +28,15 @@ export default defineConfig({
     url: `http://localhost:${E2E_PORT}/api/health`,
     reuseExistingServer: !isCI,
     timeout: 60_000,
-    env: { DEPLOY_ENV: "local", LOG_LEVEL: "warn" },
+    env: {
+      DEPLOY_ENV: "local",
+      LOG_LEVEL: "warn",
+      // Site pages read the seeded test database (Task 3.2): local PostgreSQL or CI's service container,
+      // same local-only credentials (infra/local/compose.yaml); no password in the URL.
+      DATABASE_URL: "postgres://app@127.0.0.1:55432/app_test",
+      PGPASSWORD: "app-local-only",
+      PAYLOAD_SECRET: "e2e-tests-only-not-a-real-secret-0000000",
+    },
     stdout: "ignore",
     stderr: "pipe",
   },

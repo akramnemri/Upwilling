@@ -11,7 +11,7 @@ test("/api/health answers on any host, including bare localhost (Docker healthch
   expect(await response?.json()).toEqual({ status: "ok" });
 });
 
-test("/api/ready reports ready with the database check still a placeholder (ADR-005)", async ({
+test("/api/ready reports ready, the database included (sites read it since Task 3.2)", async ({
   page,
 }) => {
   const response = await page.goto(localUrl("upwilling.localhost", "/api/ready"));
@@ -19,7 +19,7 @@ test("/api/ready reports ready with the database check still a placeholder (ADR-
   expect(response?.status()).toBe(200);
   expect(await response?.json()).toEqual({
     status: "ready",
-    checks: { config: "ok", database: "not_configured" },
+    checks: { config: "ok", database: "ok" },
   });
 });
 

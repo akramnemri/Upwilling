@@ -11,3 +11,13 @@ export const isAuthenticated: Access = ({ req }) => req.user !== null && req.use
 export function canAccessAdmin({ req }: { req: PayloadRequest }): boolean {
   return req.user !== null && req.user !== undefined;
 }
+
+/**
+ * Editorial collections with drafts: visitors (no user) read published documents only; logged-in users read
+ * everything their tenants allow (the multi-tenant plugin narrows this to their tenants, Task 3.2).
+ */
+export const isPublishedOrAuthenticated: Access = ({ req }) =>
+  req.user !== null && req.user !== undefined ? true : { _status: { equals: "published" } };
+
+/** Nobody, from any request; only migrations and system code (Local API without a user) may do it. */
+export const nobody: Access = () => false;

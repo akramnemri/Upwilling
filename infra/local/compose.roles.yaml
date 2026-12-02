@@ -32,6 +32,9 @@ services:
       LOG_LEVEL: info
       APP_ROLE: web
       SITE: upwilling
+      # Required by the web role (Task 3.2); no database in this project, see the cms service.
+      DATABASE_URL: postgres://app@database.invalid:5432/app
+      PAYLOAD_SECRET: roles-smoke-test-only-not-used-anywhere-else
     ports:
       - "127.0.0.1:3001:3000"
     mem_limit: 512m
