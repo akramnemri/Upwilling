@@ -1,0 +1,28 @@
+import { getPayloadClient } from "../../../lib/payload-client";
+import type { Page } from "../../../payload-types";
+import type { TenantSlug } from "../../core";
+import { findTenantId } from "../../core/server";
+import { PAGE_SLUG_PATTERN } from "../collections/pages";
+
+/**
+ * The published page `slug` of one site, or null (Task 3.2). The tenant is the caller's: always the one resolved
+ * from the request host (core `resolveHost`), never a value from the URL or the body.
+ *
+ * Read as a visitor (no user, access checked): drafts are never returned, and the tenant condition keeps the
+ * other site's page with the same slug out.
+ */
+export async function findPublishedPage(tenant: TenantSlug, slug: string): Promise<Page | null> {
+  if (!PAGE_SLUG_PATTERN.test(slug)) {
+    return null;
+  }
+  const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);
+  const result = await payload.find({
+    collection: "pages",
+    where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
+    draft: false,
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  });
+  return result.docs[0] ?? null;
+}

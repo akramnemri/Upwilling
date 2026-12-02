@@ -17,8 +17,8 @@ const payload = await getPayload({ config });
 try {
   const result = await seed(payload);
   payload.logger.info(
-    `Seed done: administrator ${result.adminCreated ? "created" : "already present"} (${SEED_ADMIN.email}), ` +
-      `image ${result.imageCreated ? "created" : "already present"}.`,
+    `Seed done: ${result.created.length > 0 ? `created ${result.created.join(", ")}` : "nothing new"}; ` +
+      `log in as ${SEED_ADMIN.email} (password in scripts/seed-data.ts).`,
   );
 } finally {
   await payload.destroy();

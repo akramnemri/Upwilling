@@ -1,6 +1,7 @@
 import { getEnv } from "./env";
 import { normalizeError } from "./errors";
 import { getLogger } from "./logger";
+import { getPayloadClient } from "./payload-client";
 
 export type DatabaseCheck = "ok" | "failed" | "not_configured";
 
@@ -31,12 +32,7 @@ export async function checkDatabase(): Promise<DatabaseCheck> {
 }
 
 async function probe(): Promise<void> {
-  // Loaded on demand so containers without a database never evaluate the Payload configuration.
-  const [{ getPayload }, { default: config }] = await Promise.all([
-    import("payload"),
-    import("@payload-config"),
-  ]);
-  const payload = await getPayload({ config });
+  const payload = await getPayloadClient();
   // System check, no user involved: access control does not apply to a readiness probe.
   await payload.count({ collection: "users", overrideAccess: true });
 }

@@ -71,8 +71,12 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
   });
 
   it("accepts each role with the variables it needs", () => {
+    const database = {
+      DATABASE_URL: "postgres://app@postgres:5432/app",
+      PAYLOAD_SECRET: "a".repeat(32),
+    };
     expect(
-      parseEnv({ DEPLOY_ENV: "production", APP_ROLE: "web", SITE: "upwilling" }),
+      parseEnv({ DEPLOY_ENV: "production", APP_ROLE: "web", SITE: "upwilling", ...database }),
     ).toMatchObject({
       APP_ROLE: "web",
       SITE: "upwilling",
@@ -133,9 +137,10 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
     expect(parseEnv(cms)).toMatchObject({ APP_ROLE: "cms", DATABASE_URL: cms.DATABASE_URL });
   });
 
-  it("refuses a cms or migrate container without database or secret", () => {
-    for (const role of ["cms", "migrate"]) {
-      const parse = () => parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: role });
+  it("refuses a web, cms or migrate container without database or secret", () => {
+    for (const role of ["cms", "migrate", "web"]) {
+      const site = role === "web" ? { SITE: "upwilling" } : {};
+      const parse = () => parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: role, ...site });
       expect(parse).toThrow(`DATABASE_URL is missing (required when APP_ROLE is ${role})`);
       expect(parse).toThrow(`PAYLOAD_SECRET is missing (required when APP_ROLE is ${role})`);
     }

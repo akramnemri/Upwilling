@@ -8,9 +8,12 @@ import { fr } from "@payloadcms/translations/languages/fr";
 import { buildConfig } from "payload";
 import sharp from "sharp";
 
+import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
+
 import { getPayloadSettings } from "./lib/payload-settings";
-import { Media } from "./modules/content/payload";
-import { Users } from "./modules/core/payload";
+import { Media, Pages } from "./modules/content/payload";
+import { SiteSettings, Tenants, Users } from "./modules/core/payload";
+import type { Config } from "./payload-types";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const settings = getPayloadSettings();
@@ -45,7 +48,11 @@ export default buildConfig({
   },
   collections: [
     Users,
+    Tenants,
+    SiteSettings,
+    Pages,
     // The upload folder depends on the environment, so it is set here rather than in the module.
+    // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
   ],
   editor: lexicalEditor(),
@@ -63,6 +70,31 @@ export default buildConfig({
   },
   sharp,
   plugins: [
+    // Tenancy (01_ARCHITECTURE.md §6, ADR-002, Task 3.2): adds the `tenant` field to the listed collections and the
+    // `tenants` list to users, filters the admin by the selected site, and refuses writes into a site the user
+    // is not assigned to. Visitors' reads are filtered by the requesting host in the content services.
+    multiTenantPlugin<Config>({
+      tenantsSlug: Tenants.slug,
+      collections: {
+        [Pages.slug]: {},
+        // One settings document per site.
+        [SiteSettings.slug]: { isGlobal: true },
+      },
+      // Deleting a site never deletes its content (tenants cannot be deleted anyway).
+      cleanupAfterTenantDelete: false,
+      // No one sees every site by role until Task 3.3 adds roles: access comes from the user's assigned sites.
+      userHasAccessToAllTenants: () => false,
+      i18n: {
+        translations: {
+          fr: {
+            "nav-tenantSelector-label": "Site",
+            "assign-tenant-button-label": "Changer de site",
+            "assign-tenant-modal-title": "Changer « {{title}} » de site",
+            "field-assignedTenant-label": "Site",
+          },
+        },
+      },
+    }),
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.
     s3Storage({
       enabled: settings.r2 !== undefined,
