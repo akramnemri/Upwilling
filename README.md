@@ -31,8 +31,10 @@ pnpm --filter @upwilling/web seed        # synthetic administrator + one image (
 pnpm dev
 ```
 
-Log into <http://admin.localhost:3000/admin> with the seed account written in `apps/web/scripts/seed-data.ts`
-(local only: the seed refuses any other `DEPLOY_ENV`). Uploaded files land in `apps/web/media/` until R2 exists
+Log into <http://admin.localhost:3000/admin> with the seed accounts written in `apps/web/scripts/seed-data.ts`
+(local only: the seed refuses any other `DEPLOY_ENV`): the administrator sees both sites; one editor per site sees only
+its own (Task 3.2). The seed also publishes an `a-propos` page on each site: <http://upwilling.localhost:3000/a-propos>
+and <http://careerboost.localhost:3000/a-propos> show different text. Uploaded files land in `apps/web/media/` until R2 exists
 (ADR-008). The first visit of the admin compiles for up to a minute; later visits are fast.
 
 The local PostgreSQL listens on `127.0.0.1:55432` and uses at most 256 MB. It does not restart by itself: stop it
@@ -124,6 +126,9 @@ similar values are replaced with `[REDACTED]`. Log through `getLogger()` / `getR
 
 Integration tests need the local PostgreSQL (`docker compose -f infra/local/compose.yaml up -d postgres`). They rebuild
 the `app_test` database from the migrations on every run, so they never touch your `app` data.
+
+End-to-end tests read site pages from the `app_test` database (Task 3.2): start the local PostgreSQL and run
+`pnpm test` (or `pnpm --filter @upwilling/web seed` with `DATABASE_URL` pointing at `app_test`) before `pnpm e2e`.
 
 End-to-end tests run the **production build** with `next start` on port 3100 (`DEPLOY_ENV=local`), so they do not
 clash with `pnpm dev` on 3000. They open the local hosts (`upwilling.localhost:3100`, …) in Chromium. Install the

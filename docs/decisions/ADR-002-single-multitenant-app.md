@@ -28,3 +28,19 @@ Content is separated with Payload's official multi-tenant plugin; `users` and `t
 
 Essai 4 (Task 3.6) shows the multi-tenant plugin cannot express a required rule, or isolation cannot be
 tested reliably. Fallback: two apps in the same monorepo sharing the packages.
+
+## Update 2026-12-02 — Task 3.2: the plugin in place
+
+- `@payloadcms/plugin-multi-tenant@3.93.0` (official, same version as Payload). `tenants` (core) holds the two
+  sites, created by a migration only, slugs immutable and equal to the host map's (`upwilling`, `careerboost`);
+  creating or deleting a tenant is refused to everyone, and `cleanupAfterTenantDelete` is off.
+- Tenant-scoped so far: `pages` (content) and `site-settings` (core, one document per site). `media` stays
+  global until the page builder (Task 5.1, supervisor's choice). Users get the plugin's `tenants` list; nobody has
+  access to every site by role until Task 3.3 (`userHasAccessToAllTenants` returns false).
+- Visitors' reads: the plugin narrows logged-in users only, so the site front end reads through
+  `content/server.ts`, which always filters by the tenant resolved from the host. Published content stays readable
+  through the admin host's REST API by design (it is public).
+- Observed limit: the plugin's tenant field is required in its validation (also for the Local API), not by a
+  database constraint (the column is nullable).
+- Tests: `tests/integration/tenancy.test.ts` (read/create/update/delete/move across sites, as each site's staff and
+  as a visitor), `tests/e2e/pages.spec.ts` (same slug, two hosts).

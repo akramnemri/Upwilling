@@ -1,15 +1,12 @@
 # STATUS
 
-Updated: 2026-11-25 by Claude (session 11 — Task 2.6 merged; M3 started in parallel with M2's PO review; Task 3.1a
-PR #39 on hold; Task 3.1b, Payload on the servers, PR open on top of it.)
+Updated: 2026-12-02 by Claude (session 11 — Tasks 3.1a/3.1b merged and deployed on recette; Task 3.2, tenants,
+PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
-  review on `/dev/demo` is still pending. **Task 3.1 is split** (supervisor's go, 2026-11-25): **3.1a** (this branch,
-  `feat/m3-install-payload`) installs Payload 3.93.0 for local development and CI; **3.1b** wires the servers
-  (migrations in the deploy step, non-superuser database role, `DATABASE_URL`/`PAYLOAD_SECRET` in the server
-  compose files, recette media volume). **PR #39 (3.1a) is on hold** (supervisor, 2026-11-25): it is merged only
-  together with 3.1b, because on its own recette's `/admin` would fail (no secret, no tables there).
+  review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
+  recette with Payload's admin. **3.2** (tenants) is this branch, `feat/m3-tenants`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -58,30 +55,20 @@ PR #39 on hold; Task 3.1b, Payload on the servers, PR open on top of it.)
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- Task: **3.1a — Install Payload (local + CI)** — state: **implemented, PR #39 open, all CI checks green, merge on
-  hold until 3.1b is ready** (supervisor, 2026-11-25); manual test pending. Branch `feat/m3-install-payload`.
-  - Payload **3.93.0** (not 3.94.2: 3.94.x needs Next ≥ 16.4.5; supervisor's choice). Payload requires Node
-    ≥ 24.22.1: Node moved to **24.22.3** (image digest, root `engines`); the supervisor's laptop was upgraded by the
-    agent at their request (winget `OpenJS.NodeJS.24`).
-  - `src/app` split into `(frontend)` (public sites, unchanged) and `(payload)` (admin, REST API); two root layouts,
-    so `global-not-found.tsx` (experimental `globalNotFound`) serves unmatched URLs. GraphQL disabled.
-  - Collections: `users` (core: auth, lockout 5 tries / 10 min, logged-in only) and `media` (content: public read,
-    `alt` localized). Payload entries `modules/<name>/payload.ts` keep React out of the Payload CLI.
-  - Push off everywhere; first migration `20261125_185819_initial`; CI: Postgres service, migrations on a clean
-    database, pending-migration check, integration tests on `app_test`.
-  - ADR updates: 018 (versions), 005 (18 verified), 008 (local storage, R2 wired but off), 014 (cost measured, kept).
-- Task: **3.1b — Payload on the servers** — state: **implemented, PR open** (stacked on #39: branch
-  `feat/m3-payload-servers`, cut from `feat/m3-install-payload`); manual test pending. Supervisor's choices
-  (2026-11-25): one PR; media volume on recette only, production cms requires R2; backup role deferred.
-  - `APP_ROLE=migrate`: `dist/migrate.mjs` (esbuild, ESM, npm packages left external and taken from the standalone
-    `node_modules`), runs the imported migrations, exits 0/1. `cms`/`migrate` require `DATABASE_URL` +
-    `PAYLOAD_SECRET`; production `cms` requires R2. `/api/ready` checks the database where `DATABASE_URL` is set.
-  - Compose: `db-setup` (postgres image, idempotent SQL: role `app`, owner of `app` and `public`) and `migrate`, both
-    under profile `deploy-steps`; cms gets `DATABASE_URL=postgres://app@postgres:5432/app` + `PGPASSWORD`; recette
-    cms mounts volume `media` at `/data/media`.
-  - Agent `prepare_database`: postgres up → db-setup → pre-migration backup (`BACKUP_CONTAINER_<STACK>`; production
-    refuses without it) → migrate → switch. Restores: `pg_restore --role=app` when the role exists.
-  - ADR updates: 024 (deploy order), 026 (restore role), 008 (volume / R2), 005 (role `app`, readiness).
+- Task: **3.2 — Tenants & tenant-scoped content** — state: **implemented, PR open** (branch `feat/m3-tenants`);
+  manual test pending. Supervisor's choices (2026-12-02): media stay global until Task 5.1; web containers use role
+  `app` (a read-only role may come with Task 3.3).
+  - `@payloadcms/plugin-multi-tenant@3.93.0` (+ peer `@payloadcms/ui`). `tenants` (core; created by the migration
+    only, slugs immutable), `site-settings` (core, one per site), `pages` (content: drafts, unique slug per site).
+    Users get the plugin's `tenants` list; `userHasAccessToAllTenants` is off until roles (3.3).
+  - Migration `20261202_152704_tenants_pages_settings`: schema + both sites + every existing account gets both.
+  - Front end: `/[slug]` on site hosts shows a published page of the host's site (`content/server.ts`
+    `findPublishedPage`, tenant id via `core/server.ts` `findTenantId`: visitors cannot query `tenant.slug`).
+    Web containers now need `DATABASE_URL`/`PAYLOAD_SECRET` (env + compose); their readiness checks the database.
+  - Tests: `tests/integration/tenancy.test.ts` (isolation matrix, 19 checks), `tests/e2e/pages.spec.ts`; integration
+    files run one at a time (shared `app_test`). CI seeds `app_test` before e2e.
+  - Found and fixed: Payload writes value imports of types in migrations, which crash under ESM; the ESLint
+    override of Task 3.1a hid it. `consistent-type-imports` is back on for migrations (`pnpm lint --fix`).
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -171,6 +158,16 @@ PR #39 on hold; Task 3.1b, Payload on the servers, PR open on top of it.)
   recette tag moved.
 - 2.6 — Essai 2 proof & report (`docs/phase0/essai-2.md`, visual tolerance 0.05) — merged 2026-11-25 (PR #38,
   `6ad35ac`, squash), CI on `develop` green. M2 closes after the PO design review.
+- 3.1a — Install Payload (local + CI) — merged 2026-11-26 (PR #39, `fd27dac`, squash, by the agent at the
+  supervisor's request), manual test passed (run by the agent at the supervisor's request, 2026-11-26). Recette
+  deployed it with the database steps skipped (release older than 3.1b).
+- 3.1b — Payload on the servers — merged 2026-11-26 (PR #40, `6614ff1`, squash, by the agent at the supervisor's
+  request, after merging `develop` into its branch to absorb #39's squash). Recette deployed it: pre-migration
+  backup `recette-app-20261126T001303Z.dump.age`, migration `20261125_185819_initial`, switch; admin login 200,
+  readiness `database: ok`, every table owned by `app`, media volume writable. First recette admin
+  (`admin@example.test`) created by the agent at the supervisor's request; password only in
+  `C:\upwilling-server\recette\first-admin-login.txt` (never displayed); first-register now refused (403).
+  Still to see: an upload surviving a later deploy.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -498,22 +495,14 @@ PR #39 on hold; Task 3.1b, Payload on the servers, PR open on top of it.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **3.1a manual test passed** (2026-11-26, run by the agent at the supervisor's request, on #40's branch which
-   contains #39): `migrate:fresh` + seed on the local `app` database; French login and dashboard; image uploaded
-   through the admin form (generated PNG, alt text localized "Français") landed in `apps/web/media/` (gitignored)
-   and is served on the admin host only; site hosts answer 404 for `/admin`, `/api/users` and media files; anonymous
-   `/api/users` on the admin host → 403; unknown page → branded French 404. PR #40's CI green (incl. smoke-deploy and
-   smoke-backup). **3.1b's manual test** (recette deploy, first admin, upload kept across a deploy) runs at merge time.
-2. **Laptop prepared on 2026-11-26 by the agent, at the supervisor's request** (values generated, never displayed):
-   `APP_DB_PASSWORD` + `PAYLOAD_SECRET` appended to `C:\upwilling-server\recette\.env`; `C:\upwilling-server\agent\.env`
-   created with `BACKUP_CONTAINER_RECETTE=upwilling-backup-backup-1`; `agent.sh` and `compose.deploy-agent.yaml`
-   replaced by PR #40's versions (previous ones in `agent\previous-before-3.1b\`). **Nothing was started:** all
-   UpWilling containers (recette, backup, funnel, agent) were found stopped since 2026-11-24. Before merging, start
-   them (supervisor, Docker Desktop running): the backup container must run, or recette deploys skip the backup with
-   a log line only if `BACKUP_CONTAINER_RECETTE` is unset — set, a stopped one fails the deploy.
-3. Merge #39, then the 3.1b PR, back to back (squash; retarget 3.1b to `develop` after #39); after each: sync
-   `develop`, check CI, delete the branch. Then watch the recette deploy (agent log) and create the first admin at once.
-3. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running), feedback and
-   decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it.
-4. Then the supervisor closes M2 (or opens follow-up tasks from the review).
+1. Supervisor's manual test of **3.2** (PR on `feat/m3-tenants`), locally: log in as `equipe.upwilling@example.test`
+   and as `benevole.careerboost@example.test` (password in `apps/web/scripts/seed-data.ts`): each sees and edits only
+   its own site's pages and settings; `http://upwilling.localhost:3000/a-propos` and
+   `http://careerboost.localhost:3000/a-propos` show different text. Then the merge (squash), CI on `develop`, the
+   recette deploy (the migration creates both sites and gives the recette admin both), branch deletion.
+2. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
+3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
+4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
+   feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the
+   supervisor closes M2 (or opens follow-up tasks from the review).
 5. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").
