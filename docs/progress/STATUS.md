@@ -69,6 +69,13 @@ PR open.)
     files run one at a time (shared `app_test`). CI seeds `app_test` before e2e.
   - Found and fixed: Payload writes value imports of types in migrations, which crash under ESM; the ESLint
     override of Task 3.1a hid it. `consistent-type-imports` is back on for migrations (`pnpm lint --fix`).
+- **`chore(deps)` Payload 3.94.2 + Next.js 16.4.6** (branch `chore/deps-payload-3.94-next-16.4`, after PR #41): all
+  `@payloadcms/*` 3.93.0 → 3.94.2, `next` and `eslint-config-next` 16.3.8 → 16.4.6 (`apps/web`, `packages/config`,
+  `packages/design-system`). Same set as Payload's template at `v3.94.2`. The Task 3.2 workaround
+  (`passMultiTenantRedirectProps`) is removed; no schema drift, types and import map unchanged. ADR-018 rows updated.
+  State: **PR open**, manual check passed (2026-12-02, agent, local dev server over HTTP with the seed accounts): each
+  single-site editor opening « Réglages des sites » is sent to their own site's settings; the other site's settings
+  answer "not found".
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -502,9 +509,11 @@ PR open.)
    bug sent everyone from the settings to the dashboard (workaround in `payload.config.ts`, gone with Payload 3.94,
    ADR-002). Next: PR #41 CI green, then the merge (squash), CI on `develop`, the recette deploy (the migration
    creates both sites and gives the recette admin both), branch deletion.
-2. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
-3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
-4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
+2. **Payload 3.94.2 / Next 16.4.6 upgrade PR**: CI green (visual regression, Docker smoke), supervisor's review and
+   merge; recette then runs Next 16.4.6 (no migration).
+3. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
+4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
+5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the
    supervisor closes M2 (or opens follow-up tasks from the review).
-5. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").
+6. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").

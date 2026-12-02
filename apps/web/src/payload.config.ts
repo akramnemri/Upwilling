@@ -5,7 +5,7 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { fr } from "@payloadcms/translations/languages/fr";
-import { buildConfig, type Plugin } from "payload";
+import { buildConfig } from "payload";
 import sharp from "sharp";
 
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
@@ -17,28 +17,6 @@ import type { Config } from "./payload-types";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * WORKAROUND for @payloadcms/plugin-multi-tenant 3.93.0 — delete when moving to Payload ≥ 3.94.0 (ADR-018).
- * The plugin registers its GlobalViewRedirect with `tenantsArrayFieldName`/`tenantsArrayTenantFieldName`, but the
- * 3.93.0 component reads `tenantArrayFieldName`/`tenantArrayTenantFieldName`: it then finds no site for anyone and
- * sends every user from the site settings back to the dashboard (found in Task 3.2's manual test). This copies the
- * two props under the names the component reads. Fixed upstream in 3.94.0.
- */
-const passMultiTenantRedirectProps: Plugin = (config) => {
-  for (const action of config.admin?.components?.actions ?? []) {
-    if (
-      typeof action === "object" &&
-      action.path === "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect" &&
-      action.serverProps !== undefined
-    ) {
-      const props: Record<string, unknown> = { ...action.serverProps };
-      props["tenantArrayFieldName"] = props["tenantsArrayFieldName"];
-      props["tenantArrayTenantFieldName"] = props["tenantsArrayTenantFieldName"];
-      action.serverProps = props;
-    }
-  }
-  return config;
-};
 const settings = getPayloadSettings();
 const mediaUpload = typeof Media.upload === "object" ? Media.upload : {};
 
@@ -118,7 +96,6 @@ export default buildConfig({
         },
       },
     }),
-    passMultiTenantRedirectProps,
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.
     s3Storage({
       enabled: settings.r2 !== undefined,

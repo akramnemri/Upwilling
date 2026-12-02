@@ -48,3 +48,5 @@ tested reliably. Fallback: two apps in the same monorepo sharing the packages.
   back to the dashboard, because the plugin registers its `GlobalViewRedirect` with `tenantsArrayFieldName` while
   the component reads `tenantArrayFieldName`. Fixed upstream in 3.94.0. Until we move there, a marked workaround in
   `payload.config.ts` (`passMultiTenantRedirectProps`) passes both names; delete it with the upgrade.
+  **Removed 2026-12-02** with the move to Payload 3.94.2 (ADR-018): the plugin's own redirect works again; manual
+  check repeated (a single-site editor opening « Réglages des sites » lands on their site's settings).
