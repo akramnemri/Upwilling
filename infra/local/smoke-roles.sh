@@ -70,7 +70,9 @@ expect_status 200 3001 upwilling.localhost /
 expect_body 3001 upwilling.localhost / "Notre nouveau site arrive bientôt."
 # Files from apps/web/public are copied into the image separately: check the brand icon is served.
 expect_status 200 3001 upwilling.localhost /brands/upwilling/icon.svg
-expect_status 200 3001 upwilling.localhost /api/ready
+# No database in this project (Task 3.2: sites read their pages from it), so readiness says so: 503.
+expect_status 503 3001 upwilling.localhost /api/ready
+expect_body 3001 upwilling.localhost /api/ready '"database":"failed"'
 # The commit baked in by the publish workflow; "local" for a hand-made build (Task 1.5).
 expect_body 3001 upwilling.localhost /api/version "{\"version\":\"${EXPECTED_VERSION:-local}\"}"
 # Client assets are copied into the image separately from the standalone server: check one is served.

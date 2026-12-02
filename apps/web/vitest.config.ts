@@ -38,6 +38,8 @@ export default defineConfig({
             PAYLOAD_SECRET: "integration-tests-only-not-a-real-secret",
             MEDIA_DIR: join(tmpdir(), "upwilling-integration-media"),
           },
+          // One file at a time: each rebuilds the same test database in its beforeAll.
+          fileParallelism: false,
           // Opening Payload and rebuilding the schema takes a few seconds on a laptop.
           testTimeout: 30_000,
           hookTimeout: 120_000,
