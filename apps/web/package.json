@@ -25,9 +25,11 @@
   "dependencies": {
     "@payloadcms/db-postgres": "3.93.0",
     "@payloadcms/next": "3.93.0",
+    "@payloadcms/plugin-multi-tenant": "3.93.0",
     "@payloadcms/richtext-lexical": "3.93.0",
     "@payloadcms/storage-s3": "3.93.0",
     "@payloadcms/translations": "3.93.0",
+    "@payloadcms/ui": "3.93.0",
     "@upwilling/design-system": "workspace:*",
     "graphql": "16.15.0",
     "lucide-react": "1.61.0",
