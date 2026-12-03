@@ -96,11 +96,12 @@ JS
 }
 # promote <commit>: what the promote workflow does to GHCR.
 promote() {
+  local commit=$1
   # The agent prunes the images of releases older than the previous one (it shares this Docker): pull it back.
-  docker image inspect "$REPO:$1" >/dev/null 2>&1 || docker pull -q "$REPO:$1" >/dev/null
-  docker tag "$REPO:$1" "$REPO:recette"
+  docker image inspect "$REPO:$commit" >/dev/null 2>&1 || docker pull -q "$REPO:$commit" >/dev/null
+  docker tag "$REPO:$commit" "$REPO:recette"
   docker push -q "$REPO:recette" >/dev/null
-  echo "   recette tag -> ${1:0:8}…"
+  echo "   recette tag -> ${commit:0:8}…"
 }
 state() { agent exec -T agent cat "/state/recette/$1" 2>/dev/null | tr -d '\r' || true; }
 # wait_for <state file> <expected commit> <seconds>
