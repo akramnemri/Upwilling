@@ -1,3 +1,4 @@
+import type { Env } from "./env";
 import { normalizeError } from "./errors";
 import { getLogger } from "./logger";
 import { getPayloadClient } from "./payload-client";
@@ -11,7 +12,7 @@ import { getPayloadClient } from "./payload-client";
  * start). Skipped during `next build` and in development, where the server starts Payload on demand.
  */
 export function warmUpPayload(
-  env: { DATABASE_URL?: string | undefined },
+  env: Pick<Env, "DATABASE_URL">,
   load: () => Promise<unknown> = getPayloadClient,
 ): Promise<void> | undefined {
   if (env.DATABASE_URL === undefined) {

@@ -72,6 +72,7 @@ release_with_failing_migration() {
 # release_not_ready_at_first <commit>: a correct release whose first two /api/ready answers are 503, like a cold
 # Payload start on a busy machine (2026-12-03). A preloaded script answers them before the app sees the request.
 release_not_ready_at_first() {
+  local commit=$1
   mkdir -p "$WORK_DIR/slow"
   cat >"$WORK_DIR/slow/not-ready-at-first.cjs" <<'JS'
 const http = require("node:http");
@@ -87,11 +88,11 @@ http.Server.prototype.emit = function (event, req, res) {
   return emit.apply(this, arguments);
 };
 JS
-  printf '%s\n' 'FROM upwilling-web:local' "ENV APP_VERSION=$1" "LABEL org.opencontainers.image.revision=$1" \
+  printf '%s\n' 'FROM upwilling-web:local' "ENV APP_VERSION=$commit" "LABEL org.opencontainers.image.revision=$commit" \
     'COPY not-ready-at-first.cjs /app/not-ready-at-first.cjs' \
     'ENV NODE_OPTIONS=--require=/app/not-ready-at-first.cjs' >"$WORK_DIR/slow/Dockerfile"
-  docker build -q -t "$REPO:$1" "$WORK_DIR/slow" >/dev/null
-  docker push -q "$REPO:$1" >/dev/null
+  docker build -q -t "$REPO:$commit" "$WORK_DIR/slow" >/dev/null
+  docker push -q "$REPO:$commit" >/dev/null
 }
 # promote <commit>: what the promote workflow does to GHCR.
 promote() {

@@ -178,20 +178,23 @@ prepare_database() {
 
 # wait_until_ready <stack> <release dir>: polls /api/ready until it answers 200 or READY_TIMEOUT has passed.
 wait_until_ready() {
+  ready_stack=$1
+  ready_dir=$2
   ready_waited=0
   while :; do
-    ready=$(http_get "$1" "$2" /api/ready)
+    ready=$(http_get "$ready_stack" "$ready_dir" /api/ready)
     case $ready in
       "200 "*)
-        [ "$ready_waited" -gt 0 ] && log "$1" "ready after ${ready_waited}s"
+        [ "$ready_waited" -gt 0 ] && log "$ready_stack" "ready after ${ready_waited}s"
         return 0
         ;;
+      *) ;;
     esac
     if [ "$ready_waited" -ge "$READY_TIMEOUT" ]; then
-      log "$1" "readiness check failed after ${ready_waited}s: $ready"
+      log "$ready_stack" "readiness check failed after ${ready_waited}s: $ready"
       return 1
     fi
-    log "$1" "not ready yet (${ready_waited}s): $ready"
+    log "$ready_stack" "not ready yet (${ready_waited}s): $ready"
     sleep "$READY_INTERVAL"
     ready_waited=$((ready_waited + READY_INTERVAL))
   done
@@ -199,14 +202,17 @@ wait_until_ready() {
 
 # start_release <stack> <release dir> <commit>: up, wait for health, check readiness and version.
 start_release() {
-  if ! stack_compose "$1" "$2" up -d --wait --wait-timeout "$WAIT_TIMEOUT" --remove-orphans; then
-    log "$1" "containers did not become healthy"
+  release_stack=$1
+  release_dir=$2
+  release_commit=$3
+  if ! stack_compose "$release_stack" "$release_dir" up -d --wait --wait-timeout "$WAIT_TIMEOUT" --remove-orphans; then
+    log "$release_stack" "containers did not become healthy"
     return 1
   fi
-  wait_until_ready "$1" "$2" || return 1
-  version=$(http_get "$1" "$2" /api/version)
-  if [ "$version" != "200 {\"version\":\"$3\"}" ]; then
-    log "$1" "version check failed: $version (expected $3)"
+  wait_until_ready "$release_stack" "$release_dir" || return 1
+  version=$(http_get "$release_stack" "$release_dir" /api/version)
+  if [ "$version" != "200 {\"version\":\"$release_commit\"}" ]; then
+    log "$release_stack" "version check failed: $version (expected $release_commit)"
     return 1
   fi
 }
