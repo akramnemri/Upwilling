@@ -96,6 +96,8 @@ JS
 }
 # promote <commit>: what the promote workflow does to GHCR.
 promote() {
+  # The agent prunes the images of releases older than the previous one (it shares this Docker): pull it back.
+  docker image inspect "$REPO:$1" >/dev/null 2>&1 || docker pull -q "$REPO:$1" >/dev/null
   docker tag "$REPO:$1" "$REPO:recette"
   docker push -q "$REPO:recette" >/dev/null
   echo "   recette tag -> ${1:0:8}…"
