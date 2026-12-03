@@ -1,12 +1,13 @@
 # STATUS
 
-Updated: 2026-12-02 by Claude (session 11 — Tasks 3.1a/3.1b merged and deployed on recette; Task 3.2, tenants,
-PR open.)
+Updated: 2026-12-03 by Claude (session 12 — Task 3.2, Payload 3.94.2 / Next 16.4.6 and the readiness fix merged and
+on recette; Task 3.3, roles, PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
-  recette with Payload's admin. **3.2** (tenants) is this branch, `feat/m3-tenants`.
+  recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is this branch,
+  `feat/m3-roles`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -55,35 +56,33 @@ PR open.)
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- Task: **3.2 — Tenants & tenant-scoped content** — state: **implemented, PR open** (branch `feat/m3-tenants`);
-  manual test pending. Supervisor's choices (2026-12-02): media stay global until Task 5.1; web containers use role
-  `app` (a read-only role may come with Task 3.3).
-  - `@payloadcms/plugin-multi-tenant@3.93.0` (+ peer `@payloadcms/ui`). `tenants` (core; created by the migration
-    only, slugs immutable), `site-settings` (core, one per site), `pages` (content: drafts, unique slug per site).
-    Users get the plugin's `tenants` list; `userHasAccessToAllTenants` is off until roles (3.3).
-  - Migration `20261202_152704_tenants_pages_settings`: schema + both sites + every existing account gets both.
-  - Front end: `/[slug]` on site hosts shows a published page of the host's site (`content/server.ts`
-    `findPublishedPage`, tenant id via `core/server.ts` `findTenantId`: visitors cannot query `tenant.slug`).
-    Web containers now need `DATABASE_URL`/`PAYLOAD_SECRET` (env + compose); their readiness checks the database.
-  - Tests: `tests/integration/tenancy.test.ts` (isolation matrix, 19 checks), `tests/e2e/pages.spec.ts`; integration
-    files run one at a time (shared `app_test`). CI seeds `app_test` before e2e.
-  - Found and fixed: Payload writes value imports of types in migrations, which crash under ESM; the ESLint
-    override of Task 3.1a hid it. `consistent-type-imports` is back on for migrations (`pnpm lint --fix`).
-- **`chore(deps)` Payload 3.94.2 + Next.js 16.4.6** (branch `chore/deps-payload-3.94-next-16.4`, after PR #41): all
-  `@payloadcms/*` 3.93.0 → 3.94.2, `next` and `eslint-config-next` 16.3.8 → 16.4.6 (`apps/web`, `packages/config`,
-  `packages/design-system`). Same set as Payload's template at `v3.94.2`. The Task 3.2 workaround
-  (`passMultiTenantRedirectProps`) is removed; no schema drift, types and import map unchanged. ADR-018 rows updated.
-  State: **merged** (PR #42, `f942afe`, 2026-12-02); manual check passed (2026-12-02, agent, local dev server over HTTP with the seed accounts): each
-  single-site editor opening « Réglages des sites » is sent to their own site's settings; the other site's settings
-  answer "not found".
-- **Fix: readiness on a cold start** (branch `fix/ready-cold-start`, after PR #42): the recette deploy of `f942afe`
-  (2026-12-03, right after Docker Desktop started) failed its first `/api/ready` (`database: failed`) and was
-  rolled back to `f6faf9e`. Cause: the first readiness probe starts Payload, which can exceed the probe's 3 s limit
-  on a busy machine; the old image fails the same way locally. Fix: the deploy agent retries `/api/ready` for up to
-  90 s, and production servers with `DATABASE_URL` start Payload at boot (`lib/payload-warm-up.ts`). Smoke test
-  `smoke-deploy.sh` gained a release that is not ready at first. **After the merge:** copy `agent.sh` to
-  `C:\upwilling-server\agent\deploy-agent\` and recreate the agent (runbook §3); the merge moves the recette tag,
-  so recette then deploys the fix and the Payload/Next upgrade together.
+- `develop` = `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
+  the readiness fix (PR #43). See "Last completed tasks".
+- Task: **3.3 — Users, roles & access helpers** — state: **implemented, PR open** (branch `feat/m3-roles`); manual
+  test pending. Supervisor's go on the plan (2026-12-03) with defaults D1–D4:
+  D1 editors create, edit and publish pages, only managers delete them; D2 only a super admin creates accounts and
+  grants roles and sites (managers creating trainers, AC-18, comes later); D3 global media: any content staff adds
+  or edits, only a super admin deletes; D4 the read-only database role for web containers is deferred.
+  - Roles (`core/access/roles.ts`, pure functions): account-wide `users.roles` = `superAdmin` | `staff` | `trainer`
+    (none = public account, Task 3.4); per site, `users.tenants[].role` = `editor` | `manager` (a manager is also an
+    editor; a site row grants nothing without the `staff` role). Admin panel: super admins, staff, trainers.
+  - Access functions (`core/access/rules.ts`): `superAdminOnly`, `contentStaff`, `siteRole(level)`,
+    `publishedOrContentStaff`, `selfOrSuperAdmin`, `superAdminField` (field-level: `roles` and the `tenants` list),
+    `visitorAccessForNonStaff` (the plugin's `accessResultOverride`: trainers and public accounts read pages and
+    settings like a visitor; the plugin alone would refuse them everything). `userHasAccessToAllTenants` = super
+    admin. `authenticated.ts` (`isAuthenticated`, `isPublishedOrAuthenticated`) is gone.
+  - Per collection: pages read published / staff, create editors, update editors, delete managers, versions staff;
+    site-settings read anyone, create super admin, update managers; tenants read staff (own sites), update super
+    admin; media read anyone, create/update content staff, delete super admin; users read/update self (super admin:
+    all), create/delete/unlock super admin.
+  - Migration `20261203_130255_roles`: `users_roles` + `users_tenants.role` (default `editor`); every existing
+    account becomes `superAdmin` (all were administrators; recette has one).
+  - Seed: admin = super admin (no site list), `equipe.upwilling` = UpWilling manager, `benevole.careerboost` =
+    Career Boost editor, new `formateur@example.test` (trainer) and `public@example.test` (public). Running it
+    again resets the seed accounts' roles and sites (never passwords).
+  - Tests: unit `core/access/roles.test.ts` (10); integration `tenancy.test.ts` now the full matrix (super admin,
+    UpWilling manager, Career Boost volunteer, trainer, public account, visitor: admin access, every collection,
+    self-promotion, other accounts, versions, media), 49 integration tests in all.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -183,6 +182,13 @@ PR open.)
   (`admin@example.test`) created by the agent at the supervisor's request; password only in
   `C:\upwilling-server\recette\first-admin-login.txt` (never displayed); first-register now refused (403).
   Still to see: an upload surviving a later deploy.
+- 3.2 — Tenants & tenant-scoped content — merged 2026-12-02 (PR #41, `f6faf9e`, squash), manual test passed
+  (2026-12-02, agent at the supervisor's request). `@payloadcms/plugin-multi-tenant`, `tenants`, per-site
+  `site-settings` and `pages`, `/[slug]` per host, isolation matrix. Details: ADR-002 update.
+- (no task) — Payload 3.94.2 + Next.js 16.4.6 — merged 2026-12-02 (PR #42, `f942afe`); the 3.2 plugin workaround
+  removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
+- (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
+  retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -510,19 +516,15 @@ PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **3.2 manual test passed** (2026-12-02, run by the agent at the supervisor's request, local admin and dev server):
-   the UpWilling editor and the Career Boost volunteer each see only their site's page and settings; direct links to
-   the other site's page are refused ("not found"), to its settings redirected to their own; the volunteer edited
-   and published their page and only `careerboost.localhost/a-propos` changed. **Found and fixed:** a plugin 3.93.0
-   bug sent everyone from the settings to the dashboard (workaround in `payload.config.ts`, gone with Payload 3.94,
-   ADR-002). Next: PR #41 CI green, then the merge (squash), CI on `develop`, the recette deploy (the migration
-   creates both sites and gives the recette admin both), branch deletion.
-2. **Payload 3.94.2 / Next 16.4.6** merged (PR #42, `f942afe`); its recette deploy failed on a cold readiness probe and
-   rolled back. **Readiness fix PR**: CI green, merge, update the agent on the laptop, then check recette serves the
-   new commit.
-3. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
-4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
-5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
+1. **Task 3.3 PR** (`feat/m3-roles`): CI green, then the supervisor's manual test: log into the local admin as each
+   seed account (`pnpm --filter @upwilling/web migrate` then `seed`; password in `scripts/seed-data.ts`) and check
+   what each sees: super admin both sites; UpWilling manager the academy only, its settings editable; Career Boost
+   volunteer the association's pages only, no delete, settings read-only; trainer only their own account; public
+   account refused by the admin. Then merge (squash), CI on `develop`, recette deploy (the migration makes the
+   recette admin a super admin), branch deletion.
+2. Then Task 3.4 (public accounts on both sites) after the supervisor's go. Do not start it before.
+3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
+4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the
    supervisor closes M2 (or opens follow-up tasks from the review).
-6. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").
+5. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").

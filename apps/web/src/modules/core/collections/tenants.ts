@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isAuthenticated, nobody } from "../access";
+import { contentStaff, nobody, superAdminOnly } from "../access";
 import { TENANT_SLUGS } from "../tenancy/hosts";
 
 /**
@@ -16,9 +16,9 @@ export const Tenants: CollectionConfig = {
     description: "Les deux sites servis par l'application. Ils sont créés par l'équipe technique.",
   },
   access: {
-    // The multi-tenant plugin narrows reads and updates to the user's own sites.
-    read: isAuthenticated,
-    update: isAuthenticated,
+    // Staff read their own sites (the multi-tenant plugin narrows the list); only a super admin renames a site.
+    read: contentStaff,
+    update: superAdminOnly,
     create: nobody,
     delete: nobody,
   },

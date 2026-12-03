@@ -124,7 +124,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Comptes ayant accès à l'administration.
+ * Comptes. Seul un super administrateur crée des comptes et attribue rôles et sites.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -132,9 +132,14 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous.
+   */
+  roles?: ('superAdmin' | 'staff' | 'trainer')[] | null;
   tenants?:
     | {
         tenant: number | Tenant;
+        role: 'editor' | 'manager';
         id?: string | null;
       }[]
     | null;
@@ -336,10 +341,12 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  roles?: T;
   tenants?:
     | T
     | {
         tenant?: T;
+        role?: T;
         id?: T;
       };
   updatedAt?: T;

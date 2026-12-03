@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isAuthenticated, isPublishedOrAuthenticated } from "../../core";
+import { contentStaff, publishedOrContentStaff, siteRole } from "../../core";
 
 /** URL part of a page: lowercase letters, digits and single hyphens (`a-propos`, `mentions-legales`). */
 export const PAGE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -20,10 +20,15 @@ export const Pages: CollectionConfig = {
   // Editorial rule (02_CODING_STANDARDS.md §3): drafts, versions, explicit publication.
   versions: { drafts: true },
   access: {
-    read: isPublishedOrAuthenticated,
-    create: isAuthenticated,
-    update: isAuthenticated,
-    delete: isAuthenticated,
+    // Visitors, trainers and public accounts read published pages only; staff read the drafts of their sites.
+    read: publishedOrContentStaff,
+    // Editors and managers write (and publish) the pages of their sites; the multi-tenant plugin refuses a page
+    // in, or moved to, a site the user does not work on. Deleting is for managers (Task 3.3 plan, D1).
+    create: contentStaff,
+    update: siteRole("editor"),
+    delete: siteRole("manager"),
+    // Draft history: staff only (the plugin keeps them to their sites' versions).
+    readVersions: contentStaff,
   },
   // A slug is unique within its site: both sites may have their own `a-propos`.
   indexes: [{ fields: ["tenant", "slug"], unique: true }],

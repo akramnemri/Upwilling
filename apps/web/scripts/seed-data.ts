@@ -1,28 +1,45 @@
 /**
- * Seed data (Tasks 3.1, 3.2), synthetic only. Safe to apply again: existing records are left untouched.
+ * Seed data (Tasks 3.1–3.3), synthetic only. Safe to apply again: existing records are left untouched, except
+ * the roles and sites of the seed accounts, which are reset to the values below (Task 3.3).
  * Run by `pnpm seed` (scripts/seed.ts) and by the integration tests. The two tenants themselves come from
  * a migration, never from here.
  */
 import type { Payload } from "payload";
 import sharp from "sharp";
 
-import type { Page } from "../src/payload-types";
+import type { Page, User } from "../src/payload-types";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
-// All three share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
+// They all share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
 const LOCAL_PASSWORD = "local-admin-only-1";
 
 export const SEED_ADMIN = {
   email: "admin@example.test",
   password: LOCAL_PASSWORD,
   name: "Administrateur local",
+  roles: ["superAdmin"],
 } as const;
 
-/** One editor per site, for the isolation checks (Task 3.2). Roles come with Task 3.3. */
+/**
+ * One staff account per site, for the access matrix (Tasks 3.2, 3.3): the UpWilling team member manages the
+ * academy site, the Career Boost volunteer edits the association's pages (the Essai 4 criterion).
+ */
 export const SEED_STAFF = {
-  upwilling: { email: "equipe.upwilling@example.test", name: "Équipe UpWilling (test)" },
-  careerboost: { email: "benevole.careerboost@example.test", name: "Bénévole Career Boost (test)" },
+  upwilling: {
+    email: "equipe.upwilling@example.test",
+    name: "Équipe UpWilling (test)",
+    siteRole: "manager",
+  },
+  careerboost: {
+    email: "benevole.careerboost@example.test",
+    name: "Bénévole Career Boost (test)",
+    siteRole: "editor",
+  },
 } as const;
+
+/** A trainer (admin login, no content yet) and a public account (no admin access), Task 3.3. */
+export const SEED_TRAINER = { email: "formateur@example.test", name: "Formateur (test)" } as const;
+export const SEED_PUBLIC = { email: "public@example.test", name: "Compte public (test)" } as const;
 
 export const SEED_STAFF_PASSWORD = LOCAL_PASSWORD;
 
@@ -57,20 +74,30 @@ export type SeedResult = { created: string[] };
 export async function seed(payload: Payload): Promise<SeedResult> {
   const created: string[] = [];
   const tenantIds = await findTenantIds(payload);
-  const allTenants = TENANTS.map((tenant) => ({ tenant: tenantIds[tenant] }));
 
-  if (await ensureUser(payload, { ...SEED_ADMIN, tenants: allTenants })) {
+  // A super admin works on every site by role: no site list needed.
+  if (await ensureUser(payload, { ...SEED_ADMIN, roles: [...SEED_ADMIN.roles], tenants: [] })) {
     created.push("admin");
   }
   for (const tenant of TENANTS) {
-    const staff = SEED_STAFF[tenant];
+    const { siteRole, ...staff } = SEED_STAFF[tenant];
     const data = {
       ...staff,
       password: SEED_STAFF_PASSWORD,
-      tenants: [{ tenant: tenantIds[tenant] }],
+      roles: ["staff" as const],
+      tenants: [{ tenant: tenantIds[tenant], role: siteRole }],
     };
     if (await ensureUser(payload, data)) {
       created.push(`staff:${tenant}`);
+    }
+  }
+  const others = [
+    { ...SEED_TRAINER, roles: ["trainer" as const], key: "trainer" },
+    { ...SEED_PUBLIC, roles: [], key: "public" },
+  ];
+  for (const { key, ...account } of others) {
+    if (await ensureUser(payload, { ...account, password: SEED_STAFF_PASSWORD, tenants: [] })) {
+      created.push(key);
     }
   }
 
@@ -147,17 +174,35 @@ async function findTenantIds(payload: Payload): Promise<Record<TenantSlug, numbe
   return { upwilling: ids.upwilling, careerboost: ids.careerboost };
 }
 
-/** Creates the user unless one with this email exists; returns whether it was created. */
-async function ensureUser(
-  payload: Payload,
-  data: { email: string; password: string; name: string; tenants: { tenant: number }[] },
-): Promise<boolean> {
-  const existing = await payload.count({
+type SeedAccount = {
+  email: string;
+  password: string;
+  name: string;
+  roles: NonNullable<User["roles"]>;
+  tenants: NonNullable<User["tenants"]>;
+};
+
+/**
+ * Creates the user unless one with this email exists; returns whether it was created. An existing seed account
+ * gets its roles and sites reset (the Task 3.3 migration made every earlier account a super admin), never its
+ * password.
+ */
+async function ensureUser(payload: Payload, data: SeedAccount): Promise<boolean> {
+  const existing = await payload.find({
     collection: "users",
     where: { email: { equals: data.email } },
+    depth: 0,
+    limit: 1,
     overrideAccess: true,
   });
-  if (existing.totalDocs > 0) {
+  const found = existing.docs[0];
+  if (found !== undefined) {
+    await payload.update({
+      collection: "users",
+      id: found.id,
+      data: { roles: data.roles, tenants: data.tenants },
+      overrideAccess: true,
+    });
     return false;
   }
   await payload.create({ collection: "users", data, overrideAccess: true });
