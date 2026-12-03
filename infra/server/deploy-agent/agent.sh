@@ -8,7 +8,8 @@
 #      takes a backup, then runs the new image's migrations in a one-off `migrate` container. Until here the
 #      running release keeps serving; a failure stops the deploy without switching anything;
 #   3. starts the stack on the image's exact digest and waits until every container is healthy;
-#   4. checks /api/ready and /api/version (must be that commit) inside the stack;
+#   4. checks /api/ready (retried for READY_TIMEOUT: the first one starts Payload) and /api/version (must be
+#      that commit) inside the stack;
 #   5. on any failure, starts the last good release again and remembers the failed commit, so it does not
 #      retry it every minute. Moving the tag to another commit (a fix, or rollback.yml) is the way out.
 #      Migrations are never rolled back: schema changes stay compatible with the previous release
@@ -20,6 +21,11 @@ IMAGE_REPO=${IMAGE_REPO:-ghcr.io/akramnemri/upwilling-web}
 DEPLOY_STACKS=${DEPLOY_STACKS:-recette}
 DEPLOY_INTERVAL=${DEPLOY_INTERVAL:-60}
 WAIT_TIMEOUT=${WAIT_TIMEOUT:-300}
+# How long a started release may answer "not ready" before the deploy fails, and the pause between checks. The
+# first /api/ready starts Payload, which can take longer than the probe's own 3 s limit on a busy machine (the
+# laptop right after Docker Desktop starts: the 2026-12-03 recette deploy failed that way).
+READY_TIMEOUT=${READY_TIMEOUT:-90}
+READY_INTERVAL=${READY_INTERVAL:-5}
 COMPOSE_SOURCE_URL=${COMPOSE_SOURCE_URL:-https://raw.githubusercontent.com/akramnemri/Upwilling}
 # Tests only: copy the compose files from this folder instead of downloading them, and prefix project names.
 COMPOSE_SOURCE_DIR=${COMPOSE_SOURCE_DIR:-}
@@ -170,23 +176,43 @@ prepare_database() {
   fi
 }
 
+# wait_until_ready <stack> <release dir>: polls /api/ready until it answers 200 or READY_TIMEOUT has passed.
+wait_until_ready() {
+  ready_stack=$1
+  ready_dir=$2
+  ready_waited=0
+  while :; do
+    ready=$(http_get "$ready_stack" "$ready_dir" /api/ready)
+    case $ready in
+      "200 "*)
+        [ "$ready_waited" -gt 0 ] && log "$ready_stack" "ready after ${ready_waited}s"
+        return 0
+        ;;
+      *) ;;
+    esac
+    if [ "$ready_waited" -ge "$READY_TIMEOUT" ]; then
+      log "$ready_stack" "readiness check failed after ${ready_waited}s: $ready"
+      return 1
+    fi
+    log "$ready_stack" "not ready yet (${ready_waited}s): $ready"
+    sleep "$READY_INTERVAL"
+    ready_waited=$((ready_waited + READY_INTERVAL))
+  done
+}
+
 # start_release <stack> <release dir> <commit>: up, wait for health, check readiness and version.
 start_release() {
-  if ! stack_compose "$1" "$2" up -d --wait --wait-timeout "$WAIT_TIMEOUT" --remove-orphans; then
-    log "$1" "containers did not become healthy"
+  release_stack=$1
+  release_dir=$2
+  release_commit=$3
+  if ! stack_compose "$release_stack" "$release_dir" up -d --wait --wait-timeout "$WAIT_TIMEOUT" --remove-orphans; then
+    log "$release_stack" "containers did not become healthy"
     return 1
   fi
-  ready=$(http_get "$1" "$2" /api/ready)
-  case $ready in
-    "200 "*) ;;
-    *)
-      log "$1" "readiness check failed: $ready"
-      return 1
-      ;;
-  esac
-  version=$(http_get "$1" "$2" /api/version)
-  if [ "$version" != "200 {\"version\":\"$3\"}" ]; then
-    log "$1" "version check failed: $version (expected $3)"
+  wait_until_ready "$release_stack" "$release_dir" || return 1
+  version=$(http_get "$release_stack" "$release_dir" /api/version)
+  if [ "$version" != "200 {\"version\":\"$release_commit\"}" ]; then
+    log "$release_stack" "version check failed: $version (expected $release_commit)"
     return 1
   fi
 }

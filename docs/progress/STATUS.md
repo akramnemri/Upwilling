@@ -73,9 +73,17 @@ PR open.)
   `@payloadcms/*` 3.93.0 → 3.94.2, `next` and `eslint-config-next` 16.3.8 → 16.4.6 (`apps/web`, `packages/config`,
   `packages/design-system`). Same set as Payload's template at `v3.94.2`. The Task 3.2 workaround
   (`passMultiTenantRedirectProps`) is removed; no schema drift, types and import map unchanged. ADR-018 rows updated.
-  State: **PR open**, manual check passed (2026-12-02, agent, local dev server over HTTP with the seed accounts): each
+  State: **merged** (PR #42, `f942afe`, 2026-12-02); manual check passed (2026-12-02, agent, local dev server over HTTP with the seed accounts): each
   single-site editor opening « Réglages des sites » is sent to their own site's settings; the other site's settings
   answer "not found".
+- **Fix: readiness on a cold start** (branch `fix/ready-cold-start`, after PR #42): the recette deploy of `f942afe`
+  (2026-12-03, right after Docker Desktop started) failed its first `/api/ready` (`database: failed`) and was
+  rolled back to `f6faf9e`. Cause: the first readiness probe starts Payload, which can exceed the probe's 3 s limit
+  on a busy machine; the old image fails the same way locally. Fix: the deploy agent retries `/api/ready` for up to
+  90 s, and production servers with `DATABASE_URL` start Payload at boot (`lib/payload-warm-up.ts`). Smoke test
+  `smoke-deploy.sh` gained a release that is not ready at first. **After the merge:** copy `agent.sh` to
+  `C:\upwilling-server\agent\deploy-agent\` and recreate the agent (runbook §3); the merge moves the recette tag,
+  so recette then deploys the fix and the Payload/Next upgrade together.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -509,8 +517,9 @@ PR open.)
    bug sent everyone from the settings to the dashboard (workaround in `payload.config.ts`, gone with Payload 3.94,
    ADR-002). Next: PR #41 CI green, then the merge (squash), CI on `develop`, the recette deploy (the migration
    creates both sites and gives the recette admin both), branch deletion.
-2. **Payload 3.94.2 / Next 16.4.6 upgrade PR**: CI green (visual regression, Docker smoke), supervisor's review and
-   merge; recette then runs Next 16.4.6 (no migration).
+2. **Payload 3.94.2 / Next 16.4.6** merged (PR #42, `f942afe`); its recette deploy failed on a cold readiness probe and
+   rolled back. **Readiness fix PR**: CI green, merge, update the agent on the laptop, then check recette serves the
+   new commit.
 3. Task 3.3 (users, roles, access helpers) after the supervisor's go. Do not start it before.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
