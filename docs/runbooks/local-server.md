@@ -14,7 +14,8 @@
    `ghcr.io/akramnemri/upwilling-web:recette` to that commit.
 2. The deploy agent (a small container on this machine) checks that tag every minute. When it moves, it fetches the
    commit's compose files, starts the recette stack on the new image, waits until every container is healthy,
-   and checks `/api/ready` and `/api/version`.
+   and checks `/api/ready` and `/api/version`. `/api/ready` may answer 503 while Payload starts: the agent asks
+   again every 5 s for up to 90 s (`READY_INTERVAL`, `READY_TIMEOUT`) and logs `not ready yet` / `ready after`.
 3. If anything fails, it starts the previous release again and logs `FAILED … restoring …`. It does not retry the
    failed commit; the next merge (a fix) or a rollback moves on.
 

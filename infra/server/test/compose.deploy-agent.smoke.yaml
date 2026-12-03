@@ -7,6 +7,7 @@ services:
       DEPLOY_STACKS: recette
       DEPLOY_INTERVAL: "3"
       WAIT_TIMEOUT: "180"
+      READY_INTERVAL: "2"
       COMPOSE_SOURCE_DIR: /compose-src
       PROJECT_PREFIX: smoke-
       EDGE_NETWORK_RECETTE: upwilling-smoke-deploy-edge-recette

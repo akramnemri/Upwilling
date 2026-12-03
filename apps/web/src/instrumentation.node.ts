@@ -4,6 +4,7 @@ import { installConsoleScrubbing } from "./lib/console-scrubbing";
 import { EnvValidationError, getEnv } from "./lib/env";
 import { normalizeError } from "./lib/errors";
 import { getLogger } from "./lib/logger";
+import { warmUpPayload } from "./lib/payload-warm-up";
 import { REQUEST_ID_HEADER } from "./lib/request-id";
 
 /**
@@ -14,7 +15,8 @@ import { REQUEST_ID_HEADER } from "./lib/request-id";
 export function runStartupChecks(): void {
   installConsoleScrubbing();
   try {
-    getEnv();
+    // Background start of Payload where the container uses the database (not awaited, never throws).
+    void warmUpPayload(getEnv());
   } catch (error) {
     if (error instanceof EnvValidationError) {
       // The logger itself depends on a valid environment, so this one message goes straight to stderr.

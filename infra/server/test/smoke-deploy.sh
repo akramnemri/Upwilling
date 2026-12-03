@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Smoke test of the deploy agent (Task 1.5b): a throwaway local registry stands in for GHCR, and moving the
 # `recette` tag stands in for the promote workflow. Checks that the agent deploys a release, then the next one,
-# refuses a bad one and restores the last good release (without retrying the bad one), then follows a rollback.
+# refuses a bad one and restores the last good release (without retrying the bad one), waits for a release that is
+# not ready at first, then follows a rollback.
 # Uses test project, network and volume names: safe next to the real stacks. Removes everything at the end.
 # Runs locally (Git Bash, Linux, macOS) and in CI. Needs the image upwilling-web:local:
 #   docker build -f apps/web/Dockerfile -t upwilling-web:local .
@@ -26,6 +27,7 @@ V1=$(printf '1%.0s' {1..40})
 V2=$(printf '2%.0s' {1..40})
 BAD=$(printf '3%.0s' {1..40})
 BAD_MIGRATION=$(printf '4%.0s' {1..40})
+SLOW=$(printf '5%.0s' {1..40})
 failures=0
 
 agent() {
@@ -67,6 +69,30 @@ release_with_failing_migration() {
     'USER node' | docker build -q -t "$REPO:$1" - >/dev/null
   docker push -q "$REPO:$1" >/dev/null
 }
+# release_not_ready_at_first <commit>: a correct release whose first two /api/ready answers are 503, like a cold
+# Payload start on a busy machine (2026-12-03). A preloaded script answers them before the app sees the request.
+release_not_ready_at_first() {
+  mkdir -p "$WORK_DIR/slow"
+  cat >"$WORK_DIR/slow/not-ready-at-first.cjs" <<'JS'
+const http = require("node:http");
+const emit = http.Server.prototype.emit;
+let refused = 0;
+http.Server.prototype.emit = function (event, req, res) {
+  if (event === "request" && req.url.startsWith("/api/ready") && refused < 2) {
+    refused += 1;
+    res.writeHead(503, { "content-type": "application/json" });
+    res.end('{"status":"not_ready","checks":{"config":"ok","database":"failed"}}');
+    return true;
+  }
+  return emit.apply(this, arguments);
+};
+JS
+  printf '%s\n' 'FROM upwilling-web:local' "ENV APP_VERSION=$1" "LABEL org.opencontainers.image.revision=$1" \
+    'COPY not-ready-at-first.cjs /app/not-ready-at-first.cjs' \
+    'ENV NODE_OPTIONS=--require=/app/not-ready-at-first.cjs' >"$WORK_DIR/slow/Dockerfile"
+  docker build -q -t "$REPO:$1" "$WORK_DIR/slow" >/dev/null
+  docker push -q "$REPO:$1" >/dev/null
+}
 # promote <commit>: what the promote workflow does to GHCR.
 promote() {
   docker tag "$REPO:$1" "$REPO:recette"
@@ -94,7 +120,7 @@ expect_running() {
   if [[ $actual == "{\"version\":\"$1\"}" ]]; then pass "recette serves ${1:0:8}…"; else fail "recette serves '$actual' (expected ${1:0:8}…)"; fi
 }
 
-echo "== Test registry and three releases"
+echo "== Test registry and the test releases"
 rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR/srv/recette"
 cat >"$WORK_DIR/srv/recette/.env" <<EOF
@@ -110,6 +136,7 @@ release "$V2" "$V2"
 # A bad release: its label says one commit, the app reports another. The agent's version check must catch it.
 release "$BAD" "$V1"
 release_with_failing_migration "$BAD_MIGRATION"
+release_not_ready_at_first "$SLOW"
 promote "$V1"
 
 echo "== Agent deploys the first release"
@@ -144,6 +171,13 @@ if wait_for failed "$BAD_MIGRATION" 240; then pass "release with failing migrati
 if agent logs agent | grep -F "migrations failed: nothing was switched" >/dev/null; then pass "agent logged the failed migrations"; else fail "no failed-migrations line"; fi
 expect_running "$V2"
 if [[ $(state current) == "$V2" ]]; then pass "current release unchanged"; else fail "current release is '$(state current)'"; fi
+
+echo "== A release that is not ready at first is waited for, not refused"
+promote "$SLOW"
+if wait_for current "$SLOW" 240; then pass "slow-to-ready release deployed"; else fail "slow-to-ready release not deployed"; fi
+if agent logs agent | grep -F "not ready yet" >/dev/null; then pass "agent retried the readiness check"; else fail "no readiness retry logged"; fi
+if agent logs agent | grep -F "ready after" >/dev/null; then pass "agent logged when it became ready"; else fail "no 'ready after' line"; fi
+expect_running "$SLOW"
 
 echo "== Rollback (what rollback.yml does: move the tag back)"
 promote "$V1"
