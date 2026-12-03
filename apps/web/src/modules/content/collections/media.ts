@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isAuthenticated } from "../../core";
+import { anyone, contentStaff, superAdminOnly } from "../../core";
 
 /**
  * Public images and files (logos, photos, illustrations). Stored on R2's public bucket when configured,
@@ -15,10 +15,12 @@ export const Media: CollectionConfig = {
   },
   access: {
     // Public by nature: these files are shown on the public sites.
-    read: () => true,
-    create: isAuthenticated,
-    update: isAuthenticated,
-    delete: isAuthenticated,
+    read: anyone,
+    // Not tenant-scoped until the page builder (Task 5.1): any content staff may add or edit a file, and only a
+    // super admin deletes one, since a file may be used by either site (supervisor, Task 3.3 plan, D3).
+    create: contentStaff,
+    update: contentStaff,
+    delete: superAdminOnly,
   },
   upload: {
     // Images and PDFs only; other types are refused at upload.

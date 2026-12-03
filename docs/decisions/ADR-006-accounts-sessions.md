@@ -29,3 +29,15 @@ same session. The academy and the association are two legal entities.
 ## Revisit when
 
 VLAB integration (needs asymmetric tokens verified locally), or the PO/legal decision on shared accounts.
+
+## Update 2026-12-03 — Task 3.3: roles in place
+
+- `users.roles` (account-wide, several allowed): `superAdmin`, `staff`, `trainer`; no role = public account (no
+  admin access). The per-site level of staff (`editor` / `manager`) is a field on each row of the multi-tenant
+  plugin's `tenants` list; a site row grants nothing without the `staff` role. A manager can do what an editor does.
+- Only a super admin creates or deletes accounts and changes roles or sites (field-level access); everyone else
+  reads and edits their own account only. Managers creating trainers (AC-18) is a later task.
+- Access helpers live in `core/access/` (pure role functions + Payload access functions); every collection uses
+  them. The admin panel admits super admins, staff and trainers. Trainers and public accounts read published
+  content like a visitor (the plugin's `accessResultOverride`), nothing more.
+- Accounts that existed before the migration (administrators) became super admins.

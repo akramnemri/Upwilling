@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { isAuthenticated, nobody } from "../access";
+import { anyone, nobody, siteRole, superAdminOnly } from "../access";
 
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
@@ -16,9 +16,10 @@ export const SiteSettings: CollectionConfig = {
   },
   access: {
     // Public values only: the sites show them to every visitor.
-    read: () => true,
-    create: isAuthenticated,
-    update: isAuthenticated,
+    read: anyone,
+    // One document per site, created once (seed or super admin); the site's managers keep it up to date.
+    create: superAdminOnly,
+    update: siteRole("manager"),
     // One document per site, always present: it can be edited, never deleted.
     delete: nobody,
   },

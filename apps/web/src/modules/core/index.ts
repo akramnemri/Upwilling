@@ -8,4 +8,21 @@ export {
 } from "./routing/route-rules";
 export { TENANT_SLUGS, type HostTarget, type TenantSlug } from "./tenancy/hosts";
 export { normalizeHost, resolveHost } from "./tenancy/resolve-host";
-export { canAccessAdmin, isAuthenticated, isPublishedOrAuthenticated, nobody } from "./access";
+export {
+  anyone,
+  contentStaff,
+  hasAccessToAllSites,
+  isContentStaff,
+  isSuperAdmin,
+  nobody,
+  PUBLISHED,
+  publishedOrContentStaff,
+  ROLES,
+  SITE_ROLES,
+  siteRole,
+  superAdminField,
+  superAdminOnly,
+  visitorAccessForNonStaff,
+  type Role,
+  type SiteRole,
+} from "./access";

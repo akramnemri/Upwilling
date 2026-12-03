@@ -55,6 +55,8 @@ describe("seed", () => {
       "admin",
       "staff:upwilling",
       "staff:careerboost",
+      "trainer",
+      "public",
       "settings:upwilling",
       "page:upwilling",
       "settings:careerboost",
