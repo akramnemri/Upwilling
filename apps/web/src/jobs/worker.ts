@@ -46,6 +46,13 @@ async function main(): Promise<void> {
   validateEnvOrExit();
   const logger = getLogger().child({ operation: OPERATION });
 
+  // When the database is unreachable, Payload rejects an internal "initializing" promise that nobody awaits,
+  // besides the error its start throws (which the job runner catches). Node's default would end the process on
+  // that rejection; the worker logs it instead and retries on the next pass, as Next.js does for web and cms.
+  process.on("unhandledRejection", (reason) => {
+    logger.error({ err: normalizeError(reason) }, "worker: unhandled promise rejection");
+  });
+
   const controller = new AbortController();
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     // `once`: a second signal falls back to Node's default and kills the process immediately.
