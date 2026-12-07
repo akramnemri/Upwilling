@@ -85,6 +85,13 @@ Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Ta
   - Checked by hand (2026-12-07): migrate, `email:test careerboost`, bundled worker → Mailpit shows « Message de
     test — Career Boost » from « Career Boost »; ~100 MB RSS. Not checked on Windows: the clean SIGTERM stop (no
     SIGTERM there; CI's smoke-roles checks it in Docker).
+  - Manual test (agent, at the supervisor's request, 2026-12-07): queued email waits with no worker and leaves
+    when it starts; both sites send under their own name (« UpWilling Académie », « Career Boost »), French HTML +
+    text. It found a crash: Postgres stopped under a running worker → pg pool "error" event with no listener →
+    worker exited. Fixed: the worker listens on Payload's pool, logs the closed connection and recovers; the
+    outage is logged once and its end only after a pass reaches the database (new `run-jobs` test); Payload's
+    reason-less start rejection is debug only. Re-checked by hand: cold start with the database down, the
+    database stopped and restarted under the worker; emails sent after each recovery.
   - Tests: unit `templates.test.ts`, `run-jobs.test.ts`, env rules; integration `notifications.test.ts` (queue
     without sending, send under the site's name, failed send kept for retry with a future `waitUntil`, no job
     run/queue by request): 272 unit, 53 integration.

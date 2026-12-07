@@ -1,8 +1,10 @@
+import type { EventEmitter } from "node:events";
+
 import { installConsoleScrubbing } from "../lib/console-scrubbing";
 import { WORKER_HEARTBEAT_INTERVAL_MS, writeWorkerHeartbeat } from "../lib/container-health";
 import { EnvValidationError, getEnv } from "../lib/env";
 import { normalizeError } from "../lib/errors";
-import { getLogger } from "../lib/logger";
+import { getLogger, type Logger } from "../lib/logger";
 import { createJobRunner, type JobsRunner } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
 
@@ -20,12 +22,26 @@ const JOBS_PER_PASS = 5;
  * Payload, started on first use rather than at import: the environment is validated first (a clear message
  * instead of a stack trace), and a database that is not up yet only delays jobs instead of crashing.
  */
-async function loadPayload(): Promise<JobsRunner> {
-  const [{ getPayload }, { default: config }] = await Promise.all([
-    import("payload"),
-    import("../payload.config"),
-  ]);
-  return getPayload({ config });
+function createPayloadLoader(logger: Logger): () => Promise<JobsRunner> {
+  const watchedPools = new WeakSet<object>();
+  return async function loadPayload() {
+    const [{ getPayload }, { default: config }] = await Promise.all([
+      import("payload"),
+      import("../payload.config"),
+    ]);
+    const payload = await getPayload({ config });
+    // When PostgreSQL restarts or ends idle connections, the pg pool emits "error" on itself. Payload listens
+    // on no pool, and an unheard "error" event ends a Node process. The pool drops the dead connection by
+    // itself and opens a new one on the next query; while the database is down, the runner logs the outage.
+    const pool = (payload.db as { pool?: EventEmitter }).pool;
+    if (pool && !watchedPools.has(pool)) {
+      watchedPools.add(pool);
+      pool.on("error", (error: unknown) => {
+        logger.warn({ err: normalizeError(error) }, "jobs: a database connection was closed");
+      });
+    }
+    return payload;
+  };
 }
 
 function validateEnvOrExit(): void {
@@ -49,7 +65,13 @@ async function main(): Promise<void> {
   // When the database is unreachable, Payload rejects an internal "initializing" promise that nobody awaits,
   // besides the error its start throws (which the job runner catches). Node's default would end the process on
   // that rejection; the worker logs it instead and retries on the next pass, as Next.js does for web and cms.
+  // Payload rejects that promise with no reason (`rejectInitializing()` in @payloadcms/db-postgres 3.94.2) and
+  // the runner already logs the outage once, so that case is debug only; any other rejection is an error.
   process.on("unhandledRejection", (reason) => {
+    if (reason === undefined) {
+      logger.debug("worker: Payload's start was rejected (database unavailable)");
+      return;
+    }
     logger.error({ err: normalizeError(reason) }, "worker: unhandled promise rejection");
   });
 
@@ -62,7 +84,11 @@ async function main(): Promise<void> {
     });
   }
 
-  const runDueJobs = createJobRunner({ loadPayload, logger, limit: JOBS_PER_PASS });
+  const runDueJobs = createJobRunner({
+    loadPayload: createPayloadLoader(logger),
+    logger,
+    limit: JOBS_PER_PASS,
+  });
   logger.info({ intervalMs: WORKER_HEARTBEAT_INTERVAL_MS }, "worker started");
   await runWorkerLoop({
     signal: controller.signal,

@@ -28,11 +28,12 @@ export function createJobRunner({ loadPayload, logger, limit }: JobRunnerOptions
   return async function runDueJobs(): Promise<void> {
     try {
       const payload = await loadPayload();
+      const result = await payload.jobs.run({ limit });
+      // Only a pass that reached the database ends an outage: Payload stays loaded while the database is down.
       if (unavailable) {
         logger.info("jobs: Payload available again");
         unavailable = false;
       }
-      const result = await payload.jobs.run({ limit });
       const ran = Object.keys(result.jobStatus ?? {}).length;
       if (ran > 0) {
         logger.info({ ran, remaining: result.remainingJobsFromQueried }, "jobs: pass done");

@@ -76,4 +76,28 @@ describe("createJobRunner", () => {
       "jobs: Payload available again",
     ]);
   });
+
+  it("logs the end of an outage only once a pass reaches the database again", async () => {
+    // Payload is loaded once and kept, so loading succeeds while the database is down; running jobs fails.
+    const { logger, lines } = capturingLogger();
+    let up = false;
+    const payload: JobsRunner = {
+      jobs: {
+        run: ({ limit }) =>
+          up
+            ? payloadRunning(0).jobs.run({ limit })
+            : Promise.reject(new Error("connect ECONNREFUSED (synthetic)")),
+      },
+    };
+    const run = createJobRunner({ loadPayload: () => Promise.resolve(payload), logger, limit: 5 });
+    await run();
+    await run();
+    await run();
+    up = true;
+    await run();
+    expect(lines.map((line) => line.msg)).toEqual([
+      "jobs: skipped, Payload or the database is unavailable",
+      "jobs: Payload available again",
+    ]);
+  });
 });
