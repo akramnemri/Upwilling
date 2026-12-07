@@ -59,5 +59,9 @@ services:
       DEPLOY_ENV: local
       LOG_LEVEL: info
       APP_ROLE: worker
+      # Required by the worker since Task 3.4a (jobs queue). No database in this project: the worker logs that
+      # its jobs wait, keeps its heartbeat and still stops cleanly, which is what this project checks.
+      DATABASE_URL: postgres://app@database.invalid:5432/app
+      PAYLOAD_SECRET: roles-smoke-test-only-not-used-anywhere-else
     # No ports: the worker serves no HTTP. Its healthcheck reads the heartbeat file in /tmp.
     mem_limit: 384m

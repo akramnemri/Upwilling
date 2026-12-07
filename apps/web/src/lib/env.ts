@@ -30,7 +30,7 @@ const envSchema = z
       .string()
       .regex(/^([0-9a-f]{40}|local)$/, "must be a full commit SHA or local")
       .default("local"),
-    // Payload (Task 3.1). Required by the web (Task 3.2), cms and migrate (Task 3.1b) roles. Locally optional: Payload itself
+    // Payload (Task 3.1). Required by the web (Task 3.2), cms and migrate (Task 3.1b) and worker (Task 3.4a) roles. Locally optional: Payload itself
     // refuses to start without them (src/lib/payload-settings.ts), while public pages keep working.
     DATABASE_URL: z
       .string()
@@ -45,6 +45,16 @@ const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_PUBLIC_BUCKET: z.string().optional(),
+    // Outgoing email over SMTP (ADR-012, Task 3.4a), used by the worker only: Mailpit locally and on recette,
+    // Brevo's SMTP relay in production. Unset locally means Payload prints emails to the log instead.
+    SMTP_HOST: z.string().optional(),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    // "true" = TLS from the first byte (port 465); "false" = plain or STARTTLS when the server offers it.
+    SMTP_SECURE: z.enum(["true", "false"]).default("false"),
+    SMTP_USER: z.string().optional(),
+    SMTP_PASSWORD: z.string().optional(),
+    EMAIL_FROM_ADDRESS: z.email().optional(),
+    EMAIL_FROM_NAME: z.string().default("UpWilling"),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -69,7 +79,12 @@ const envSchema = z
         message: "is invalid: only allowed when APP_ROLE is web",
       });
     }
-    if (env.APP_ROLE === "web" || env.APP_ROLE === "cms" || env.APP_ROLE === "migrate") {
+    if (
+      env.APP_ROLE === "web" ||
+      env.APP_ROLE === "cms" ||
+      env.APP_ROLE === "migrate" ||
+      env.APP_ROLE === "worker"
+    ) {
       for (const variable of ["DATABASE_URL", "PAYLOAD_SECRET"] as const) {
         if (env[variable] === undefined) {
           ctx.addIssue({
@@ -91,6 +106,28 @@ const envSchema = z
         code: "custom",
         path: ["R2_ENDPOINT"],
         message: "is missing (production media must be on R2, ADR-008)",
+      });
+    }
+    // The worker sends every email (ADR-012): a deployed one without SMTP would drop them silently.
+    if (env.APP_ROLE === "worker" && env.DEPLOY_ENV !== "local" && env.SMTP_HOST === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "is missing (required when APP_ROLE is worker outside local)",
+      });
+    }
+    if (env.SMTP_HOST !== undefined && env.EMAIL_FROM_ADDRESS === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_FROM_ADDRESS"],
+        message: "is missing (required when SMTP_HOST is set)",
+      });
+    }
+    if ((env.SMTP_USER === undefined) !== (env.SMTP_PASSWORD === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [env.SMTP_USER === undefined ? "SMTP_USER" : "SMTP_PASSWORD"],
+        message: "is missing (SMTP_USER and SMTP_PASSWORD are set together or not at all)",
       });
     }
     const r2Variables = R2_VARIABLES.filter((variable) => env[variable] !== undefined);

@@ -10,6 +10,17 @@ export type R2Settings = {
   publicBucket: string;
 };
 
+/** Outgoing email over SMTP (ADR-012, Task 3.4a). */
+export type EmailSettings = {
+  host: string;
+  port: number;
+  secure: boolean;
+  /** Both or neither: Mailpit needs no login, Brevo's relay does. */
+  auth: { user: string; pass: string } | undefined;
+  fromAddress: string;
+  fromName: string;
+};
+
 export type PayloadSettings = {
   databaseUrl: string;
   secret: string;
@@ -17,6 +28,8 @@ export type PayloadSettings = {
   mediaDir: string;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
+  /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
+  email: EmailSettings | undefined;
 };
 
 // Default local upload folder: apps/web/media (gitignored). Resolved from the working directory, which is
@@ -40,6 +53,7 @@ export function getPayloadSettings(): PayloadSettings {
       secret: "build-placeholder",
       mediaDir: DEFAULT_MEDIA_DIR,
       r2: undefined,
+      email: undefined,
     };
   }
 
@@ -68,6 +82,21 @@ export function getPayloadSettings(): PayloadSettings {
             accessKeyId: env.R2_ACCESS_KEY_ID,
             secretAccessKey: env.R2_SECRET_ACCESS_KEY,
             publicBucket: env.R2_PUBLIC_BUCKET,
+          }
+        : undefined,
+    // parseEnv guarantees a sender address whenever SMTP_HOST is set.
+    email:
+      env.SMTP_HOST !== undefined && env.EMAIL_FROM_ADDRESS !== undefined
+        ? {
+            host: env.SMTP_HOST,
+            port: env.SMTP_PORT,
+            secure: env.SMTP_SECURE === "true",
+            auth:
+              env.SMTP_USER !== undefined && env.SMTP_PASSWORD !== undefined
+                ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD }
+                : undefined,
+            fromAddress: env.EMAIL_FROM_ADDRESS,
+            fromName: env.EMAIL_FROM_NAME,
           }
         : undefined,
   };

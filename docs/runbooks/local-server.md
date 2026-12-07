@@ -136,6 +136,8 @@ one (a different password), add `DEPLOY_STACKS=recette production` to `C:\upwill
 | Stop the agent (stacks keep running) | `docker compose -f compose.deploy-agent.yaml stop` |
 | Update the agent after `agent.sh` or its compose file changed in the repository | copy the files again (§3), then `docker compose -f compose.deploy-agent.yaml up -d --force-recreate` |
 | Stop recette (data kept) | `docker compose -p upwilling-recette stop` |
+| Read recette's emails (Task 3.4a: every email recette sends lands there, none leaves the laptop) | <http://127.0.0.1:8026> in a browser on this machine |
+| Worker log (email jobs) | `docker compose -p upwilling-recette logs --tail 100 worker` |
 
 - **Never** `down -v` / `--volumes` on `upwilling-recette` or `upwilling-prod`: it deletes the database volume.
 - `FAILED to deploy … restoring …` in the log: the new commit did not start or did not answer correctly. Read the

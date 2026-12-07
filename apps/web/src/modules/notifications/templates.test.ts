@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import { escapeHtml, MissingTemplateLinkError, renderEmail } from "./templates";
+
+describe("email templates", () => {
+  it("renders the test email in French, as HTML and text", () => {
+    const email = renderEmail("test", { siteName: "Career Boost" });
+    expect(email.subject).toBe("Message de test — Career Boost");
+    expect(email.html).toContain('<html lang="fr">');
+    expect(email.html).toContain(
+      "<p>Ce message confirme que l&#39;envoi des e-mails fonctionne.</p>",
+    );
+    expect(email.text).toContain("Ce message confirme que l'envoi des e-mails fonctionne.");
+    expect(email.text.endsWith("— Career Boost")).toBe(true);
+  });
+
+  it("puts the link in both versions of the link templates", () => {
+    const url = "https://careerboost.localhost:3000/compte/verification?token=abc";
+    for (const template of ["verifyEmail", "resetPassword"] as const) {
+      const email = renderEmail(template, { siteName: "Career Boost", url });
+      expect(email.html).toContain(
+        '<a href="https://careerboost.localhost:3000/compte/verification?token=abc">',
+      );
+      expect(email.text).toContain(url);
+    }
+  });
+
+  it("refuses a link template without an http(s) link", () => {
+    expect(() => renderEmail("verifyEmail", { siteName: "UpWilling" })).toThrow(
+      MissingTemplateLinkError,
+    );
+    expect(() =>
+      renderEmail("resetPassword", { siteName: "UpWilling", url: "javascript:alert(1)" }),
+    ).toThrow(MissingTemplateLinkError);
+  });
+
+  it("escapes the site name and the link", () => {
+    const email = renderEmail("verifyEmail", {
+      siteName: '<b>"Site"</b>',
+      url: 'https://example.test/?a=1&b="x"',
+    });
+    expect(email.html).not.toContain("<b>");
+    expect(email.html).toContain("&lt;b&gt;&quot;Site&quot;&lt;/b&gt;");
+    expect(email.html).toContain('href="https://example.test/?a=1&amp;b=&quot;x&quot;"');
+    expect(escapeHtml("<&>'\"")).toBe("&lt;&amp;&gt;&#39;&quot;");
+  });
+});

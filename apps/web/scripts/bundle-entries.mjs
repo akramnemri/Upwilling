@@ -1,5 +1,6 @@
 // Bundles the Node entry points that run outside Next.js into `dist/` (Task 1.1, decision D4):
-// the worker container's process, the Docker healthcheck and the migration container (Task 3.1b).
+// the worker container's process (with Payload since Task 3.4a), the Docker healthcheck and the migration
+// container (Task 3.1b).
 // The image needs no TypeScript runtime for them.
 import { fileURLToPath } from "node:url";
 
@@ -20,26 +21,25 @@ const common = {
 // ESM bundle cannot do.
 await build({
   ...common,
-  entryPoints: {
-    worker: "src/jobs/worker.ts",
-    healthcheck: "src/healthcheck.ts",
-  },
+  entryPoints: { healthcheck: "src/healthcheck.ts" },
   outExtension: { ".js": ".cjs" },
   format: "cjs",
 });
 
-// The migration container: Payload, the Postgres adapter and our configuration in one ESM file. Next.js
+// The migration container and the worker: Payload, the Postgres adapter and our configuration in one ESM file
+// each. Next.js
 // bundles Payload into its own server chunks, so the standalone node_modules cannot serve these imports.
 // ESM because Payload uses top-level await; the banner gives the CommonJS packages inside it a require().
 await build({
   ...common,
-  entryPoints: { migrate: "src/jobs/migrate.ts" },
+  entryPoints: { migrate: "src/jobs/migrate.ts", worker: "src/jobs/worker.ts" },
   outExtension: { ".js": ".mjs" },
   format: "esm",
   banner: {
     js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);',
   },
-  // Migrations never resize images, and sharp is native: a stand-in that throws if called.
+  // Neither migrations nor today's jobs (emails) resize images, and sharp is native: a stand-in that throws if
+  // called. A future image job must bring the real sharp into the image first.
   alias: { sharp: "./src/jobs/sharp-unavailable.ts" },
   // Development-only code paths of the Postgres adapter (schema push, migration generation): never reached here.
   external: ["drizzle-kit", "drizzle-kit/*", "esbuild", "pg-native"],

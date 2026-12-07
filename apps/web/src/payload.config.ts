@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { fr } from "@payloadcms/translations/languages/fr";
@@ -14,6 +15,7 @@ import { getPayloadSettings } from "./lib/payload-settings";
 import { Media, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
+  isSuperAdmin,
   PUBLISHED,
   SITE_ROLES,
   superAdminField,
@@ -21,6 +23,7 @@ import {
 } from "./modules/core";
 import { SiteSettings, Tenants, Users } from "./modules/core/payload";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
+import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -65,6 +68,41 @@ export default buildConfig({
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
   ],
   editor: lexicalEditor(),
+  // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
+  // Brevo's relay in production). Elsewhere Payload has no adapter and prints any email to the log; account
+  // emails never go that way: they are queued and sent by the worker.
+  ...(settings.email === undefined
+    ? {}
+    : {
+        email: nodemailerAdapter({
+          defaultFromAddress: settings.email.fromAddress,
+          defaultFromName: settings.email.fromName,
+          // Payload starts without waiting for the mail server; a failed send is retried by its job.
+          skipVerify: true,
+          transportOptions: {
+            host: settings.email.host,
+            port: settings.email.port,
+            secure: settings.email.secure,
+            // A dependency call has a timeout (01_ARCHITECTURE.md §10): a stuck mail server fails the attempt,
+            // which the job retries, instead of holding the worker past its heartbeat.
+            connectionTimeout: 10_000,
+            greetingTimeout: 10_000,
+            socketTimeout: 20_000,
+            ...(settings.email.auth === undefined ? {} : { auth: settings.email.auth }),
+          },
+        }),
+      }),
+  // Background jobs (ADR-007, Task 3.4a): stored in the database, run by the worker container only. Requests
+  // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
+  // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
+  jobs: {
+    tasks: [sendEmailTask],
+    access: {
+      run: () => false,
+      queue: () => false,
+      cancel: ({ req }) => isSuperAdmin(req.user),
+    },
+  },
   db: postgresAdapter({
     pool: { connectionString: settings.databaseUrl },
     // Migrations are the only way the schema changes, locally too (01_ARCHITECTURE.md §9): Payload's dev
