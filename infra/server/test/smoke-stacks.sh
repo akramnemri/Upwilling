@@ -238,12 +238,19 @@ expect_header recette.upwilling.fr / '^x-content-type-options: nosniff$' present
 
 echo "== Isolation"
 for project in upwilling-smoke-prod upwilling-smoke-recette; do
-  # A port bound to the server's loopback (recette's Mailpit UI, Task 3.4a) is not reachable from outside;
-  # any other published port is.
-  published=$(docker ps --filter "label=com.docker.compose.project=$project" --format '{{.Ports}}' \
-    | tr ',' '\n' | grep -- '->' | grep -v '^ *127\.0\.0\.1:' || true)
-  if [[ -z $published ]]; then pass "$project publishes no port outside loopback"; else fail "$project publishes a port: $published"; fi
+  # One "container mapping" line per published port. The only exception, decided by the supervisor (Task 3.4a):
+  # recette's Mailpit UI on the server's loopback, exactly 127.0.0.1:8026. Any other port fails, loopback or not.
+  published=$(docker ps --filter "label=com.docker.compose.project=$project" --format '{{.Names}}|{{.Ports}}' \
+    | awk -F'|' '{ n = split($2, p, ", "); for (i = 1; i <= n; i++) if (p[i] ~ /->/) print $1 " " p[i] }' \
+    | grep -vx 'upwilling-smoke-recette-mailpit-1 127\.0\.0\.1:8026->8025/tcp' || true)
+  if [[ -z $published ]]; then pass "$project publishes no port"; else fail "$project publishes a port: $published"; fi
 done
+mailpit_ports=$(docker ps --filter "name=^upwilling-smoke-recette-mailpit-1$" --format '{{.Ports}}')
+if [[ $mailpit_ports == *"127.0.0.1:8026->8025/tcp"* ]]; then
+  pass "recette Mailpit UI is published on the loopback only"
+else
+  fail "recette Mailpit UI is not on 127.0.0.1:8026: $mailpit_ports"
+fi
 if recette exec -T web-upwilling getent hosts prod-web-upwilling >/dev/null 2>&1; then
   fail "recette web can resolve a production container"
 else
