@@ -119,11 +119,13 @@ generate_key wrong-key.txt >/dev/null
 # The same password on both: the production refusal below must come from the guard, not from a failed login.
 PASSWORD=$(openssl rand -hex 32)
 for name in recette production; do
-  # The stack files also need the Payload and R2 values to parse (Task 3.1b); the app containers never start here.
+  # The stack files also need the Payload, R2 (Task 3.1b) and SMTP (Task 3.4a) values to parse; the app
+  # containers never start here.
   printf '%s\n' "APP_IMAGE=upwilling-backup-smoke-not-started" "POSTGRES_PASSWORD=$PASSWORD" \
     "APP_DB_PASSWORD=$(openssl rand -hex 32)" "PAYLOAD_SECRET=$(openssl rand -hex 32)" \
     "R2_ENDPOINT=https://r2.smoke.invalid" "R2_ACCESS_KEY_ID=smoke" "R2_SECRET_ACCESS_KEY=smoke" \
-    "R2_PUBLIC_BUCKET=smoke" >"$SERVER_DIR/$name/.env"
+    "R2_PUBLIC_BUCKET=smoke" "SMTP_HOST=smtp.smoke.invalid" "SMTP_USER=smoke" "SMTP_PASSWORD=smoke" \
+    "EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test" >"$SERVER_DIR/$name/.env"
 done
 # From the real template, so its empty optional settings are tested too. The last value of a name wins.
 cp .env.backup.example "$SERVER_DIR/backup/.env"
