@@ -238,8 +238,11 @@ expect_header recette.upwilling.fr / '^x-content-type-options: nosniff$' present
 
 echo "== Isolation"
 for project in upwilling-smoke-prod upwilling-smoke-recette; do
-  published=$(docker ps --filter "label=com.docker.compose.project=$project" --format '{{.Names}} {{.Ports}}' | grep -- '->' || true)
-  if [[ -z $published ]]; then pass "$project publishes no port"; else fail "$project publishes a port: $published"; fi
+  # A port bound to the server's loopback (recette's Mailpit UI, Task 3.4a) is not reachable from outside;
+  # any other published port is.
+  published=$(docker ps --filter "label=com.docker.compose.project=$project" --format '{{.Ports}}' \
+    | tr ',' '\n' | grep -- '->' | grep -v '^ *127\.0\.0\.1:' || true)
+  if [[ -z $published ]]; then pass "$project publishes no port outside loopback"; else fail "$project publishes a port: $published"; fi
 done
 if recette exec -T web-upwilling getent hosts prod-web-upwilling >/dev/null 2>&1; then
   fail "recette web can resolve a production container"
