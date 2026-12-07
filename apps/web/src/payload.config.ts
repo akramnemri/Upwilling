@@ -12,7 +12,15 @@ import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
 import { Media, Pages } from "./modules/content/payload";
+import {
+  hasAccessToAllSites,
+  PUBLISHED,
+  SITE_ROLES,
+  superAdminField,
+  visitorAccessForNonStaff,
+} from "./modules/core";
 import { SiteSettings, Tenants, Users } from "./modules/core/payload";
+import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import type { Config } from "./payload-types";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -77,14 +85,38 @@ export default buildConfig({
     multiTenantPlugin<Config>({
       tenantsSlug: Tenants.slug,
       collections: {
-        [Pages.slug]: {},
+        // Trainers and public accounts have no site: they read what a visitor reads, nothing more (Task 3.3).
+        [Pages.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         // One settings document per site.
-        [SiteSettings.slug]: { isGlobal: true },
+        [SiteSettings.slug]: {
+          isGlobal: true,
+          accessResultOverride: visitorAccessForNonStaff(true),
+        },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,
-      // No one sees every site by role until Task 3.3 adds roles: access comes from the user's assigned sites.
-      userHasAccessToAllTenants: () => false,
+      // Super admins work on every site; everyone else only on the sites listed on their account (Task 3.3).
+      userHasAccessToAllTenants: hasAccessToAllSites,
+      // The sites of an account, with the level on each. Only a super admin changes them (no self-assignment).
+      tenantsArrayField: {
+        arrayFieldAccess: { create: superAdminField, update: superAdminField },
+        rowFields: [
+          {
+            name: "role",
+            label: "Niveau sur ce site",
+            type: "select",
+            required: true,
+            defaultValue: "editor",
+            options: SITE_ROLES.map((value) => ({
+              value,
+              label:
+                value === "editor"
+                  ? "Rédacteur (pages)"
+                  : "Responsable (pages, suppression, réglages)",
+            })),
+          },
+        ],
+      },
       i18n: {
         translations: {
           fr: {
@@ -96,6 +128,8 @@ export default buildConfig({
         },
       },
     }),
+    // After the multi-tenant plugin: French labels for the site list it adds to accounts.
+    frenchSiteListLabels(Users.slug),
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.
     s3Storage({
       enabled: settings.r2 !== undefined,
