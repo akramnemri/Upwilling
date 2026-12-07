@@ -80,6 +80,8 @@ Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Ta
   - Infra (files only): recette worker gets the database, secret and `SMTP_HOST=mailpit`; new recette `mailpit`
     service (pinned by digest, UI on the server's loopback `127.0.0.1:8026`, 64 MB); production worker gets the
     database and Brevo's SMTP from `.env` (template updated); smoke stack env has placeholder SMTP values.
+    Supervisor's decision (2026-12-07): that Mailpit UI port is the one named exception in the smoke test's
+    "publishes no port" check; every other published port, loopback included, still fails it.
   - Checked by hand (2026-12-07): migrate, `email:test careerboost`, bundled worker → Mailpit shows « Message de
     test — Career Boost » from « Career Boost »; ~100 MB RSS. Not checked on Windows: the clean SIGTERM stop (no
     SIGTERM there; CI's smoke-roles checks it in Docker).
