@@ -1,4 +1,6 @@
-import { APIError, type Payload } from "payload";
+import type { Payload } from "payload";
+
+import { isPayloadError } from "./payload-errors";
 
 // Payload's tokens: 20 random bytes in hex. Anything else cannot match, so the database is not asked.
 const TOKEN_PATTERN = /^[0-9a-f]{40}$/;
@@ -15,7 +17,7 @@ export async function verifyEmail(payload: Payload, token: string): Promise<bool
     return await payload.verifyEmail({ collection: "users", token });
   } catch (error) {
     // Payload answers an unknown token with 403 ("Verification token is invalid").
-    if (error instanceof APIError && error.status === 403) {
+    if (isPayloadError(error, "APIError") && error.status === 403) {
       return false;
     }
     throw error;

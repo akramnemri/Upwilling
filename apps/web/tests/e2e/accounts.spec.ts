@@ -35,7 +35,10 @@ test("login opens the account page, logout ends the session", async ({ page }) =
   await page.getByLabel("Adresse e-mail").fill(SEED_PUBLIC.email);
   await page.getByLabel("Mot de passe").fill("pas le bon mot de passe");
   await page.getByRole("button", { name: "Me connecter" }).click();
-  await expect(page.getByRole("alert")).toContainText("Adresse e-mail ou mot de passe incorrect.");
+  // Next.js adds its own empty role="alert" route announcer, so look in the form's region.
+  await expect(page.getByRole("region", { name: "Connexion" }).getByRole("alert")).toContainText(
+    "Adresse e-mail ou mot de passe incorrect.",
+  );
 
   await page.getByLabel("Mot de passe").fill(SEED_STAFF_PASSWORD);
   await page.getByRole("button", { name: "Me connecter" }).click();

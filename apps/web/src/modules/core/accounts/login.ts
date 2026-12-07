@@ -1,11 +1,6 @@
-import {
-  AuthenticationError,
-  LockedAuth,
-  UnverifiedEmail,
-  type Payload,
-  type TypedUser,
-} from "payload";
+import type { Payload, TypedUser } from "payload";
 
+import { isPayloadError } from "./payload-errors";
 import { normalizeEmail } from "./sign-up";
 
 export type LoginResult =
@@ -48,13 +43,13 @@ export async function logIn(
       user: result.user,
     };
   } catch (error) {
-    if (error instanceof AuthenticationError) {
+    if (isPayloadError(error, "AuthenticationError")) {
       return { ok: false, message: LOGIN_MESSAGES.invalid };
     }
-    if (error instanceof LockedAuth) {
+    if (isPayloadError(error, "LockedAuth")) {
       return { ok: false, message: LOGIN_MESSAGES.locked };
     }
-    if (error instanceof UnverifiedEmail) {
+    if (isPayloadError(error, "UnverifiedEmail")) {
       return { ok: false, message: LOGIN_MESSAGES.unverified };
     }
     throw error;
