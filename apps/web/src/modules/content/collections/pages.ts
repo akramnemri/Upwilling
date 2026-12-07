@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { contentStaff, publishedOrContentStaff, siteRole } from "../../core";
+import { contentStaff, hiddenFromNonStaff, publishedOrContentStaff, siteRole } from "../../core";
 
 /** URL part of a page: lowercase letters, digits and single hyphens (`a-propos`, `mentions-legales`). */
 export const PAGE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -13,6 +13,7 @@ export const Pages: CollectionConfig = {
   slug: "pages",
   labels: { singular: "Page", plural: "Pages" },
   admin: {
+    hidden: hiddenFromNonStaff,
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "_status", "updatedAt"],
     description: "Pages du site sélectionné. Une page n'est visible qu'une fois publiée.",

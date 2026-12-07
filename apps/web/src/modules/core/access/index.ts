@@ -3,6 +3,7 @@ export {
   canAccessAdmin,
   contentStaff,
   hasAccessToAllSites,
+  hiddenFromNonStaff,
   nobody,
   PUBLISHED,
   publishedOrContentStaff,

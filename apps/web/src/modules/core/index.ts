@@ -12,6 +12,7 @@ export {
   anyone,
   contentStaff,
   hasAccessToAllSites,
+  hiddenFromNonStaff,
   isContentStaff,
   isSuperAdmin,
   nobody,

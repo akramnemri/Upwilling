@@ -284,6 +284,23 @@ describe("admin panel access", () => {
     expect(await canOpenAdmin(publicAccount)).toBe(false);
     expect(await canOpenAdmin(null)).toBe(false);
   });
+
+  it("shows content collections to content staff only (a trainer sees their own account only)", () => {
+    for (const slug of ["pages", "site-settings", "media", "tenants"] as const) {
+      const hidden = payload.collections[slug].config.admin.hidden;
+      if (typeof hidden !== "function") {
+        throw new Error(`${slug} must hide itself from non-staff`);
+      }
+      const isHidden = (user: ActingUser) => hidden({ user } as never);
+      expect([superAdmin, staff.upwilling, staff.careerboost].map(isHidden)).toEqual([
+        false,
+        false,
+        false,
+      ]);
+      expect(isHidden(trainer)).toBe(true);
+    }
+    expect(payload.collections.users.config.admin.hidden ?? false).toBe(false);
+  });
 });
 
 describe("super admin", () => {

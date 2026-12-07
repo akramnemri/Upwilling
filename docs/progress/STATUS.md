@@ -58,8 +58,8 @@ on recette; Task 3.3, roles, PR open.)
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
 - `develop` = `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
   the readiness fix (PR #43). See "Last completed tasks".
-- Task: **3.3 — Users, roles & access helpers** — state: **implemented, PR open** (branch `feat/m3-roles`); manual
-  test pending. Supervisor's go on the plan (2026-12-03) with defaults D1–D4:
+- Task: **3.3 — Users, roles & access helpers** — state: **manual test passed 2026-12-07, merged by the agent at the
+  supervisor's request** (PR #44, squash; branch `feat/m3-roles`). Supervisor's go on the plan (2026-12-03) with defaults D1–D4:
   D1 editors create, edit and publish pages, only managers delete them; D2 only a super admin creates accounts and
   grants roles and sites (managers creating trainers, AC-18, comes later); D3 global media: any content staff adds
   or edits, only a super admin deletes; D4 the read-only database role for web containers is deferred.
@@ -82,7 +82,16 @@ on recette; Task 3.3, roles, PR open.)
     again resets the seed accounts' roles and sites (never passwords).
   - Tests: unit `core/access/roles.test.ts` (10); integration `tenancy.test.ts` now the full matrix (super admin,
     UpWilling manager, Career Boost volunteer, trainer, public account, visitor: admin access, every collection,
-    self-promotion, other accounts, versions, media), 49 integration tests in all.
+    self-promotion, other accounts, versions, media, admin visibility), 50 integration tests in all.
+  - Manual test (2026-12-07, run by the agent at the supervisor's request, local dev server, each seed account):
+    super admin sees all five collections and both sites in the selector; UpWilling manager sees the academy only,
+    settings editable, a direct link to Career Boost's settings lands on their own; Career Boost volunteer sees the
+    association only (academy page by id: 404), edits and publishes, no « Supprimer », settings without a save
+    button; trainer sees their own account only, roles read-only, a PATCH granting themselves a role or a site is
+    ignored, page creation 403; public account refused (« Non autorisé »). **Found and fixed during the test:**
+    the trainer's admin listed Pages, Settings and Media (read-only, public content) although they should see
+    nothing yet → `admin.hidden: hiddenFromNonStaff` on content collections; the plugin's account field showed
+    « Tenants » in English → `core/tenancy/site-list-labels.ts` relabels it « Sites ».
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -516,12 +525,8 @@ on recette; Task 3.3, roles, PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.3 PR** (`feat/m3-roles`): CI green, then the supervisor's manual test: log into the local admin as each
-   seed account (`pnpm --filter @upwilling/web migrate` then `seed`; password in `scripts/seed-data.ts`) and check
-   what each sees: super admin both sites; UpWilling manager the academy only, its settings editable; Career Boost
-   volunteer the association's pages only, no delete, settings read-only; trainer only their own account; public
-   account refused by the admin. Then merge (squash), CI on `develop`, recette deploy (the migration makes the
-   recette admin a super admin), branch deletion.
+1. **After the 3.3 merge:** CI on `develop`, recette deploys it (pre-migration backup, migration
+   `20261203_130255_roles` makes the recette admin a super admin); check the recette admin login.
 2. Then Task 3.4 (public accounts on both sites) after the supervisor's go. Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),

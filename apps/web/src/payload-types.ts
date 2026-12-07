@@ -136,6 +136,9 @@ export interface User {
    * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous.
    */
   roles?: ('superAdmin' | 'staff' | 'trainer')[] | null;
+  /**
+   * Sites sur lesquels ce compte travaille (rôle « Équipe »), avec son niveau sur chacun.
+   */
   tenants?:
     | {
         tenant: number | Tenant;

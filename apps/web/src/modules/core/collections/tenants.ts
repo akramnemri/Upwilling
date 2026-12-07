@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { contentStaff, nobody, superAdminOnly } from "../access";
+import { contentStaff, hiddenFromNonStaff, nobody, superAdminOnly } from "../access";
 import { TENANT_SLUGS } from "../tenancy/hosts";
 
 /**
@@ -12,6 +12,7 @@ export const Tenants: CollectionConfig = {
   slug: "tenants",
   labels: { singular: "Site", plural: "Sites" },
   admin: {
+    hidden: hiddenFromNonStaff,
     useAsTitle: "name",
     description: "Les deux sites servis par l'application. Ils sont créés par l'équipe technique.",
   },

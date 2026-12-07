@@ -91,3 +91,11 @@ export function visitorAccessForNonStaff(visitorRead: true | Where) {
     return accessKey === "read" ? visitorRead : false;
   };
 }
+
+/**
+ * `admin.hidden` for content collections: only content staff see them in the admin panel. Trainers have nothing
+ * to manage yet (the LMS comes later), so the admin shows them their own account only, although they may read
+ * published content through the API like any visitor (roadmap Task 3.3).
+ */
+export const hiddenFromNonStaff = ({ user }: { user: unknown }): boolean =>
+  !isContentStaff(user as AccessUser | null);

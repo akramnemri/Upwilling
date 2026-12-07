@@ -20,6 +20,7 @@ import {
   visitorAccessForNonStaff,
 } from "./modules/core";
 import { SiteSettings, Tenants, Users } from "./modules/core/payload";
+import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import type { Config } from "./payload-types";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -127,6 +128,8 @@ export default buildConfig({
         },
       },
     }),
+    // After the multi-tenant plugin: French labels for the site list it adds to accounts.
+    frenchSiteListLabels(Users.slug),
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.
     s3Storage({
       enabled: settings.r2 !== undefined,

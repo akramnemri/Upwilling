@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, nobody, siteRole, superAdminOnly } from "../access";
+import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
 
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
@@ -11,6 +11,7 @@ export const SiteSettings: CollectionConfig = {
   slug: "site-settings",
   labels: { singular: "Réglages du site", plural: "Réglages des sites" },
   admin: {
+    hidden: hiddenFromNonStaff,
     useAsTitle: "siteName",
     description: "Nom et coordonnées du site affichés aux visiteurs.",
   },

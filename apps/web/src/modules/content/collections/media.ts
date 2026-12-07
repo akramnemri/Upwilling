@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 
-import { anyone, contentStaff, superAdminOnly } from "../../core";
+import { anyone, contentStaff, hiddenFromNonStaff, superAdminOnly } from "../../core";
 
 /**
  * Public images and files (logos, photos, illustrations). Stored on R2's public bucket when configured,
@@ -11,6 +11,7 @@ export const Media: CollectionConfig = {
   slug: "media",
   labels: { singular: "Média", plural: "Médias" },
   admin: {
+    hidden: hiddenFromNonStaff,
     description: "Images et fichiers publics, visibles par tous les visiteurs des sites.",
   },
   access: {
