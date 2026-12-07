@@ -17,6 +17,9 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
+      SITE_URL_UPWILLING: https://upwilling.fr
+      AUTH_COOKIE_DOMAIN: .upwilling.fr
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,6 +40,9 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
+      SITE_URL_CAREERBOOST: https://careerboost.upwilling.fr
+      AUTH_COOKIE_DOMAIN: .upwilling.fr
     depends_on:
       postgres:
         condition: service_healthy
@@ -56,6 +62,8 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # The admin and the sites share one session cookie (Task 3.4b, ADR-006).
+      AUTH_COOKIE_DOMAIN: .upwilling.fr
       # Media on R2 only (ADR-008): the cms refuses to start without these four.
       R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}

@@ -36,6 +36,9 @@ export default defineConfig({
       DATABASE_URL: "postgres://app@127.0.0.1:55432/app_test",
       PGPASSWORD: "app-local-only",
       PAYLOAD_SECRET: "e2e-tests-only-not-a-real-secret-0000000",
+      // Links in account emails point at this server (Task 3.4b).
+      SITE_URL_UPWILLING: `http://upwilling.localhost:${E2E_PORT}`,
+      SITE_URL_CAREERBOOST: `http://careerboost.localhost:${E2E_PORT}`,
     },
     stdout: "ignore",
     stderr: "pipe",

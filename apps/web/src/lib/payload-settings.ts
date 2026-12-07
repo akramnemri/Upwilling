@@ -21,6 +21,14 @@ export type EmailSettings = {
   fromName: string;
 };
 
+/** The session cookie (ADR-006, Task 3.4b). */
+export type AuthCookieSettings = {
+  /** Undefined: host-only (local). Otherwise shared by both sites and the admin. */
+  domain: string | undefined;
+  /** HTTPS everywhere but local (*.localhost over plain http). */
+  secure: boolean;
+};
+
 export type PayloadSettings = {
   databaseUrl: string;
   secret: string;
@@ -30,6 +38,7 @@ export type PayloadSettings = {
   r2: R2Settings | undefined;
   /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
   email: EmailSettings | undefined;
+  authCookies: AuthCookieSettings;
 };
 
 // Default local upload folder: apps/web/media (gitignored). Resolved from the working directory, which is
@@ -54,6 +63,7 @@ export function getPayloadSettings(): PayloadSettings {
       mediaDir: DEFAULT_MEDIA_DIR,
       r2: undefined,
       email: undefined,
+      authCookies: { domain: undefined, secure: true },
     };
   }
 
@@ -99,5 +109,6 @@ export function getPayloadSettings(): PayloadSettings {
             fromName: env.EMAIL_FROM_NAME,
           }
         : undefined,
+    authCookies: { domain: env.AUTH_COOKIE_DOMAIN, secure: env.DEPLOY_ENV !== "local" },
   };
 }

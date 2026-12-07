@@ -1,7 +1,9 @@
-import type { CollectionConfig } from "payload";
+import { ValidationError, type CollectionConfig } from "payload";
 
+import { passwordProblem } from "../accounts/password";
 import {
   canAccessAdmin,
+  isSuperAdmin,
   ROLES,
   selfOrSuperAdmin,
   superAdminField,
@@ -35,6 +37,46 @@ export const Users: CollectionConfig = {
     // Payload's built-in lockout: 5 failed attempts lock the account for 10 minutes.
     maxLoginAttempts: 5,
     lockTime: 10 * 60 * 1000,
+    // No login before the email address is confirmed (Task 3.4, decision Q2). Payload's own verification email
+    // is never sent (hook below): sign-up queues ours, with a link to the site (core `accounts`).
+    verify: true,
+  },
+  hooks: {
+    beforeOperation: [
+      ({ args, operation }) => {
+        // Payload would send its verification email inline, with a link to the admin. Every account creation
+        // skips it: public sign-up queues its own email (ADR-007), and a super admin's accounts start verified.
+        if (operation === "create") {
+          return { ...args, disableVerificationEmail: true };
+        }
+        return args;
+      },
+    ],
+    beforeValidate: [
+      ({ data }) => {
+        // Payload checks no length: the rule applies to sign-up and to an admin setting a password.
+        const password: unknown = data?.password;
+        if (typeof password === "string") {
+          const problem = passwordProblem(password);
+          if (problem !== null) {
+            throw new ValidationError({
+              collection: "users",
+              errors: [{ path: "password", message: problem }],
+            });
+          }
+        }
+        return data;
+      },
+    ],
+    beforeChange: [
+      ({ data, operation, req }) => {
+        // An account a super admin creates is vouched for (Task 3.4b plan, D3): no verification email to wait for.
+        if (operation === "create" && isSuperAdmin(req.user ?? null)) {
+          return { ...data, _verified: true };
+        }
+        return data;
+      },
+    ],
   },
   access: {
     // The admin panel: super admins, staff and trainers. Public accounts and visitors never.

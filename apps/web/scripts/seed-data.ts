@@ -200,12 +200,17 @@ async function ensureUser(payload: Payload, data: SeedAccount): Promise<boolean>
     await payload.update({
       collection: "users",
       id: found.id,
-      data: { roles: data.roles, tenants: data.tenants },
+      data: { roles: data.roles, tenants: data.tenants, _verified: true },
       overrideAccess: true,
     });
     return false;
   }
-  await payload.create({ collection: "users", data, overrideAccess: true });
+  // Seed accounts are ready to use: no verification email to wait for (Task 3.4b).
+  await payload.create({
+    collection: "users",
+    data: { ...data, _verified: true },
+    overrideAccess: true,
+  });
   return true;
 }
 

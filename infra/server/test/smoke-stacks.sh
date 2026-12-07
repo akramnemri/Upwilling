@@ -106,6 +106,9 @@ SMTP_HOST=smtp.smoke.invalid
 SMTP_USER=smoke-test-only
 SMTP_PASSWORD=smoke-test-only
 EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test
+# Recette's sites build links in account emails from these (Task 3.4b); nothing is sent here.
+SITE_URL_UPWILLING=https://recette.upwilling.fr
+SITE_URL_CAREERBOOST=https://recette-careerboost.upwilling.fr
 EDGE_NETWORK_PROD=$NETWORK_PROD
 EDGE_NETWORK_RECETTE=$NETWORK_RECETTE
 EOF

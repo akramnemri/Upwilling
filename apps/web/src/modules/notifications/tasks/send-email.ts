@@ -1,4 +1,4 @@
-import type { Payload, TaskConfig } from "payload";
+import type { Payload, PayloadRequest, TaskConfig } from "payload";
 
 import { TENANT_SLUGS, type TenantSlug } from "../../core";
 import { EMAIL_TEMPLATES, renderEmail, type EmailTemplate } from "../templates";
@@ -81,9 +81,15 @@ export const sendEmailTask: TaskConfig<"sendEmail"> = {
  * Puts an email in the queue; the worker sends it within seconds, or later if SMTP or the worker is down.
  * Never sends inline (ADR-012): a slow or failing mail server must not slow down or fail a request.
  */
-export async function queueEmail(payload: Payload, input: SendEmailInput): Promise<void> {
+export async function queueEmail(
+  payload: Payload,
+  input: SendEmailInput,
+  options: { req?: PayloadRequest } = {},
+): Promise<void> {
   await payload.jobs.queue({
     task: SEND_EMAIL_TASK,
     input: { ...input, url: input.url ?? null },
+    // Inside the caller's transaction when given: the email is queued only if the rest is saved too.
+    ...(options.req === undefined ? {} : { req: options.req }),
   });
 }

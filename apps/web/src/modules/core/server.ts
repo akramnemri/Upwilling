@@ -1,3 +1,11 @@
 // Server entry of the `core` module: lookups that read the database through Payload. Kept apart from index.ts,
 // which the proxy imports, so the proxy bundle never includes Payload.
 export { findTenantId } from "./tenancy/tenant-records";
+// Public accounts (Task 3.4b): pages under /compte on both sites.
+export { logOutAction } from "./accounts/actions";
+export { LogInForm } from "./accounts/components/log-in-form";
+export { SignUpForm } from "./accounts/components/sign-up-form";
+export { VerifyEmailForm } from "./accounts/components/verify-email-form";
+export { requireSite } from "./accounts/current-site";
+export { ACCOUNT_PATHS } from "./accounts/paths";
+export { currentUser } from "./accounts/session";

@@ -16,6 +16,16 @@ const R2_VARIABLES = [
   "R2_PUBLIC_BUCKET",
 ] as const;
 
+const siteUrlSchema = z
+  .url({ protocol: /^https?$/ })
+  .regex(/^https?:\/\/[^/]+$/, "must be an origin such as https://upwilling.fr (no path)");
+
+/** The variable holding each site's public address. */
+export const SITE_URL_VARIABLES = {
+  upwilling: "SITE_URL_UPWILLING",
+  careerboost: "SITE_URL_CAREERBOOST",
+} as const satisfies Record<(typeof TENANT_SLUGS)[number], string>;
+
 const envSchema = z
   .object({
     DEPLOY_ENV: z.enum(["local", "recette", "production"]),
@@ -55,6 +65,18 @@ const envSchema = z
     SMTP_PASSWORD: z.string().optional(),
     EMAIL_FROM_ADDRESS: z.email().optional(),
     EMAIL_FROM_NAME: z.string().default("UpWilling"),
+    // Domain of the session cookie (ADR-006, Task 3.4b), so one login works on both sites. Unset means host-only
+    // (local: each *.localhost host keeps its own session). Production: `.upwilling.fr`; recette (test phase,
+    // ADR-025): the tailnet's `ts.net` domain, which browsers treat as a registrable domain.
+    AUTH_COOKIE_DOMAIN: z
+      .string()
+      .regex(/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/, "must be a domain such as .upwilling.fr")
+      .optional(),
+    // Public address of each site, used for links in emails (Task 3.4b). Never derived from the request's Host:
+    // on recette the proxy rewrites it to a name nobody can open (ADR-025). Origin only, no path.
+    // Locally they default to http://<site>.localhost:3000.
+    SITE_URL_UPWILLING: siteUrlSchema.optional(),
+    SITE_URL_CAREERBOOST: siteUrlSchema.optional(),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -94,6 +116,29 @@ const envSchema = z
           });
         }
       }
+    }
+    // A deployed site builds absolute links (account emails) from its own public address.
+    if (env.APP_ROLE === "web" && env.SITE !== undefined && env.DEPLOY_ENV !== "local") {
+      const variable = SITE_URL_VARIABLES[env.SITE];
+      if (env[variable] === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: [variable],
+          message: `is missing (required when APP_ROLE is web for ${env.SITE} outside local)`,
+        });
+      }
+    }
+    // ADR-006: in production one session serves both sites and the admin.
+    if (
+      env.DEPLOY_ENV === "production" &&
+      (env.APP_ROLE === "web" || env.APP_ROLE === "cms") &&
+      env.AUTH_COOKIE_DOMAIN === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AUTH_COOKIE_DOMAIN"],
+        message: "is missing (required in production for web and cms, ADR-006)",
+      });
     }
     // ADR-008: production media live on R2. A production cms without it would write uploads into its own
     // container, where a redeploy loses them.

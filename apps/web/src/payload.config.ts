@@ -6,7 +6,7 @@ import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { fr } from "@payloadcms/translations/languages/fr";
-import { buildConfig } from "payload";
+import { buildConfig, type CollectionConfig } from "payload";
 import sharp from "sharp";
 
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
@@ -36,6 +36,16 @@ const mediaUpload = typeof Media.upload === "object" ? Media.upload : {};
  * (02_CODING_STANDARDS.md §3) and are only listed here. The admin is served on the admin host only
  * (core `resolveRoute`).
  */
+/** The collection's own auth options (users.ts always defines them as an object). */
+function authOptions(
+  collection: CollectionConfig,
+): Exclude<CollectionConfig["auth"], boolean | undefined> {
+  if (typeof collection.auth !== "object") {
+    throw new Error(`${collection.slug} must define its auth options as an object`);
+  }
+  return collection.auth;
+}
+
 export default buildConfig({
   secret: settings.secret,
   admin: {
@@ -59,7 +69,21 @@ export default buildConfig({
     fallback: true,
   },
   collections: [
-    Users,
+    // The session cookie's domain and Secure flag depend on the environment (ADR-006, Task 3.4b).
+    {
+      ...Users,
+      auth: {
+        ...authOptions(Users),
+        cookies: {
+          sameSite: "Lax",
+          secure: settings.authCookies.secure,
+          // Unset: host-only (local).
+          ...(settings.authCookies.domain === undefined
+            ? {}
+            : { domain: settings.authCookies.domain }),
+        },
+      },
+    },
     Tenants,
     SiteSettings,
     Pages,
