@@ -1,0 +1,116 @@
+/**
+ * Transactional email templates (ADR-012, Task 3.4a). French copy, plain HTML plus a text version (some clients
+ * and screen readers prefer it). Rendering is pure: the job looks up the site name and passes it in.
+ *
+ * `verifyEmail` and `resetPassword` are sent by the account flows (Task 3.4b); `test` proves the chain
+ * (queue → worker → SMTP) without an account.
+ */
+export const EMAIL_TEMPLATES = ["test", "verifyEmail", "resetPassword"] as const;
+export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
+
+/** Templates whose message is built around a link (verification, password reset). */
+export const LINK_TEMPLATES: readonly EmailTemplate[] = ["verifyEmail", "resetPassword"];
+
+export type TemplateParams = {
+  /** Name of the site the email comes from, as visitors know it (site settings). */
+  siteName: string;
+  /** Absolute https (or local http) link, required by the link templates. */
+  url?: string | undefined;
+};
+
+export type RenderedEmail = { subject: string; html: string; text: string };
+
+/** Escapes text for HTML element content and double-quoted attributes. */
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export class MissingTemplateLinkError extends Error {
+  constructor(readonly template: EmailTemplate) {
+    super(`email template '${template}' needs an http(s) url`);
+    this.name = "MissingTemplateLinkError";
+  }
+}
+
+function requireLink(template: EmailTemplate, url: string | undefined): string {
+  if (url === undefined || !/^https?:\/\//.test(url)) {
+    throw new MissingTemplateLinkError(template);
+  }
+  return url;
+}
+
+type Content = {
+  subject: string;
+  /** Paragraphs before the link (or the whole message). */
+  intro: string[];
+  link?: { label: string; url: string };
+  /** Paragraphs after the link. */
+  outro: string[];
+};
+
+function contentFor(template: EmailTemplate, { siteName, url }: TemplateParams): Content {
+  switch (template) {
+    case "test":
+      return {
+        subject: `Message de test — ${siteName}`,
+        intro: [
+          "Ce message confirme que l'envoi des e-mails fonctionne.",
+          "Il n'appelle aucune action de votre part.",
+        ],
+        outro: [],
+      };
+    case "verifyEmail":
+      return {
+        subject: `Confirmez votre adresse e-mail — ${siteName}`,
+        intro: [
+          `Bienvenue sur ${siteName}.`,
+          "Pour activer votre compte, confirmez votre adresse e-mail en ouvrant le lien ci-dessous.",
+        ],
+        link: { label: "Confirmer mon adresse e-mail", url: requireLink(template, url) },
+        outro: ["Si vous n'avez pas créé de compte, ignorez ce message : rien ne sera activé."],
+      };
+    case "resetPassword":
+      return {
+        subject: `Réinitialisation de votre mot de passe — ${siteName}`,
+        intro: [
+          "Vous avez demandé à changer le mot de passe de votre compte.",
+          "Ouvrez le lien ci-dessous pour en choisir un nouveau. Il ne fonctionne qu'une fois et expire bientôt.",
+        ],
+        link: { label: "Choisir un nouveau mot de passe", url: requireLink(template, url) },
+        outro: [
+          "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.",
+        ],
+      };
+  }
+}
+
+export function renderEmail(template: EmailTemplate, params: TemplateParams): RenderedEmail {
+  const content = contentFor(template, params);
+  const paragraphs = (lines: string[]) =>
+    lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n");
+  const link =
+    content.link === undefined
+      ? ""
+      : `<p><a href="${escapeHtml(content.link.url)}">${escapeHtml(content.link.label)}</a></p>\n`;
+  const html = [
+    '<!DOCTYPE html>\n<html lang="fr">\n<head><meta charset="utf-8"></head>\n<body>',
+    paragraphs(content.intro),
+    link + paragraphs(content.outro),
+    `<p>— ${escapeHtml(params.siteName)}</p>`,
+    "</body>\n</html>",
+  ]
+    .filter((part) => part !== "")
+    .join("\n");
+  const text = [
+    ...content.intro,
+    ...(content.link === undefined ? [] : [`${content.link.label} : ${content.link.url}`]),
+    ...content.outro,
+    `— ${params.siteName}`,
+  ].join("\n\n");
+  return { subject: content.subject, html, text };
+}

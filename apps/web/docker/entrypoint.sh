@@ -9,7 +9,7 @@ case "${APP_ROLE:-}" in
     exec node --enable-source-maps /app/apps/web/dist/migrate.mjs
     ;;
   worker)
-    exec node --enable-source-maps /app/apps/web/dist/worker.cjs
+    exec node --enable-source-maps /app/apps/web/dist/worker.mjs
     ;;
   *)
     # web, cms, or unset. Unset is only accepted locally: elsewhere the server refuses to start without a role.

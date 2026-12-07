@@ -37,6 +37,18 @@ its own (Task 3.2). The seed also publishes an `a-propos` page on each site: <ht
 and <http://careerboost.localhost:3000/a-propos> show different text. Uploaded files land in `apps/web/media/` until R2 exists
 (ADR-008). The first visit of the admin compiles for up to a minute; later visits are fast.
 
+**Emails (Task 3.4a).** Requests never send email; they queue a job, and the worker sends it (ADR-007, ADR-012).
+Locally, add to `apps/web/.env.local`: `SMTP_HOST=127.0.0.1` and `EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test`
+(Mailpit from `infra/local/compose.yaml`), then:
+
+```sh
+pnpm --filter @upwilling/web worker        # bundles and runs the worker; Ctrl+C to stop
+pnpm --filter @upwilling/web email:test    # queues a test email (add `careerboost` for the other site)
+```
+
+The email appears in Mailpit (<http://localhost:8025>) within about 10 seconds. With the worker stopped it waits in
+the queue and leaves as soon as the worker starts. Without `SMTP_HOST`, the worker prints emails to its log instead.
+
 The local PostgreSQL listens on `127.0.0.1:55432` and uses at most 256 MB. It does not restart by itself: stop it
 with `docker compose -f infra/local/compose.yaml stop` when you are done. Public pages work without it; the admin,
 `migrate`, `seed` and the integration tests need it.

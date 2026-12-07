@@ -1,13 +1,13 @@
 # STATUS
 
-Updated: 2026-12-03 by Claude (session 12 — Task 3.2, Payload 3.94.2 / Next 16.4.6 and the readiness fix merged and
-on recette; Task 3.3, roles, PR open.)
+Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Task 3.4 split into 3.4a/b/c, 3.4a
+(email and jobs) PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
-  recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is this branch,
-  `feat/m3-roles`.
+  recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
+  **3.4a** (email and jobs) is this branch, `feat/m3-email-jobs`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -58,40 +58,36 @@ on recette; Task 3.3, roles, PR open.)
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
 - `develop` = `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
   the readiness fix (PR #43). See "Last completed tasks".
-- Task: **3.3 — Users, roles & access helpers** — state: **manual test passed 2026-12-07, merged by the agent at the
-  supervisor's request** (PR #44, squash; branch `feat/m3-roles`). Supervisor's go on the plan (2026-12-03) with defaults D1–D4:
-  D1 editors create, edit and publish pages, only managers delete them; D2 only a super admin creates accounts and
-  grants roles and sites (managers creating trainers, AC-18, comes later); D3 global media: any content staff adds
-  or edits, only a super admin deletes; D4 the read-only database role for web containers is deferred.
-  - Roles (`core/access/roles.ts`, pure functions): account-wide `users.roles` = `superAdmin` | `staff` | `trainer`
-    (none = public account, Task 3.4); per site, `users.tenants[].role` = `editor` | `manager` (a manager is also an
-    editor; a site row grants nothing without the `staff` role). Admin panel: super admins, staff, trainers.
-  - Access functions (`core/access/rules.ts`): `superAdminOnly`, `contentStaff`, `siteRole(level)`,
-    `publishedOrContentStaff`, `selfOrSuperAdmin`, `superAdminField` (field-level: `roles` and the `tenants` list),
-    `visitorAccessForNonStaff` (the plugin's `accessResultOverride`: trainers and public accounts read pages and
-    settings like a visitor; the plugin alone would refuse them everything). `userHasAccessToAllTenants` = super
-    admin. `authenticated.ts` (`isAuthenticated`, `isPublishedOrAuthenticated`) is gone.
-  - Per collection: pages read published / staff, create editors, update editors, delete managers, versions staff;
-    site-settings read anyone, create super admin, update managers; tenants read staff (own sites), update super
-    admin; media read anyone, create/update content staff, delete super admin; users read/update self (super admin:
-    all), create/delete/unlock super admin.
-  - Migration `20261203_130255_roles`: `users_roles` + `users_tenants.role` (default `editor`); every existing
-    account becomes `superAdmin` (all were administrators; recette has one).
-  - Seed: admin = super admin (no site list), `equipe.upwilling` = UpWilling manager, `benevole.careerboost` =
-    Career Boost editor, new `formateur@example.test` (trainer) and `public@example.test` (public). Running it
-    again resets the seed accounts' roles and sites (never passwords).
-  - Tests: unit `core/access/roles.test.ts` (10); integration `tenancy.test.ts` now the full matrix (super admin,
-    UpWilling manager, Career Boost volunteer, trainer, public account, visitor: admin access, every collection,
-    self-promotion, other accounts, versions, media, admin visibility), 50 integration tests in all.
-  - Manual test (2026-12-07, run by the agent at the supervisor's request, local dev server, each seed account):
-    super admin sees all five collections and both sites in the selector; UpWilling manager sees the academy only,
-    settings editable, a direct link to Career Boost's settings lands on their own; Career Boost volunteer sees the
-    association only (academy page by id: 404), edits and publishes, no « Supprimer », settings without a save
-    button; trainer sees their own account only, roles read-only, a PATCH granting themselves a role or a site is
-    ignored, page creation 403; public account refused (« Non autorisé »). **Found and fixed during the test:**
-    the trainer's admin listed Pages, Settings and Media (read-only, public content) although they should see
-    nothing yet → `admin.hidden: hiddenFromNonStaff` on content collections; the plugin's account field showed
-    « Tenants » in English → `core/tenancy/site-list-labels.ts` relabels it « Sites ».
+- Task: **3.4a — Email and jobs foundation** (Task 3.4 split, supervisor "Go 3.4a" 2026-12-07) — state:
+  **implemented, PR open** (branch `feat/m3-email-jobs`); manual test pending. Decisions with the go (Q1–Q5):
+  Q1 3.4 = 3.4a (email + jobs), 3.4b (account pages and flows), 3.4c (rate limits + Turnstile); Q2 no login before
+  the email is verified (Payload's `verify`); Q3 on recette the session cookie is shared on `tail3810a7.ts.net`
+  (`ts.net` is on the public suffix list, checked 2026-12-07), for 3.4b; Q4 recette gets its own Mailpit, no email
+  leaves the laptop until Brevo and the domain exist; Q5 account pages under `/compte/…` (3.4b), the shared-account
+  notice is a marked placeholder for the PO.
+  - `@payloadcms/email-nodemailer@3.94.2` (ADR-018): SMTP only where `SMTP_HOST` is set (the worker); 10/10/20 s
+    timeouts. Env: `SMTP_HOST`, `SMTP_PORT` (1025), `SMTP_SECURE`, `SMTP_USER`+`SMTP_PASSWORD` (together),
+    `EMAIL_FROM_ADDRESS` (required with SMTP), `EMAIL_FROM_NAME`. A deployed worker needs `DATABASE_URL`,
+    `PAYLOAD_SECRET` and `SMTP_HOST`.
+  - `modules/notifications`: French templates (`test`, `verifyEmail`, `resetPassword`; HTML + text, escaped, link
+    templates refuse a non-http(s) link) and the `sendEmail` task (5 attempts, exponential from 30 s; each site sends
+    under its own name from its settings). `queueEmail(payload, …)` is the only way to send: never inline.
+  - Jobs config: `run`/`queue` refused to every request, `cancel` super admin only; the jobs collection stays
+    closed (Payload's default). Migration `20261207_174747_email_jobs` (schema only).
+  - Worker: now an ESM bundle with Payload (`dist/worker.mjs`, like `migrate.mjs`); every 10 s heartbeat then up to
+    5 due jobs (`src/jobs/run-jobs.ts`); Payload starts on first use and a database outage only delays jobs (logged
+    once). `pnpm --filter @upwilling/web worker` runs it locally; `email:test [site]` queues a test email.
+  - Infra (files only): recette worker gets the database, secret and `SMTP_HOST=mailpit`; new recette `mailpit`
+    service (pinned by digest, UI on the server's loopback `127.0.0.1:8026`, 64 MB); production worker gets the
+    database and Brevo's SMTP from `.env` (template updated); smoke stack env has placeholder SMTP values.
+  - Checked by hand (2026-12-07): migrate, `email:test careerboost`, bundled worker → Mailpit shows « Message de
+    test — Career Boost » from « Career Boost »; ~100 MB RSS. Not checked on Windows: the clean SIGTERM stop (no
+    SIGTERM there; CI's smoke-roles checks it in Docker).
+  - Tests: unit `templates.test.ts`, `run-jobs.test.ts`, env rules; integration `notifications.test.ts` (queue
+    without sending, send under the site's name, failed send kept for retry with a future `waitUntil`, no job
+    run/queue by request): 272 unit, 53 integration.
+  - Known gap for 3.4b: Payload's own admin « mot de passe oublié » sends inline (and the cms has no SMTP, so it
+    would only reach the log); 3.4b decides how admin resets go through the queue.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -198,6 +194,11 @@ on recette; Task 3.3, roles, PR open.)
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.3 — Users, roles & access helpers — merged 2026-12-07 (PR #44, `90dae3a`, squash, by the agent at the
+  supervisor's request), manual test passed (agent, local admin, each seed account); recette runs `90dae3a`.
+  `users.roles` (`superAdmin`/`staff`/`trainer`, none = public) + per-site `editor`/`manager`, helpers in
+  `core/access/` (`roles.ts`, `rules.ts`), migration `20261203_130255_roles` (existing accounts → super admin),
+  full role matrix in `tenancy.test.ts`; content collections hidden from non-staff in the admin. Details: ADR-006 update.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -525,9 +526,13 @@ on recette; Task 3.3, roles, PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **After the 3.3 merge:** CI on `develop`, recette deploys it (pre-migration backup, migration
-   `20261203_130255_roles` makes the recette admin a super admin); check the recette admin login.
-2. Then Task 3.4 (public accounts on both sites) after the supervisor's go. Do not start it before.
+1. **Task 3.4a PR** (`feat/m3-email-jobs`): CI green (the docker job checks the new worker bundle and its clean stop),
+   then the supervisor's manual test: add `SMTP_HOST=127.0.0.1` and `EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test`
+   to `apps/web/.env.local`, `docker compose -f infra/local/compose.yaml up -d`, `pnpm --filter @upwilling/web
+   migrate`, `email:test`, then `worker`: the email shows in <http://localhost:8025>; with the worker stopped it
+   waits, and leaves when it starts. After the merge: recette deploys it (new `mailpit` service, migration), check
+   <http://127.0.0.1:8026> on the laptop.
+2. Then Task 3.4b (account pages and flows on both sites) after the supervisor's go. Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the

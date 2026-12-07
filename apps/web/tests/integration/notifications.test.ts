@@ -1,0 +1,87 @@
+import { getPayload, type Payload } from "payload";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { seed } from "../../scripts/seed-data";
+import { queueEmail } from "../../src/modules/notifications";
+import config from "../../src/payload.config";
+
+// Email jobs (ADR-007, ADR-012, Task 3.4a): a request queues, the worker's pass (`payload.jobs.run`, as
+// src/jobs/run-jobs.ts calls it) sends. No mail server in CI: `sendEmail` is replaced by a spy, so these tests
+// cover the queue, the rendering, the per-site sender and the retry policy, not SMTP itself (checked by hand
+// against Mailpit, see the runbook).
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await getPayload({ config });
+  await payload.db.migrateFresh({ forceAcceptWarning: true });
+  await seed(payload);
+}, 120_000);
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  // Every test starts with an empty queue (system cleanup, no user).
+  await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+});
+
+afterAll(async () => {
+  await payload.destroy();
+});
+
+const queuedJobs = () =>
+  payload.find({ collection: "payload-jobs", depth: 0, overrideAccess: true, limit: 10 });
+
+describe("email jobs", () => {
+  it("queues without sending, then the worker's pass sends under the site's name", async () => {
+    const send = vi.spyOn(payload, "sendEmail").mockResolvedValue(undefined);
+    await queueEmail(payload, { to: "test@example.test", template: "test", site: "careerboost" });
+
+    // Queued only: nothing sent during the "request".
+    expect(send).not.toHaveBeenCalled();
+    expect((await queuedJobs()).totalDocs).toBe(1);
+
+    await payload.jobs.run({ limit: 5 });
+    expect(send).toHaveBeenCalledTimes(1);
+    const message = send.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(message).toMatchObject({
+      to: "test@example.test",
+      subject: "Message de test — Career Boost",
+      from: { name: "Career Boost" },
+    });
+    expect(message.html).toContain('<html lang="fr">');
+    // Done jobs are removed (Payload's default), so the queue only holds what still has to be sent.
+    expect((await queuedJobs()).totalDocs).toBe(0);
+  });
+
+  it("keeps a failed email in the queue with its error, to be retried later", async () => {
+    const send = vi
+      .spyOn(payload, "sendEmail")
+      .mockRejectedValue(new Error("SMTP unavailable (synthetic)"));
+    await queueEmail(payload, {
+      to: "test@example.test",
+      template: "verifyEmail",
+      site: "upwilling",
+      url: "http://upwilling.localhost:3000/compte/verification?token=synthetic",
+    });
+
+    await payload.jobs.run({ limit: 5 });
+    const [job] = (await queuedJobs()).docs;
+    expect(job).toBeDefined();
+    expect(job?.totalTried).toBe(1);
+    expect(job?.hasError).toBeFalsy(); // retries left
+    // Exponential backoff: the next attempt is scheduled in the future, so an immediate pass skips it.
+    expect(new Date(job?.waitUntil ?? 0).getTime()).toBeGreaterThan(Date.now());
+    send.mockClear().mockResolvedValue(undefined);
+    await payload.jobs.run({ limit: 5 });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("refuses to run or queue jobs for a request, whoever asks", async () => {
+    const access = payload.config.jobs.access;
+    const req = { user: { id: 1, collection: "users", roles: ["superAdmin"] } } as never;
+    expect(await access?.run?.({ req })).toBe(false);
+    expect(await access?.queue?.({ req })).toBe(false);
+    await expect(
+      payload.find({ collection: "payload-jobs", overrideAccess: false }),
+    ).rejects.toThrow();
+  });
+});

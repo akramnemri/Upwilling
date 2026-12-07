@@ -109,6 +109,19 @@ services:
       DEPLOY_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
       APP_ROLE: worker
+      # Runs the jobs queue (Task 3.4a, ADR-007): same database role as the other containers.
+      DATABASE_URL: postgres://app@postgres:5432/app
+      PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Brevo's SMTP relay (ADR-012); the account and its SMTP key are created by a human.
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?set SMTP_USER in .env}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD in .env}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:?set EMAIL_FROM_ADDRESS in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 384m
     # Serves no HTTP: not on the edge network.
     networks:

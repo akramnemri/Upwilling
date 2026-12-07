@@ -101,6 +101,11 @@ R2_ENDPOINT=https://r2.smoke.invalid
 R2_ACCESS_KEY_ID=smoke-test-only
 R2_SECRET_ACCESS_KEY=smoke-test-only
 R2_PUBLIC_BUCKET=smoke-test-only
+# Production's worker requires SMTP (Task 3.4a); nothing is sent here, so a placeholder relay is enough.
+SMTP_HOST=smtp.smoke.invalid
+SMTP_USER=smoke-test-only
+SMTP_PASSWORD=smoke-test-only
+EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test
 EDGE_NETWORK_PROD=$NETWORK_PROD
 EDGE_NETWORK_RECETTE=$NETWORK_RECETTE
 EOF

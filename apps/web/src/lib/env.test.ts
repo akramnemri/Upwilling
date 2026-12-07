@@ -2,21 +2,33 @@ import { describe, expect, it } from "vitest";
 
 import { EnvValidationError, parseEnv } from "./env";
 
+// A deployed worker's minimum (Task 3.4a): database, secret and SMTP. Synthetic values.
+const WORKER = {
+  APP_ROLE: "worker",
+  DATABASE_URL: "postgres://app:synthetic@postgres:5432/app",
+  PAYLOAD_SECRET: "a".repeat(32),
+  SMTP_HOST: "mailpit",
+  EMAIL_FROM_ADDRESS: "ne-pas-repondre@example.test",
+};
+// Defaults every parse result carries.
+const EMAIL_DEFAULTS = { SMTP_PORT: 1025, SMTP_SECURE: "false", EMAIL_FROM_NAME: "UpWilling" };
+
 describe("parseEnv", () => {
   it("accepts a valid environment and applies defaults", () => {
     expect(parseEnv({ DEPLOY_ENV: "local" })).toEqual({
       DEPLOY_ENV: "local",
       LOG_LEVEL: "info",
       APP_VERSION: "local",
+      ...EMAIL_DEFAULTS,
     });
   });
 
   it("ignores variables it does not know", () => {
-    expect(parseEnv({ DEPLOY_ENV: "production", APP_ROLE: "worker", PATH: "/usr/bin" })).toEqual({
-      DEPLOY_ENV: "production",
+    expect(parseEnv({ DEPLOY_ENV: "local", PATH: "/usr/bin", HOME: "/home/node" })).toEqual({
+      DEPLOY_ENV: "local",
       LOG_LEVEL: "info",
-      APP_ROLE: "worker",
       APP_VERSION: "local",
+      ...EMAIL_DEFAULTS,
     });
   });
 
@@ -81,7 +93,7 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
       APP_ROLE: "web",
       SITE: "upwilling",
     });
-    expect(parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: "worker" }).APP_ROLE).toBe("worker");
+    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER }).APP_ROLE).toBe("worker");
   });
 
   it("requires SITE for the web role", () => {
@@ -110,9 +122,7 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
 describe("parseEnv — APP_VERSION (baked into the image, Task 1.5)", () => {
   it("accepts a full commit SHA", () => {
     const sha = "0123456789abcdef0123456789abcdef01234567";
-    expect(
-      parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: "worker", APP_VERSION: sha }).APP_VERSION,
-    ).toBe(sha);
+    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER, APP_VERSION: sha }).APP_VERSION).toBe(sha);
   });
 
   it("refuses anything else, so /api/version never echoes an arbitrary value", () => {
@@ -137,8 +147,8 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
     expect(parseEnv(cms)).toMatchObject({ APP_ROLE: "cms", DATABASE_URL: cms.DATABASE_URL });
   });
 
-  it("refuses a web, cms or migrate container without database or secret", () => {
-    for (const role of ["cms", "migrate", "web"]) {
+  it("refuses a web, cms, migrate or worker container without database or secret", () => {
+    for (const role of ["cms", "migrate", "web", "worker"]) {
       const site = role === "web" ? { SITE: "upwilling" } : {};
       const parse = () => parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: role, ...site });
       expect(parse).toThrow(`DATABASE_URL is missing (required when APP_ROLE is ${role})`);
@@ -146,9 +156,8 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
     }
   });
 
-  it("leaves them optional for the other roles and locally, where only Payload itself needs them", () => {
+  it("leaves them optional locally without a role, where only Payload itself needs them", () => {
     expect(parseEnv({ DEPLOY_ENV: "local" }).DATABASE_URL).toBeUndefined();
-    expect(parseEnv({ DEPLOY_ENV: "recette", APP_ROLE: "worker" }).PAYLOAD_SECRET).toBeUndefined();
   });
 
   it("refuses a production cms without R2 (ADR-008), but not a production migrate container", () => {
@@ -181,6 +190,39 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
     );
     expect(() => parseEnv({ ...cms, ...r2, R2_ENDPOINT: "http://insecure.example" })).toThrow(
       /R2_ENDPOINT is invalid/,
+    );
+  });
+});
+
+describe("parseEnv — outgoing email (Task 3.4a)", () => {
+  it("accepts a deployed worker with SMTP and reads the port and TLS settings", () => {
+    const env = parseEnv({ DEPLOY_ENV: "production", ...WORKER, SMTP_PORT: "587" });
+    expect(env).toMatchObject({ SMTP_HOST: "mailpit", SMTP_PORT: 587, SMTP_SECURE: "false" });
+  });
+
+  it("refuses a deployed worker without SMTP, but not a local one", () => {
+    const { SMTP_HOST: _host, EMAIL_FROM_ADDRESS: _from, ...withoutSmtp } = WORKER;
+    expect(() => parseEnv({ DEPLOY_ENV: "recette", ...withoutSmtp })).toThrow(
+      "SMTP_HOST is missing (required when APP_ROLE is worker outside local)",
+    );
+    expect(parseEnv({ DEPLOY_ENV: "local", ...withoutSmtp }).SMTP_HOST).toBeUndefined();
+  });
+
+  it("needs a sender address with SMTP, and the user and password together", () => {
+    expect(() => parseEnv({ DEPLOY_ENV: "local", SMTP_HOST: "127.0.0.1" })).toThrow(
+      "EMAIL_FROM_ADDRESS is missing (required when SMTP_HOST is set)",
+    );
+    expect(() => parseEnv({ DEPLOY_ENV: "local", SMTP_USER: "relay-user" })).toThrow(
+      "SMTP_PASSWORD is missing (SMTP_USER and SMTP_PASSWORD are set together or not at all)",
+    );
+  });
+
+  it("refuses an invalid port or sender address", () => {
+    expect(() => parseEnv({ DEPLOY_ENV: "local", SMTP_PORT: "70000" })).toThrow(
+      /SMTP_PORT is invalid/,
+    );
+    expect(() => parseEnv({ DEPLOY_ENV: "local", EMAIL_FROM_ADDRESS: "nope" })).toThrow(
+      /EMAIL_FROM_ADDRESS is invalid/,
     );
   });
 });

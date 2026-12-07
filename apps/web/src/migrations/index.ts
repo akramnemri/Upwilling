@@ -1,6 +1,7 @@
 import * as migration_20261125_185819_initial from "./20261125_185819_initial";
 import * as migration_20261202_152704_tenants_pages_settings from "./20261202_152704_tenants_pages_settings";
 import * as migration_20261203_130255_roles from "./20261203_130255_roles";
+import * as migration_20261207_174747_email_jobs from "./20261207_174747_email_jobs";
 
 export const migrations = [
   {
@@ -17,5 +18,10 @@ export const migrations = [
     up: migration_20261203_130255_roles.up,
     down: migration_20261203_130255_roles.down,
     name: "20261203_130255_roles",
+  },
+  {
+    up: migration_20261207_174747_email_jobs.up,
+    down: migration_20261207_174747_email_jobs.down,
+    name: "20261207_174747_email_jobs",
   },
 ];

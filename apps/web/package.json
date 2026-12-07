@@ -20,10 +20,13 @@
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",
-    "seed": "payload run scripts/seed.ts"
+    "seed": "payload run scripts/seed.ts",
+    "email:test": "payload run scripts/email-test.ts",
+    "worker": "node scripts/bundle-entries.mjs && node --env-file=.env.local --enable-source-maps dist/worker.mjs"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
     "@payloadcms/next": "3.94.2",
     "@payloadcms/plugin-multi-tenant": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",

@@ -109,8 +109,49 @@ services:
       DEPLOY_ENV: recette
       LOG_LEVEL: ${LOG_LEVEL:-info}
       APP_ROLE: worker
+      # Runs the jobs queue (Task 3.4a, ADR-007): same database role as the other containers.
+      DATABASE_URL: postgres://app@postgres:5432/app
+      PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Test phase: every email lands in the stack's own Mailpit, never in a real mailbox (ADR-012).
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-ne-pas-repondre@example.test}
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 256m
     # Serves no HTTP: not on the edge network.
+    networks:
+      default: {}
+
+  # Catches every email recette sends (Task 3.4a): nothing leaves the server. Web UI on the server's loopback
+  # only (http://127.0.0.1:8026, or an SSH tunnel on a real server): the emails hold account links.
+  mailpit:
+    image: axllent/mailpit:v1.31.6@sha256:23fe39e81bde596a918000b3135c0f85dc8bb4c9ea6be274b051143f3e300387
+    restart: unless-stopped
+    read_only: true
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      # Recette keeps the latest 1000 emails; older ones are dropped.
+      MP_MAX_MESSAGES: "1000"
+    volumes:
+      - mailpit-data:/data
+    ports:
+      # Overridable so a smoke test can run next to a live recette on the same machine.
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     networks:
       default: {}
 
@@ -135,3 +176,5 @@ volumes:
   postgres-data: {}
   # Uploaded media (synthetic only) until R2 exists. Not backed up: recette data is disposable.
   media: {}
+  # Recette's caught emails (Task 3.4a). Disposable.
+  mailpit-data: {}
