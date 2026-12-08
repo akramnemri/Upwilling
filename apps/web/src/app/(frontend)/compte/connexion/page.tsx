@@ -1,4 +1,4 @@
-import { Link, Text } from "@upwilling/design-system/react";
+import { Alert, Link, Text } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -7,6 +7,7 @@ import {
   ACCOUNT_PATHS,
   currentUser,
   LogInForm,
+  PASSWORD_CHANGED_PARAM,
   requireSite,
 } from "../../../../modules/core/server";
 import { ACCOUNT_ROBOTS, AccountShell } from "../account-shell";
@@ -15,15 +16,29 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Connexion", robots: ACCOUNT_ROBOTS };
 
-/** Login (Task 3.4b). Someone already logged in (on either site) goes straight to their account. */
-export default async function LogInPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/**
+ * Login (Task 3.4b). Someone already logged in (on either site) goes straight to their account. After a password
+ * reset (Task 3.4c) the page says the password was changed.
+ */
+export default async function LogInPage({ searchParams }: { searchParams: SearchParams }) {
   const tenant = await requireSite();
+  const passwordChanged = (await searchParams)[PASSWORD_CHANGED_PARAM] !== undefined;
   if ((await currentUser(await getPayloadClient())) !== null) {
     redirect(ACCOUNT_PATHS.account);
   }
   return (
     <AccountShell tenant={tenant} title="Connexion">
+      {passwordChanged && (
+        <Alert tone="success" title="Mot de passe modifié">
+          Connectez-vous avec votre nouveau mot de passe. Vos autres sessions ont été fermées.
+        </Alert>
+      )}
       <LogInForm />
+      <Text>
+        <Link href={ACCOUNT_PATHS.forgotPassword}>Mot de passe oublié ?</Link>
+      </Text>
       <Text>
         Pas encore de compte ? <Link href={ACCOUNT_PATHS.signUp}>Créer un compte</Link>
       </Text>

@@ -3,6 +3,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 
 import { SEED_ADMIN, seed } from "../../scripts/seed-data";
 import { LOGIN_MESSAGES, logIn } from "../../src/modules/core/accounts/login";
+import {
+  requestPasswordReset,
+  resetPassword,
+} from "../../src/modules/core/accounts/password-reset";
 import { signUp } from "../../src/modules/core/accounts/sign-up";
 import { verifyEmail } from "../../src/modules/core/accounts/verify-email";
 import config from "../../src/payload.config";
@@ -271,5 +275,168 @@ describe("login and session", () => {
       ok: false,
       message: LOGIN_MESSAGES.locked,
     });
+  });
+});
+
+describe("password reset", () => {
+  const NEW_PASSWORD = "une autre phrase de passe synthétique";
+  const authAs = (token: string) =>
+    payload.auth({ headers: new Headers({ cookie: `payload-token=${token}` }) });
+
+  /** The link of the last reset email queued for this address. */
+  async function resetLink(email: string): Promise<URL> {
+    const queued = (await queuedEmails()).filter(
+      (item) => item.to === email && item.template === "resetPassword",
+    );
+    return new URL(queued.at(-1)?.url ?? "");
+  }
+
+  async function resetToken(email: string): Promise<string> {
+    const url = await resetLink(email);
+    expect(url.origin + url.pathname).toBe(`${SITE.url}/compte/nouveau-mot-de-passe`);
+    return url.searchParams.get("token") ?? "";
+  }
+
+  it("queues a reset email linking to the site it was asked on, sending nothing inline", async () => {
+    const send = vi.spyOn(payload, "sendEmail");
+    const email = newEmail();
+    await signedUpAndVerified(email);
+
+    expect(
+      await requestPasswordReset(payload, { email: ` ${email.toUpperCase()} ` }, SITE),
+    ).toEqual({
+      ok: true,
+    });
+
+    expect(send).not.toHaveBeenCalled();
+    const queued = (await queuedEmails()).filter((item) => item.template === "resetPassword");
+    expect(queued).toEqual([expect.objectContaining({ to: email, site: SITE.tenant })]);
+    expect(await resetToken(email)).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it("answers the same for an unknown address and queues nothing; refuses a malformed one", async () => {
+    expect(await requestPasswordReset(payload, { email: newEmail() }, SITE)).toEqual({ ok: true });
+    expect(await queuedEmails()).toEqual([]);
+    expect(await requestPasswordReset(payload, { email: "pas-une-adresse" }, SITE)).toEqual({
+      ok: false,
+      message: "Saisissez une adresse e-mail valide.",
+    });
+  });
+
+  it("sets the new password with a link that works once", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    await requestPasswordReset(payload, { email }, SITE);
+    const token = await resetToken(email);
+
+    expect(await resetPassword(payload, { token, password: NEW_PASSWORD })).toEqual({ ok: true });
+    expect((await logIn(payload, { email, password: NEW_PASSWORD })).ok).toBe(true);
+    expect(await logIn(payload, { email, password: PASSWORD })).toEqual({
+      ok: false,
+      message: LOGIN_MESSAGES.invalid,
+    });
+    expect(await resetPassword(payload, { token, password: "encore une autre phrase" })).toEqual({
+      ok: false,
+      reason: "invalidLink",
+    });
+    expect(await resetPassword(payload, { token: "../admin", password: NEW_PASSWORD })).toEqual({
+      ok: false,
+      reason: "invalidLink",
+    });
+  });
+
+  it("refuses a short password, from the service and from Payload's own reset, and keeps the link valid", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    await requestPasswordReset(payload, { email }, SITE);
+    const token = await resetToken(email);
+
+    expect(await resetPassword(payload, { token, password: "court" })).toMatchObject({
+      ok: false,
+      reason: "password",
+    });
+    // Payload's endpoint (the admin's reset page) goes through the same rule.
+    await expect(
+      payload.resetPassword({
+        collection: "users",
+        data: { token, password: "court" },
+        overrideAccess: true,
+      }),
+    ).rejects.toMatchObject({ data: { errors: [expect.objectContaining({ path: "password" })] } });
+
+    expect(await resetPassword(payload, { token, password: NEW_PASSWORD })).toEqual({ ok: true });
+  });
+
+  it("refuses an expired link", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    await requestPasswordReset(payload, { email }, SITE);
+    const token = await resetToken(email);
+    const user = await account(email);
+    expect(user).toBeDefined();
+    // The link was issued for one hour.
+    const expiresIn = new Date(user?.resetPasswordExpiration ?? 0).getTime() - Date.now();
+    expect(expiresIn).toBeGreaterThan(59 * 60 * 1000);
+    expect(expiresIn).toBeLessThanOrEqual(60 * 60 * 1000);
+
+    await payload.update({
+      collection: "users",
+      id: user?.id ?? 0,
+      data: { resetPasswordExpiration: new Date(Date.now() - 1000).toISOString() },
+      overrideAccess: true,
+    });
+    expect(await resetPassword(payload, { token, password: NEW_PASSWORD })).toEqual({
+      ok: false,
+      reason: "invalidLink",
+    });
+  });
+
+  it("ends every session and unlocks a locked account", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    const login = await logIn(payload, { email, password: PASSWORD });
+    if (!login.ok) {
+      throw new Error(login.message);
+    }
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await logIn(payload, { email, password: "pas le bon mot de passe" });
+    }
+    expect(await logIn(payload, { email, password: PASSWORD })).toMatchObject({ ok: false });
+
+    await requestPasswordReset(payload, { email }, SITE);
+    await resetPassword(payload, { token: await resetToken(email), password: NEW_PASSWORD });
+
+    expect((await authAs(login.token)).user).toBeNull();
+    expect((await logIn(payload, { email, password: NEW_PASSWORD })).ok).toBe(true);
+  });
+
+  it("confirms the address of an account that was not verified yet (D1)", async () => {
+    const email = newEmail();
+    await signUp(payload, { email, password: PASSWORD }, SITE);
+    expect(await account(email)).toMatchObject({ _verified: false });
+
+    await requestPasswordReset(payload, { email }, SITE);
+    await resetPassword(payload, { token: await resetToken(email), password: NEW_PASSWORD });
+
+    expect(await account(email)).toMatchObject({ _verified: true });
+    expect((await logIn(payload, { email, password: NEW_PASSWORD })).ok).toBe(true);
+  });
+
+  it("queues the admin's own reset email with a link to the admin, sending nothing inline", async () => {
+    const send = vi.spyOn(payload, "sendEmail");
+    // What the admin's « forgot password » page calls: Payload's operation, without a site in the context.
+    await payload.forgotPassword({
+      collection: "users",
+      data: { email: SEED_ADMIN.email },
+      overrideAccess: true,
+    });
+
+    expect(send).not.toHaveBeenCalled();
+    const url = await resetLink(SEED_ADMIN.email);
+    expect(url.origin + url.pathname).toMatch(
+      /^http:\/\/admin\.localhost:3000\/admin\/reset\/[0-9a-f]{40}$/,
+    );
+    const queued = (await queuedEmails()).filter((item) => item.template === "resetPassword");
+    expect(queued).toEqual([expect.objectContaining({ to: SEED_ADMIN.email, site: "upwilling" })]);
   });
 });

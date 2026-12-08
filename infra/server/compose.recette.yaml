@@ -65,6 +65,8 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
       # The admin and the sites share one session cookie (Task 3.4b).
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
+      # Link in the admin's own password reset email (Task 3.4c).
+      ADMIN_URL: ${ADMIN_URL:?set ADMIN_URL in .env}
       # Uploads stay on the media volume until R2 exists (ADR-008 exception for recette, Task 3.1b).
       MEDIA_DIR: /data/media
     depends_on:

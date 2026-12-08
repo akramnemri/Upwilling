@@ -21,3 +21,17 @@ export function siteUrl(
   }
   throw new Error(`${variable} is not set: cannot build links for ${tenant}`);
 }
+
+/**
+ * Public address (origin) of the admin, for the link in a password reset asked from the admin (Task 3.4c). Same
+ * rules as `siteUrl`: from the environment, never from Host; locally http://admin.localhost:3000.
+ */
+export function adminUrl(env: Pick<Env, "DEPLOY_ENV" | "ADMIN_URL">): string {
+  if (env.ADMIN_URL !== undefined) {
+    return env.ADMIN_URL;
+  }
+  if (env.DEPLOY_ENV === "local") {
+    return "http://admin.localhost:3000";
+  }
+  throw new Error("ADMIN_URL is not set: cannot build links to the admin");
+}

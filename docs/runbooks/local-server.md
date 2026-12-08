@@ -63,6 +63,7 @@ APP_DB_PASSWORD=<64 hexadecimal characters, another one>
 PAYLOAD_SECRET=<64 hexadecimal characters, another one>
 SITE_URL_UPWILLING=https://upwilling-recette.<tailnet>.ts.net
 SITE_URL_CAREERBOOST=https://careerboost-recette.<tailnet>.ts.net
+ADMIN_URL=https://admin-recette.<tailnet>.ts.net
 AUTH_COOKIE_DOMAIN=<tailnet>.ts.net
 ```
 
@@ -71,7 +72,8 @@ manager. Do not set `APP_IMAGE`: the agent chooses the image. Never put this fil
 `APP_DB_PASSWORD` and `PAYLOAD_SECRET` exist since Task 3.1b: a recette `.env` without them makes every deploy
 fail at its first step, and the running release keeps serving.
 The `SITE_URL_*` lines exist since Task 3.4b (links in account emails; `<tailnet>` as in section 9
-below): without them the same happens. `AUTH_COOKIE_DOMAIN` is optional: it lets one login serve both recette
+below): without them the same happens. So does a missing `ADMIN_URL` (Task 3.4c: the link in a password reset
+asked from the admin). `AUTH_COOKIE_DOMAIN` is optional: it lets one login serve both recette
 sites and the admin; without it each site has its own session.
 
 ### Pre-migration backups (Task 3.1b)

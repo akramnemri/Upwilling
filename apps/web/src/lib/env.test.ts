@@ -148,6 +148,7 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
     APP_ROLE: "cms",
     DATABASE_URL: "postgres://app:synthetic@postgres:5432/app",
     PAYLOAD_SECRET: "a".repeat(32),
+    ADMIN_URL: "https://admin-recette.example.test",
   };
 
   it("accepts a cms container with its database and secret", () => {
@@ -283,5 +284,31 @@ describe("parseEnv — accounts (Task 3.4b)", () => {
     expect(withDomain("tail0000aa.ts.net")).toBe("tail0000aa.ts.net");
     expect(() => withDomain("https://upwilling.fr")).toThrow(/AUTH_COOKIE_DOMAIN is invalid/);
     expect(() => withDomain("localhost")).toThrow(/AUTH_COOKIE_DOMAIN is invalid/);
+  });
+});
+
+describe("parseEnv — password reset (Task 3.4c)", () => {
+  const cms = {
+    APP_ROLE: "cms",
+    DATABASE_URL: "postgres://app@postgres:5432/app",
+    PAYLOAD_SECRET: "a".repeat(32),
+  };
+
+  it("requires the admin's public address for a deployed cms only", () => {
+    expect(() => parseEnv({ DEPLOY_ENV: "recette", ...cms })).toThrow(
+      /ADMIN_URL is missing \(required when APP_ROLE is cms outside local\)/,
+    );
+    expect(
+      parseEnv({ DEPLOY_ENV: "recette", ...cms, ADMIN_URL: "https://admin-recette.example.test" })
+        .ADMIN_URL,
+    ).toBe("https://admin-recette.example.test");
+    expect(parseEnv({ DEPLOY_ENV: "local", ...cms }).ADMIN_URL).toBeUndefined();
+    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER }).ADMIN_URL).toBeUndefined();
+  });
+
+  it("accepts an origin only", () => {
+    expect(() =>
+      parseEnv({ DEPLOY_ENV: "local", ADMIN_URL: "https://admin.upwilling.fr/admin" }),
+    ).toThrow(/ADMIN_URL is invalid/);
   });
 });

@@ -1,13 +1,14 @@
 # STATUS
 
-Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; Task 3.4b (public accounts) PR open;
-3.4 is now 3.4a/b/c/d.)
+Updated: 2026-12-08 by Claude (session 12 — Task 3.4b merged, on recette, manual test passed; Task 3.4c (password
+reset) PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
-  **3.4a** (email and jobs) is merged and on recette. **3.4b** (public accounts) is this branch, `feat/m3-accounts`.
+  **3.4a** (email and jobs) and **3.4b** (public accounts) are merged and on recette. **3.4c** (password reset) is
+  this branch, `feat/m3-password-reset`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -56,37 +57,30 @@ Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; T
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
+- `develop` = `ae76d89` (2026-12-08, 3.4b); before it `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
   the readiness fix (PR #43). See "Last completed tasks".
-- Task: **3.4b — Public accounts on both sites** (supervisor "Go, defaults" 2026-12-08) — state: **implemented, PR
-  open** (branch `feat/m3-accounts`); manual test pending. Decisions with the go: D1 3.4 split again: 3.4b accounts,
-  3.4c password reset (sites + the admin's own, through the queue), 3.4d rate limits, lockout review and Turnstile;
-  D2 sign-up with a registered address answers like a new one and emails the owner (`accountExists`); D3 accounts a
-  super admin creates start verified, no email; D4 recette `.env` holds the `*.ts.net` addresses (human adds them);
-  D5 check on recette that server actions accept the Funnel's Origin (Caddy forwards `X-Forwarded-Host`); D6 no
-  profile fields yet (email + password; `name` already exists for the admin).
-  - Pages `/compte` (account + logout), `/compte/inscription`, `/compte/connexion`, `/compte/verification?token=`
-    on both sites, never indexed; 404 on other hosts. Code in `core/accounts/` (services, server actions, forms).
-  - `users`: `verify: true`, passwords 12–256 characters (hook), Payload's verification email never sent (hook),
-    super admin's new accounts verified. Migration `20261207_231951_accounts` (columns; existing accounts verified).
-    Seed accounts are verified.
-  - Sign-up = one transaction: account + queued `verifyEmail`; an unverified account gets its link again; a
-    verified one gets `accountExists`. Login through Payload (5 failures → 10 min lock; « unverified » only after
-    the right password). Logout ends the session in Payload. No `@payloadcms/next` helpers (they start crons).
-  - Env: `SITE_URL_UPWILLING`, `SITE_URL_CAREERBOOST` (required by a deployed web container for its site; links in
-    emails, never from Host), `AUTH_COOKIE_DOMAIN` (required by production web/cms; `.upwilling.fr` set in
-    compose.production.yaml). Recette reads them from its `.env` (runbook §3); the four smoke scripts set
-    placeholders.
-  - Checked by hand (2026-12-08, dev server + worker + Mailpit): short password refused (address kept); sign-up →
-    « Confirmez votre adresse e-mail — Career Boost » with a careerboost link; login before verification refused
-    with the « confirmez d'abord » message; verify button → confirmed; login → `/compte`; logout → `/compte`
-    redirects to login; same address on the academy site → same page answer, « Vous avez déjà un compte —
-    UpWilling Académie »; admin REST login 200; `/compte/connexion` on the admin host 404; no server or console
-    errors. Not checkable locally: the shared session across sites (host-only cookies) → recette.
-  - Tests: `accounts.test.ts` (11 integration), `accounts.spec.ts` (4 e2e, run by CI), env and `siteUrl` units,
-    `accountExists` template: 344 unit + integration locally.
-  - CI found that `instanceof` misses Payload's errors in the production build (server actions hold another copy
-    of the classes): `isPayloadError()` matches the name Payload sets. CI green on `9913b87`.
+- Task: **3.4c — Password reset** (supervisor "Go, defaults" 2026-12-08) — state: **implemented, PR open** (branch
+  `feat/m3-password-reset`); manual test pending. Decisions with the go: D1 a reset confirms an unverified address;
+  D2 after a reset, log in (no automatic session); D3 admin reset emails come from the academy's name; D4 limits on
+  reset requests wait for 3.4d (until then each request sends an email; recette only); D5 a non-staff account
+  asking from the admin gets a working admin link (the admin still refuses it).
+  - Pages `/compte/mot-de-passe-oublie` (same answer for any address) and `/compte/nouveau-mot-de-passe?token=` on
+    both sites; « Mot de passe oublié ? » on the login page; the lock message points to it; after a reset the
+    login page says « Mot de passe modifié ». Admin: Payload's own « forgot password » page, unchanged.
+  - `core/accounts/password-reset.ts`: services + `users` hooks. `beforeOperation`: Payload never sends its reset
+    email; the 12–256 rule on reset (Payload's reset skips `beforeValidate`). `afterOperation`: queues
+    `resetPassword` (link to the asking site via request context, or `ADMIN_URL` + `/admin/reset/<token>`); marks
+    the address verified after a reset. Link valid 1 hour, once. Payload unlocks the account and ends its sessions.
+  - Env: `ADMIN_URL` (required by a deployed cms; `https://admin.upwilling.fr` in compose.production.yaml; recette
+    from its `.env`, runbook §3). Smoke scripts and Playwright set it. No migration (no schema change).
+  - Tests: 8 integration (site link, unknown address, single use, short password from both paths, expiry, sessions
+    + unlock, D1, admin link), 2 e2e (forgot page, wrong link) + admin-host 404s, env and `adminUrl` units.
+  - Checked by hand (2026-12-08, dev server + worker + Mailpit): login → « Mot de passe oublié ? » → same answer;
+    « Réinitialisation de votre mot de passe — Career Boost » with a careerboost link; new password on an unverified
+    account → login page « Mot de passe modifié » → login works (D1); the same link again → « Lien invalide ou
+    expiré »; admin « forgot password » → email from « UpWilling Académie » with an `admin.localhost/admin/reset/`
+    link; a short password there is refused. Known gap: Payload's admin shows its own English toast (« The following
+    field is invalid: password ») rather than our French message. 358 web + 248 design-system tests locally.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -193,6 +187,12 @@ Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; T
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.4b — Public accounts on both sites — merged 2026-12-08 (PR #46, `ae76d89`, squash, by the agent at the
+  supervisor's request), manual test on recette passed (supervisor, 2026-12-08: sign-up, Career Boost link,
+  single-use verification, wrong password, shared session on both sites with the cookie on the tailnet domain
+  (HttpOnly, Secure, Lax), logout everywhere, `accountExists`, lockout, `/compte` 404 on the admin host, admin
+  login; D5 confirmed: server actions work through the Funnel). CI caught `instanceof` failing on Payload errors in
+  the production build: `isPayloadError()` matches by name. Details: ADR-006.
 - 3.4a — Email and jobs foundation — merged 2026-12-07 (PR #45, `1cb3f3e`, squash, by the agent at the
   supervisor's request), manual test passed (agent, at the supervisor's request; it found and fixed a worker crash
   when PostgreSQL stops under it); recette runs `1cb3f3e` with its Mailpit. `@payloadcms/email-nodemailer`,
@@ -531,12 +531,10 @@ Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; T
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.4b PR** (`feat/m3-accounts`): CI green, then the supervisor's manual test (task report). **Before the
-   merge**, add to `C:\upwilling-server\recette\.env`: `SITE_URL_UPWILLING`, `SITE_URL_CAREERBOOST` (the Funnel
-   names) and `AUTH_COOKIE_DOMAIN=<tailnet>.ts.net` (runbook §3); without the two URLs the recette deploy fails and
-   the running release keeps serving. After the merge, on recette: sign up on one site, read the email at
-   <http://127.0.0.1:8026>, verify, log in, open the other site's `/compte`: same session (check D5 there).
-2. Then Task 3.4c (password reset on both sites and the admin, through the queue) after the supervisor's go.
+1. **Task 3.4c PR** (`feat/m3-password-reset`): CI green, then the supervisor's manual test (task report). **Before
+   the merge**, add `ADMIN_URL=https://admin-recette.<tailnet>.ts.net` to the recette `.env` (runbook §3); without
+   it the recette deploy fails and the running release keeps serving.
+2. Then Task 3.4d (rate limits, lockout review, Turnstile, Payload's CSRF allowlist) after the supervisor's go.
    Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),

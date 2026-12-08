@@ -39,6 +39,7 @@ export default defineConfig({
       // Links in account emails point at this server (Task 3.4b).
       SITE_URL_UPWILLING: `http://upwilling.localhost:${E2E_PORT}`,
       SITE_URL_CAREERBOOST: `http://careerboost.localhost:${E2E_PORT}`,
+      ADMIN_URL: `http://admin.localhost:${E2E_PORT}`,
     },
     stdout: "ignore",
     stderr: "pipe",
