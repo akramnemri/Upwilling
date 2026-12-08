@@ -1,5 +1,5 @@
 import { SITE_URL_VARIABLES, type Env } from "../../../lib/env";
-import type { TenantSlug } from "./hosts";
+import { TENANT_SLUGS, type TenantSlug } from "./hosts";
 
 /**
  * Public address (origin, no trailing slash) of a site, for absolute links in emails (Task 3.4b). Read from the
@@ -34,4 +34,25 @@ export function adminUrl(env: Pick<Env, "DEPLOY_ENV" | "ADMIN_URL">): string {
     return "http://admin.localhost:3000";
   }
   throw new Error("ADMIN_URL is not set: cannot build links to the admin");
+}
+
+/**
+ * Origins a browser request carrying the session cookie may come from (Payload's CSRF allowlist, Task 3.4d): the
+ * public addresses this container knows. A deployed web container knows its own site, the cms the admin; locally
+ * every *.localhost default is added. A request from any other Origin is treated as logged out.
+ */
+export function allowedOrigins(
+  env: Pick<Env, "DEPLOY_ENV" | "SITE_URL_UPWILLING" | "SITE_URL_CAREERBOOST" | "ADMIN_URL">,
+): string[] {
+  const local = env.DEPLOY_ENV === "local";
+  const origins = new Set<string>();
+  for (const tenant of TENANT_SLUGS) {
+    if (env[SITE_URL_VARIABLES[tenant]] !== undefined || local) {
+      origins.add(siteUrl(tenant, env));
+    }
+  }
+  if (env.ADMIN_URL !== undefined || local) {
+    origins.add(adminUrl(env));
+  }
+  return [...origins];
 }

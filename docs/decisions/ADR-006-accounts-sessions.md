@@ -78,3 +78,27 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
   the reset is not handed out (plan D2).
 - With its email disabled, Payload's per-address request interval no longer applies: limits on reset requests
   come with the other rate limits in 3.4d (plan D4).
+
+## Update 2026-12-08 — Task 3.4d: rate limits, CSRF allowlist, lockout review
+
+- Rate limits are fixed windows counted in PostgreSQL (`rate_limits`, plan D3): shared by every container, kept
+  across restarts, no Redis. A row's key is an HMAC (Payload secret) of the rule and the subject, so the table
+  holds no address or IP in clear. Counters are written outside the request transaction, so a failing operation
+  still counts. The worker deletes expired rows once a day.
+- Per visitor IP on the site forms (plan D2): login 10 / 10 min, sign-up 5 / h, reset request 5 / h, new password
+  and email verification 10 / 10 min each. Over the limit: « Trop de tentatives. Réessayez dans quelques
+  minutes. »
+- Per email address, on every reset request (sites and the admin's own page, plan D5): 1 / min and 5 / h, checked
+  before Payload replaces the previous link. A site visitor gets the usual answer either way; Payload's endpoint
+  answers 429. Counted whether or not the account exists.
+- The visitor IP is the `X-Real-IP` header our Caddy sets from `{client_ip}` (Cloudflare's `CF-Connecting-IP` in
+  production, as Caddy trusts Cloudflare's ranges only), overwriting any client value. `X-Forwarded-For` is not
+  read. Behind the recette Funnel every visitor shares one IP (plan D4). A missing or malformed value counts as
+  one shared "unknown" visitor.
+- Payload's `csrf` allowlist holds the public addresses the container knows (`SITE_URL_*`, `ADMIN_URL`; the
+  `*.localhost` defaults locally). A cookie request whose Origin is elsewhere, or that has neither Origin nor a
+  same-site `Sec-Fetch-Site`, is treated as logged out. Server actions keep Next's Origin-against-Host check.
+- Lockout review (plan D6): unchanged at 5 failed logins per account, locked 10 minutes (Payload), with the
+  per-IP limit on top. A reset unlocks the account.
+- Still to come: Turnstile on sign-up (Task 3.4e, plan D1); a Cloudflare rate-limit rule once the domain exists
+  (human, plan D7).

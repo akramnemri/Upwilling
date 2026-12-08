@@ -5,7 +5,9 @@ import { WORKER_HEARTBEAT_INTERVAL_MS, writeWorkerHeartbeat } from "../lib/conta
 import { EnvValidationError, getEnv } from "../lib/env";
 import { normalizeError } from "../lib/errors";
 import { getLogger, type Logger } from "../lib/logger";
-import { createJobRunner, type JobsRunner } from "./run-jobs";
+import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
+import { createMaintenance } from "./maintenance";
+import { createJobRunner } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
 
 /**
@@ -17,12 +19,14 @@ import { runWorkerLoop } from "./worker-loop";
  */
 const OPERATION = "worker.loop";
 const JOBS_PER_PASS = 5;
+/** Rate-limit housekeeping (Task 3.4d): once a day is plenty, the longest window is one hour. */
+const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Payload, started on first use rather than at import: the environment is validated first (a clear message
  * instead of a stack trace), and a database that is not up yet only delays jobs instead of crashing.
  */
-function createPayloadLoader(logger: Logger): () => Promise<JobsRunner> {
+function createPayloadLoader(logger: Logger) {
   const watchedPools = new WeakSet<object>();
   return async function loadPayload() {
     const [{ getPayload }, { default: config }] = await Promise.all([
@@ -84,10 +88,13 @@ async function main(): Promise<void> {
     });
   }
 
-  const runDueJobs = createJobRunner({
-    loadPayload: createPayloadLoader(logger),
+  const loadPayload = createPayloadLoader(logger);
+  const runDueJobs = createJobRunner({ loadPayload, logger, limit: JOBS_PER_PASS });
+  const runMaintenanceIfDue = createMaintenance({
+    loadPayload,
     logger,
-    limit: JOBS_PER_PASS,
+    deleteExpiredRateLimits,
+    everyMs: MAINTENANCE_EVERY_MS,
   });
   logger.info({ intervalMs: WORKER_HEARTBEAT_INTERVAL_MS }, "worker started");
   await runWorkerLoop({
@@ -97,6 +104,7 @@ async function main(): Promise<void> {
       await writeWorkerHeartbeat();
       logger.debug("worker heartbeat");
       await runDueJobs();
+      await runMaintenanceIfDue();
     },
   });
   logger.info("worker stopped");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { adminUrl, siteUrl } from "./site-url";
+import { adminUrl, allowedOrigins, siteUrl } from "./site-url";
 
 describe("siteUrl", () => {
   it("uses the configured address of the requested site", () => {
@@ -30,5 +30,22 @@ describe("adminUrl", () => {
     ).toBe("https://admin-recette.example.test");
     expect(adminUrl({ DEPLOY_ENV: "local" })).toBe("http://admin.localhost:3000");
     expect(() => adminUrl({ DEPLOY_ENV: "production" })).toThrow(/ADMIN_URL is not set/);
+  });
+});
+
+describe("allowedOrigins", () => {
+  it("lists the addresses this container knows, and every local default locally", () => {
+    expect(
+      allowedOrigins({ DEPLOY_ENV: "recette", SITE_URL_CAREERBOOST: "https://cb.example.test" }),
+    ).toEqual(["https://cb.example.test"]);
+    expect(
+      allowedOrigins({ DEPLOY_ENV: "production", ADMIN_URL: "https://admin.example.test" }),
+    ).toEqual(["https://admin.example.test"]);
+    expect(allowedOrigins({ DEPLOY_ENV: "local" })).toEqual([
+      "http://upwilling.localhost:3000",
+      "http://careerboost.localhost:3000",
+      "http://admin.localhost:3000",
+    ]);
+    expect(allowedOrigins({ DEPLOY_ENV: "recette" })).toEqual([]);
   });
 });

@@ -29,6 +29,11 @@ export function ForgotPasswordForm() {
       {state.status !== "sent" && (
         <form action={action} noValidate>
           <Stack gap="4" align="start">
+            {error !== null && error.field === undefined && (
+              <Alert tone="danger" role="alert">
+                {error.message}
+              </Alert>
+            )}
             <Text>
               Saisissez l’adresse e-mail de votre compte : nous vous enverrons un lien pour choisir
               un nouveau mot de passe.
@@ -37,7 +42,7 @@ export function ForgotPasswordForm() {
               label="Adresse e-mail"
               required
               requiredLabel={REQUIRED}
-              error={error?.message}
+              error={error?.field === "email" ? error.message : undefined}
               className="w-full"
             >
               {(control) => (

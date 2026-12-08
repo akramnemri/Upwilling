@@ -1,6 +1,14 @@
 "use client";
 
-import { Alert, Field, Input, Link, Stack, SubmitButton } from "@upwilling/design-system/react";
+import {
+  Alert,
+  Field,
+  Input,
+  Link,
+  Stack,
+  SubmitButton,
+  Text,
+} from "@upwilling/design-system/react";
 import { useActionState } from "react";
 
 import { resetPasswordAction, type ResetPasswordState } from "../actions";
@@ -22,8 +30,10 @@ export function ResetPasswordForm({ token }: Readonly<{ token: string }>) {
   if (state.status === "invalidLink") {
     return (
       <Alert tone="danger" role="alert" title="Lien invalide ou expiré">
-        Ce lien a déjà servi ou a plus d’une heure.{" "}
-        <Link href={ACCOUNT_PATHS.forgotPassword}>Demandez un nouveau lien</Link>.
+        <Text>
+          Ce lien a déjà servi ou a plus d’une heure.{" "}
+          <Link href={ACCOUNT_PATHS.forgotPassword}>Demandez un nouveau lien</Link>.
+        </Text>
       </Alert>
     );
   }

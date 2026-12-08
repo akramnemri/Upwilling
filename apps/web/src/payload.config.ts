@@ -48,6 +48,9 @@ function authOptions(
 
 export default buildConfig({
   secret: settings.secret,
+  // ADR-006, Task 3.4d: a cookie-authenticated request counts only from our own addresses (or, without an Origin
+  // header, a same-site browser navigation). Server actions check Origin against Host as well.
+  csrf: settings.csrfOrigins,
   admin: {
     user: Users.slug,
     importMap: { baseDir: dirname },
