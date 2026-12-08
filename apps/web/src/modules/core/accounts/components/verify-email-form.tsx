@@ -30,6 +30,11 @@ export function VerifyEmailForm({ token }: Readonly<{ token: string }>) {
           la même adresse : vous recevrez un nouveau lien.
         </Alert>
       )}
+      {state.status === "error" && (
+        <Alert tone="danger" role="alert">
+          {state.message}
+        </Alert>
+      )}
       {state.status === "verified" ? (
         <ButtonLink href={ACCOUNT_PATHS.login}>Me connecter</ButtonLink>
       ) : (

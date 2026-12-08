@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import { allowedOrigins } from "../modules/core/tenancy/site-url";
 import { EnvValidationError, getEnv } from "./env";
 
 /** Cloudflare R2 bucket for public media (ADR-008). */
@@ -39,6 +40,8 @@ export type PayloadSettings = {
   /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
   email: EmailSettings | undefined;
   authCookies: AuthCookieSettings;
+  /** Payload's CSRF allowlist (Task 3.4d): origins whose requests may use the session cookie. */
+  csrfOrigins: string[];
 };
 
 // Default local upload folder: apps/web/media (gitignored). Resolved from the working directory, which is
@@ -64,6 +67,7 @@ export function getPayloadSettings(): PayloadSettings {
       r2: undefined,
       email: undefined,
       authCookies: { domain: undefined, secure: true },
+      csrfOrigins: [],
     };
   }
 
@@ -110,5 +114,6 @@ export function getPayloadSettings(): PayloadSettings {
           }
         : undefined,
     authCookies: { domain: env.AUTH_COOKIE_DOMAIN, secure: env.DEPLOY_ENV !== "local" },
+    csrfOrigins: allowedOrigins(env),
   };
 }

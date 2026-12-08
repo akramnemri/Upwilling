@@ -52,6 +52,9 @@
 	}
 	reverse_proxy {args[0]}:3000 {
 		header_up Host {args[1]}
+		# The address the app's rate limits count (Task 3.4d). Behind the Funnel it is the Tailscale device's, so every
+		# visitor shares one count on recette (plan D4). Overwrites any value a client sends.
+		header_up X-Real-IP {client_ip}
 	}
 }
 

@@ -62,7 +62,11 @@
 	request_body {
 		max_size {args[1]}
 	}
-	reverse_proxy {args[0]}:3000
+	reverse_proxy {args[0]}:3000 {
+		# The visitor's address for the app's rate limits (Task 3.4d): {client_ip} is the CF-Connecting-IP value when
+		# the request comes from Cloudflare's ranges (trusted_proxies above). Overwrites any value a client sends.
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 # Webhooks only (01_ARCHITECTURE.md §5.2). The app enforces the same rule; this keeps everything else away

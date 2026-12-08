@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres";
 import { createLocalReq, getPayload, logoutOperation, type Payload } from "payload";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ import {
   requestPasswordReset,
   resetPassword,
 } from "../../src/modules/core/accounts/password-reset";
+import { RATE_LIMITS } from "../../src/modules/core/rate-limit";
 import { signUp } from "../../src/modules/core/accounts/sign-up";
 import { verifyEmail } from "../../src/modules/core/accounts/verify-email";
 import config from "../../src/payload.config";
@@ -30,7 +32,14 @@ beforeAll(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+  await clearRateLimits();
 });
+
+async function clearRateLimits(): Promise<void> {
+  await (
+    payload.db as unknown as { drizzle: { execute: (query: unknown) => Promise<unknown> } }
+  ).drizzle.execute(sql`DELETE FROM "rate_limits"`);
+}
 
 afterAll(async () => {
   await payload.destroy();
@@ -226,8 +235,11 @@ describe("verification", () => {
 });
 
 describe("login and session", () => {
+  // A browser request from the site itself: Payload's CSRF allowlist (Task 3.4d) accepts its Origin.
   const authAs = (token: string, host: string) =>
-    payload.auth({ headers: new Headers({ cookie: `payload-token=${token}`, host }) });
+    payload.auth({
+      headers: new Headers({ cookie: `payload-token=${token}`, host, origin: `http://${host}` }),
+    });
 
   it("gives a session valid on both sites, which logout ends everywhere", async () => {
     const email = newEmail();
@@ -281,7 +293,12 @@ describe("login and session", () => {
 describe("password reset", () => {
   const NEW_PASSWORD = "une autre phrase de passe synthétique";
   const authAs = (token: string) =>
-    payload.auth({ headers: new Headers({ cookie: `payload-token=${token}` }) });
+    payload.auth({
+      headers: new Headers({
+        cookie: `payload-token=${token}`,
+        origin: "http://upwilling.localhost:3000",
+      }),
+    });
 
   /** The link of the last reset email queued for this address. */
   async function resetLink(email: string): Promise<URL> {
@@ -398,6 +415,7 @@ describe("password reset", () => {
     if (!login.ok) {
       throw new Error(login.message);
     }
+    expect((await authAs(login.token)).user?.email).toBe(email);
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await logIn(payload, { email, password: "pas le bon mot de passe" });
     }
@@ -438,5 +456,54 @@ describe("password reset", () => {
     );
     const queued = (await queuedEmails()).filter((item) => item.template === "resetPassword");
     expect(queued).toEqual([expect.objectContaining({ to: SEED_ADMIN.email, site: "upwilling" })]);
+  });
+});
+
+describe("session cookie from another origin (CSRF allowlist, Task 3.4d)", () => {
+  it("accepts the sites' and the admin's own origins and same-site navigations, nothing else", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    const login = await logIn(payload, { email, password: PASSWORD });
+    if (!login.ok) {
+      throw new Error(login.message);
+    }
+    const authWith = (extra: Record<string, string>) =>
+      payload.auth({ headers: new Headers({ cookie: `payload-token=${login.token}`, ...extra }) });
+
+    for (const origin of [
+      "http://upwilling.localhost:3000",
+      "http://careerboost.localhost:3000",
+      "http://admin.localhost:3000",
+    ]) {
+      expect((await authWith({ origin })).user?.email).toBe(email);
+    }
+    // A page load from the site itself carries no Origin.
+    expect((await authWith({ "sec-fetch-site": "same-origin" })).user?.email).toBe(email);
+
+    expect((await authWith({ origin: "https://evil.example.test" })).user).toBeNull();
+    expect((await authWith({ "sec-fetch-site": "cross-site" })).user).toBeNull();
+    // No browser headers at all (a script replaying a stolen cookie elsewhere): refused too.
+    expect((await authWith({})).user).toBeNull();
+  });
+});
+
+describe("reset request limits per address (Task 3.4d)", () => {
+  it("sends one reset email per address per minute, with the same answer every time", async () => {
+    const email = newEmail();
+    await signedUpAndVerified(email);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      expect(await requestPasswordReset(payload, { email }, SITE)).toEqual({ ok: true });
+    }
+    const queued = (await queuedEmails()).filter((item) => item.template === "resetPassword");
+    expect(queued).toHaveLength(1);
+  });
+
+  it("refuses Payload's own endpoint (the admin page) past the limit, for unknown addresses too", async () => {
+    const email = newEmail();
+    await payload.forgotPassword({ collection: "users", data: { email }, overrideAccess: true });
+    await expect(
+      payload.forgotPassword({ collection: "users", data: { email }, overrideAccess: true }),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(RATE_LIMITS.resetRequestPerMinute.limit).toBe(1);
   });
 });

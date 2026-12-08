@@ -1,11 +1,19 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
 import { GENERIC_ERROR_MESSAGE, normalizeError } from "../../../lib/errors";
 import { getLogger } from "../../../lib/logger";
 import { getPayloadClient } from "../../../lib/payload-client";
+import {
+  clientIp,
+  hitRateLimit,
+  RATE_LIMITED_MESSAGE,
+  RATE_LIMITS,
+  type RateLimitRule,
+} from "../rate-limit";
 import { siteUrl } from "../tenancy/site-url";
 import { requireSite } from "./current-site";
 import { logIn } from "./login";
@@ -19,6 +27,7 @@ import { verifyEmail } from "./verify-email";
  * Server actions of the account pages (Task 3.4b). Thin: they read the form, find the site from the Host header
  * (never from the form), call the account services and turn the outcome into what the page shows. Next.js
  * refuses an action whose Origin does not match the host (CSRF). Personal data is never logged.
+ * Each action first counts the visitor's attempt per IP (Task 3.4d, `RATE_LIMITS`).
  */
 
 export type SignUpState =
@@ -28,10 +37,16 @@ export type SignUpState =
 
 export type LogInState = { status: "idle" } | { status: "error"; message: string; email: string };
 
-export type VerifyState = { status: "idle" } | { status: "verified" } | { status: "invalid" };
+export type VerifyState =
+  | { status: "idle" }
+  | { status: "verified" }
+  | { status: "invalid" }
+  | { status: "error"; message: string };
 
 export type ForgotPasswordState =
-  { status: "idle" } | { status: "sent" } | { status: "error"; message: string; email: string };
+  | { status: "idle" }
+  | { status: "sent" }
+  | { status: "error"; field?: "email"; message: string; email: string };
 
 export type ResetPasswordState =
   | { status: "idle" }
@@ -47,6 +62,12 @@ function logFailure(operation: string, error: unknown): void {
   getLogger().error({ operation, err: normalizeError(error) }, "account action failed");
 }
 
+/** Counts this attempt against the visitor's IP; true when over the limit. */
+async function overLimit(rule: RateLimitRule): Promise<boolean> {
+  const result = await hitRateLimit(await getPayloadClient(), rule, clientIp(await headers()));
+  return !result.allowed;
+}
+
 export async function signUpAction(
   _previous: SignUpState,
   formData: FormData,
@@ -54,6 +75,9 @@ export async function signUpAction(
   const tenant = await requireSite();
   const email = text(formData, "email");
   try {
+    if (await overLimit(RATE_LIMITS.signUp)) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE, email };
+    }
     const result = await signUp(
       await getPayloadClient(),
       { email, password: text(formData, "password") },
@@ -73,6 +97,9 @@ export async function logInAction(_previous: LogInState, formData: FormData): Pr
   const email = text(formData, "email");
   let loggedIn = false;
   try {
+    if (await overLimit(RATE_LIMITS.logIn)) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE, email };
+    }
     const payload = await getPayloadClient();
     const result = await logIn(payload, { email, password: text(formData, "password") });
     if (!result.ok) {
@@ -102,8 +129,16 @@ export async function verifyEmailAction(
   formData: FormData,
 ): Promise<VerifyState> {
   await requireSite();
-  const verified = await verifyEmail(await getPayloadClient(), text(formData, "token"));
-  return { status: verified ? "verified" : "invalid" };
+  try {
+    if (await overLimit(RATE_LIMITS.verifyEmail)) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE };
+    }
+    const verified = await verifyEmail(await getPayloadClient(), text(formData, "token"));
+    return { status: verified ? "verified" : "invalid" };
+  } catch (error) {
+    logFailure("accounts.verifyEmail", error);
+    return { status: "error", message: GENERIC_ERROR_MESSAGE };
+  }
 }
 
 export async function forgotPasswordAction(
@@ -113,12 +148,17 @@ export async function forgotPasswordAction(
   const tenant = await requireSite();
   const email = text(formData, "email");
   try {
+    if (await overLimit(RATE_LIMITS.forgotPassword)) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE, email };
+    }
     const result = await requestPasswordReset(
       await getPayloadClient(),
       { email },
       { tenant, url: siteUrl(tenant, getEnv()) },
     );
-    return result.ok ? { status: "sent" } : { status: "error", message: result.message, email };
+    return result.ok
+      ? { status: "sent" }
+      : { status: "error", field: "email", message: result.message, email };
   } catch (error) {
     logFailure("accounts.forgotPassword", error);
     return { status: "error", message: GENERIC_ERROR_MESSAGE, email };
@@ -132,6 +172,9 @@ export async function resetPasswordAction(
   await requireSite();
   let changed = false;
   try {
+    if (await overLimit(RATE_LIMITS.resetPassword)) {
+      return { status: "error", message: RATE_LIMITED_MESSAGE };
+    }
     const result = await resetPassword(await getPayloadClient(), {
       token: text(formData, "token"),
       password: text(formData, "password"),

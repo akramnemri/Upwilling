@@ -1,4 +1,5 @@
 import {
+  APIError,
   ValidationError,
   type CollectionAfterOperationHook,
   type CollectionBeforeOperationHook,
@@ -9,6 +10,7 @@ import { z } from "zod";
 
 import { getEnv } from "../../../lib/env";
 import { queueEmail } from "../../notifications";
+import { hitRateLimit, RATE_LIMITED_MESSAGE, RATE_LIMITS } from "../rate-limit";
 import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
 import { adminUrl } from "../tenancy/site-url";
 import { ACCOUNT_PATHS } from "./paths";
@@ -52,13 +54,20 @@ export async function requestPasswordReset(
   if (!emailSchema.safeParse(email).success) {
     return { ok: false, message: "Saisissez une adresse e-mail valide." };
   }
-  // System operation: the visitor may not read accounts. Payload answers nothing about the address.
-  await payload.forgotPassword({
-    collection: "users",
-    data: { email },
-    overrideAccess: true,
-    context: { [RESET_SITE_CONTEXT]: site },
-  });
+  try {
+    // System operation: the visitor may not read accounts. Payload answers nothing about the address.
+    await payload.forgotPassword({
+      collection: "users",
+      data: { email },
+      overrideAccess: true,
+      context: { [RESET_SITE_CONTEXT]: site },
+    });
+  } catch (error) {
+    // Too many requests for this address (hook below): the same answer, so nothing tells whether it exists.
+    if (!(isPayloadError(error, "APIError") && error.status === TOO_MANY_REQUESTS)) {
+      throw error;
+    }
+  }
   return { ok: true };
 }
 
@@ -100,15 +109,26 @@ export async function resetPassword(
   }
 }
 
+const TOO_MANY_REQUESTS = 429;
+
 /**
  * users `beforeOperation` (Task 3.4c), for both the sites and the admin:
  * - forgotPassword: Payload must not send its email inline (it would bypass the queue and link to the request's
- *   Host); `afterResetOperation` queues ours.
+ *   Host); `afterResetOperation` queues ours. At most one request per address per minute and five per hour
+ *   (Task 3.4d): Payload's own interval only works when Payload sends the email, and each request replaces the
+ *   previous link, so without a limit anyone could keep cancelling someone else's link. Counted whether or not
+ *   an account exists, so the limit reveals nothing.
  * - resetPassword: the password rule (12–256 characters). Payload's reset skips `beforeValidate`, where the rule
  *   lives for creates and updates.
  */
-export const beforeResetOperation: CollectionBeforeOperationHook = ({ args, operation }) => {
+export const beforeResetOperation: CollectionBeforeOperationHook = async ({ args, operation }) => {
   if (operation === "forgotPassword") {
+    const email = normalizeEmail(String(args.data?.email ?? ""));
+    for (const rule of [RATE_LIMITS.resetRequestPerMinute, RATE_LIMITS.resetRequestPerHour]) {
+      if (!(await hitRateLimit(args.req.payload, rule, email)).allowed) {
+        throw new APIError(RATE_LIMITED_MESSAGE, TOO_MANY_REQUESTS);
+      }
+    }
     return { ...args, disableEmail: true };
   }
   if (operation === "resetPassword") {
