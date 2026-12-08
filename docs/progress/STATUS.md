@@ -85,6 +85,8 @@ Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; T
     errors. Not checkable locally: the shared session across sites (host-only cookies) → recette.
   - Tests: `accounts.test.ts` (11 integration), `accounts.spec.ts` (4 e2e, run by CI), env and `siteUrl` units,
     `accountExists` template: 344 unit + integration locally.
+  - CI found that `instanceof` misses Payload's errors in the production build (server actions hold another copy
+    of the classes): `isPayloadError()` matches the name Payload sets. CI green on `9913b87`.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
