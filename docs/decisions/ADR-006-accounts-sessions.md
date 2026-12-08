@@ -61,3 +61,20 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
 - Links in emails come from `SITE_URL_UPWILLING` / `SITE_URL_CAREERBOOST`, never from the request's Host.
 - Not yet: password reset (3.4c), rate limits and Turnstile (3.4d), Payload's CSRF origin allowlist (3.4d; server
   actions already check Origin against the host).
+
+## Update 2026-12-08 — Task 3.4c: password reset
+
+- « Mot de passe oublié » on both sites (`/compte/mot-de-passe-oublie`, `/compte/nouveau-mot-de-passe?token=`) and
+  through the admin's own page. The answer never says whether an account exists.
+- Payload creates the token (valid one hour, once); its own email is never sent. A `users` hook queues ours
+  (ADR-007) in the operation's transaction, for both entry points. The link goes to the site the reset was asked
+  on (`SITE_URL_*`, passed in the request context by server code) or, for Payload's endpoint, to the admin's
+  reset page at `ADMIN_URL` (required on a deployed cms; `https://admin.upwilling.fr` in production). Never Host.
+  Admin resets are sent under the academy's name (plan D3).
+- The 12–256 character rule also applies to a reset, from both entry points (Payload's reset skips
+  `beforeValidate`, so a `beforeOperation` hook checks it).
+- A reset unlocks the account and ends all its sessions (Payload), and confirms an unverified address: the link
+  reached the mailbox (plan D1). The visitor then logs in with the new password; the session Payload opens during
+  the reset is not handed out (plan D2).
+- With its email disabled, Payload's per-address request interval no longer applies: limits on reset requests
+  come with the other rate limits in 3.4d (plan D4).

@@ -2,6 +2,11 @@ import { ValidationError, type CollectionConfig } from "payload";
 
 import { passwordProblem } from "../accounts/password";
 import {
+  afterResetOperation,
+  beforeResetOperation,
+  RESET_LINK_LIFETIME_MS,
+} from "../accounts/password-reset";
+import {
   canAccessAdmin,
   isSuperAdmin,
   ROLES,
@@ -40,6 +45,9 @@ export const Users: CollectionConfig = {
     // No login before the email address is confirmed (Task 3.4, decision Q2). Payload's own verification email
     // is never sent (hook below): sign-up queues ours, with a link to the site (core `accounts`).
     verify: true,
+    // Password reset (Task 3.4c): a link works for one hour, once. Payload's own email is never sent (hooks below
+    // and `accounts/password-reset`): the reset email goes through the queue, from the site or the admin.
+    forgotPassword: { expiration: RESET_LINK_LIFETIME_MS },
   },
   hooks: {
     beforeOperation: [
@@ -51,7 +59,9 @@ export const Users: CollectionConfig = {
         }
         return args;
       },
+      beforeResetOperation,
     ],
+    afterOperation: [afterResetOperation],
     beforeValidate: [
       ({ data }) => {
         // Payload checks no length: the rule applies to sign-up and to an admin setting a password.

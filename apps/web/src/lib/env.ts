@@ -77,6 +77,9 @@ const envSchema = z
     // Locally they default to http://<site>.localhost:3000.
     SITE_URL_UPWILLING: siteUrlSchema.optional(),
     SITE_URL_CAREERBOOST: siteUrlSchema.optional(),
+    // Public address of the admin (Task 3.4c), for the link in a password reset asked from the admin's own
+    // « forgot password » page. Same rules as the site addresses; locally it defaults to http://admin.localhost:3000.
+    ADMIN_URL: siteUrlSchema.optional(),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -127,6 +130,14 @@ const envSchema = z
           message: `is missing (required when APP_ROLE is web for ${env.SITE} outside local)`,
         });
       }
+    }
+    // The admin's password reset emails link back to the admin (Task 3.4c).
+    if (env.APP_ROLE === "cms" && env.DEPLOY_ENV !== "local" && env.ADMIN_URL === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ADMIN_URL"],
+        message: "is missing (required when APP_ROLE is cms outside local)",
+      });
     }
     // ADR-006: in production one session serves both sites and the admin.
     if (

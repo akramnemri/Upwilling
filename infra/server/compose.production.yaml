@@ -64,6 +64,8 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
       # The admin and the sites share one session cookie (Task 3.4b, ADR-006).
       AUTH_COOKIE_DOMAIN: .upwilling.fr
+      # Link in the admin's own password reset email (Task 3.4c).
+      ADMIN_URL: https://admin.upwilling.fr
       # Media on R2 only (ADR-008): the cms refuses to start without these four.
       R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}

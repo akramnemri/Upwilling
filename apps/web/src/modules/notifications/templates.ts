@@ -97,7 +97,7 @@ function contentFor(template: EmailTemplate, { siteName, url }: TemplateParams):
         subject: `Réinitialisation de votre mot de passe — ${siteName}`,
         intro: [
           "Vous avez demandé à changer le mot de passe de votre compte.",
-          "Ouvrez le lien ci-dessous pour en choisir un nouveau. Il ne fonctionne qu'une fois et expire bientôt.",
+          "Ouvrez le lien ci-dessous pour en choisir un nouveau. Il ne fonctionne qu'une fois, pendant une heure.",
         ],
         link: { label: "Choisir un nouveau mot de passe", url: requireLink(template, url) },
         outro: [

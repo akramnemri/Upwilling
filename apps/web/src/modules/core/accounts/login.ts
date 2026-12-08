@@ -9,7 +9,7 @@ export type LoginResult =
 export const LOGIN_MESSAGES = {
   invalid: "Adresse e-mail ou mot de passe incorrect.",
   locked:
-    "Trop de tentatives de connexion : ce compte est bloqué pendant 10 minutes. Réessayez ensuite.",
+    "Trop de tentatives de connexion : ce compte est bloqué pendant 10 minutes. Réessayez ensuite, ou choisissez un nouveau mot de passe avec « Mot de passe oublié ? ».",
   unverified:
     "Confirmez d'abord votre adresse e-mail : ouvrez le lien reçu par e-mail. Pour le recevoir à nouveau, inscrivez-vous une nouvelle fois avec la même adresse.",
 } as const;

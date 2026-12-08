@@ -9,7 +9,8 @@ import { getPayloadClient } from "../../../lib/payload-client";
 import { siteUrl } from "../tenancy/site-url";
 import { requireSite } from "./current-site";
 import { logIn } from "./login";
-import { ACCOUNT_PATHS } from "./paths";
+import { requestPasswordReset, resetPassword } from "./password-reset";
+import { ACCOUNT_PATHS, PASSWORD_CHANGED_PARAM } from "./paths";
 import { logOut, setSessionCookie } from "./session";
 import { signUp } from "./sign-up";
 import { verifyEmail } from "./verify-email";
@@ -28,6 +29,14 @@ export type SignUpState =
 export type LogInState = { status: "idle" } | { status: "error"; message: string; email: string };
 
 export type VerifyState = { status: "idle" } | { status: "verified" } | { status: "invalid" };
+
+export type ForgotPasswordState =
+  { status: "idle" } | { status: "sent" } | { status: "error"; message: string; email: string };
+
+export type ResetPasswordState =
+  | { status: "idle" }
+  | { status: "invalidLink" }
+  | { status: "error"; field?: "password"; message: string };
 
 function text(formData: FormData, name: string): string {
   const value = formData.get(name);
@@ -95,4 +104,51 @@ export async function verifyEmailAction(
   await requireSite();
   const verified = await verifyEmail(await getPayloadClient(), text(formData, "token"));
   return { status: verified ? "verified" : "invalid" };
+}
+
+export async function forgotPasswordAction(
+  _previous: ForgotPasswordState,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const tenant = await requireSite();
+  const email = text(formData, "email");
+  try {
+    const result = await requestPasswordReset(
+      await getPayloadClient(),
+      { email },
+      { tenant, url: siteUrl(tenant, getEnv()) },
+    );
+    return result.ok ? { status: "sent" } : { status: "error", message: result.message, email };
+  } catch (error) {
+    logFailure("accounts.forgotPassword", error);
+    return { status: "error", message: GENERIC_ERROR_MESSAGE, email };
+  }
+}
+
+export async function resetPasswordAction(
+  _previous: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  await requireSite();
+  let changed = false;
+  try {
+    const result = await resetPassword(await getPayloadClient(), {
+      token: text(formData, "token"),
+      password: text(formData, "password"),
+    });
+    if (!result.ok) {
+      return result.reason === "invalidLink"
+        ? { status: "invalidLink" }
+        : { status: "error", field: "password", message: result.message };
+    }
+    changed = true;
+  } catch (error) {
+    logFailure("accounts.resetPassword", error);
+    return { status: "error", message: GENERIC_ERROR_MESSAGE };
+  }
+  // Outside the try: redirect() works by throwing. D2: log in with the new password.
+  if (changed) {
+    redirect(`${ACCOUNT_PATHS.login}?${PASSWORD_CHANGED_PARAM}=1`);
+  }
+  return { status: "idle" };
 }
