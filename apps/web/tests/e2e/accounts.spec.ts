@@ -83,13 +83,15 @@ test("a wrong reset link refuses a short password first, then says the link is i
   await page.goto(
     localUrl("upwilling.localhost", `/compte/nouveau-mot-de-passe?token=${"0".repeat(40)}`),
   );
-  await page.getByLabel("Nouveau mot de passe").fill("court123");
+  await page.getByRole("textbox", { name: /^Nouveau mot de passe/ }).fill("court123");
   await page.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
   await expect(
     page.getByText("Le mot de passe doit contenir au moins 12 caractères."),
   ).toBeVisible();
 
-  await page.getByLabel("Nouveau mot de passe").fill("une phrase de passe synthétique");
+  await page
+    .getByRole("textbox", { name: /^Nouveau mot de passe/ })
+    .fill("une phrase de passe synthétique");
   await page.getByRole("button", { name: "Enregistrer le mot de passe" }).click();
   await expect(page.getByText("Lien invalide ou expiré")).toBeVisible();
   await expect(page.getByRole("link", { name: "Demandez un nouveau lien" })).toBeVisible();
