@@ -2,14 +2,18 @@
  * Transactional email templates (ADR-012, Task 3.4a). French copy, plain HTML plus a text version (some clients
  * and screen readers prefer it). Rendering is pure: the job looks up the site name and passes it in.
  *
- * `verifyEmail` and `resetPassword` are sent by the account flows (Task 3.4b); `test` proves the chain
- * (queue → worker → SMTP) without an account.
+ * `verifyEmail` and `accountExists` are sent by sign-up (Task 3.4b), `resetPassword` by the reset flow
+ * (Task 3.4c); `test` proves the chain (queue → worker → SMTP) without an account.
  */
-export const EMAIL_TEMPLATES = ["test", "verifyEmail", "resetPassword"] as const;
+export const EMAIL_TEMPLATES = ["test", "verifyEmail", "accountExists", "resetPassword"] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
 /** Templates whose message is built around a link (verification, password reset). */
-export const LINK_TEMPLATES: readonly EmailTemplate[] = ["verifyEmail", "resetPassword"];
+export const LINK_TEMPLATES: readonly EmailTemplate[] = [
+  "verifyEmail",
+  "accountExists",
+  "resetPassword",
+];
 
 export type TemplateParams = {
   /** Name of the site the email comes from, as visitors know it (site settings). */
@@ -73,6 +77,20 @@ function contentFor(template: EmailTemplate, { siteName, url }: TemplateParams):
         ],
         link: { label: "Confirmer mon adresse e-mail", url: requireLink(template, url) },
         outro: ["Si vous n'avez pas créé de compte, ignorez ce message : rien ne sera activé."],
+      };
+    case "accountExists":
+      // Sign-up with an address that already has an account (Task 3.4b plan, D2): the page says the same as for a
+      // new account, so it never reveals which addresses are registered; only the mailbox owner learns it.
+      return {
+        subject: `Vous avez déjà un compte — ${siteName}`,
+        intro: [
+          "Quelqu'un, peut-être vous, a demandé à créer un compte avec cette adresse e-mail.",
+          "Un compte existe déjà avec cette adresse : il est commun aux sites UpWilling et Career Boost.",
+        ],
+        link: { label: "Me connecter", url: requireLink(template, url) },
+        outro: [
+          "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : rien n'a changé.",
+        ],
       };
     case "resetPassword":
       return {

@@ -18,6 +18,9 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Accounts (Task 3.4b): the address visitors open, for links in emails, and the shared session cookie.
+      SITE_URL_UPWILLING: ${SITE_URL_UPWILLING:?set SITE_URL_UPWILLING in .env}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -38,6 +41,9 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # Accounts (Task 3.4b): the address visitors open, for links in emails, and the shared session cookie.
+      SITE_URL_CAREERBOOST: ${SITE_URL_CAREERBOOST:?set SITE_URL_CAREERBOOST in .env}
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +63,8 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
+      # The admin and the sites share one session cookie (Task 3.4b).
+      AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       # Uploads stay on the media volume until R2 exists (ADR-008 exception for recette, Task 3.1b).
       MEDIA_DIR: /data/media
     depends_on:

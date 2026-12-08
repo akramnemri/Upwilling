@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { escapeHtml, MissingTemplateLinkError, renderEmail } from "./templates";
+import { escapeHtml, LINK_TEMPLATES, MissingTemplateLinkError, renderEmail } from "./templates";
 
 describe("email templates", () => {
   it("renders the test email in French, as HTML and text", () => {
@@ -16,7 +16,7 @@ describe("email templates", () => {
 
   it("puts the link in both versions of the link templates", () => {
     const url = "https://careerboost.localhost:3000/compte/verification?token=abc";
-    for (const template of ["verifyEmail", "resetPassword"] as const) {
+    for (const template of LINK_TEMPLATES) {
       const email = renderEmail(template, { siteName: "Career Boost", url });
       expect(email.html).toContain(
         '<a href="https://careerboost.localhost:3000/compte/verification?token=abc">',
@@ -43,5 +43,14 @@ describe("email templates", () => {
     expect(email.html).toContain("&lt;b&gt;&quot;Site&quot;&lt;/b&gt;");
     expect(email.html).toContain('href="https://example.test/?a=1&amp;b=&quot;x&quot;"');
     expect(escapeHtml("<&>'\"")).toBe("&lt;&amp;&gt;&#39;&quot;");
+  });
+
+  it("tells an existing account holder about the sign-up attempt without changing anything", () => {
+    const email = renderEmail("accountExists", {
+      siteName: "UpWilling Académie",
+      url: "http://upwilling.localhost:3000/compte/connexion",
+    });
+    expect(email.subject).toBe("Vous avez déjà un compte — UpWilling Académie");
+    expect(email.text).toContain("Me connecter : http://upwilling.localhost:3000/compte/connexion");
   });
 });

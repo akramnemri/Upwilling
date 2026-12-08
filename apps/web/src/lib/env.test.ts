@@ -88,7 +88,14 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
       PAYLOAD_SECRET: "a".repeat(32),
     };
     expect(
-      parseEnv({ DEPLOY_ENV: "production", APP_ROLE: "web", SITE: "upwilling", ...database }),
+      parseEnv({
+        DEPLOY_ENV: "production",
+        APP_ROLE: "web",
+        SITE: "upwilling",
+        SITE_URL_UPWILLING: "https://upwilling.fr",
+        AUTH_COOKIE_DOMAIN: ".upwilling.fr",
+        ...database,
+      }),
     ).toMatchObject({
       APP_ROLE: "web",
       SITE: "upwilling",
@@ -224,5 +231,57 @@ describe("parseEnv — outgoing email (Task 3.4a)", () => {
     expect(() => parseEnv({ DEPLOY_ENV: "local", EMAIL_FROM_ADDRESS: "nope" })).toThrow(
       /EMAIL_FROM_ADDRESS is invalid/,
     );
+  });
+});
+
+describe("parseEnv — accounts (Task 3.4b)", () => {
+  const database = {
+    DATABASE_URL: "postgres://app@postgres:5432/app",
+    PAYLOAD_SECRET: "a".repeat(32),
+  };
+  const careerboostWeb = { APP_ROLE: "web", SITE: "careerboost", ...database };
+
+  it("requires a deployed site's own public address, not the other site's", () => {
+    expect(() => parseEnv({ DEPLOY_ENV: "recette", ...careerboostWeb })).toThrow(
+      /SITE_URL_CAREERBOOST is missing \(required when APP_ROLE is web for careerboost outside local\)/,
+    );
+    expect(
+      parseEnv({
+        DEPLOY_ENV: "recette",
+        ...careerboostWeb,
+        SITE_URL_CAREERBOOST: "https://careerboost-recette.example.test",
+      }).SITE_URL_UPWILLING,
+    ).toBeUndefined();
+    expect(parseEnv({ DEPLOY_ENV: "local", ...careerboostWeb }).SITE).toBe("careerboost");
+  });
+
+  it("accepts an origin only, http or https", () => {
+    const withUrl = (url: string) =>
+      parseEnv({ DEPLOY_ENV: "local", SITE_URL_UPWILLING: url }).SITE_URL_UPWILLING;
+    expect(withUrl("https://upwilling.fr")).toBe("https://upwilling.fr");
+    expect(withUrl("http://upwilling.localhost:3000")).toBe("http://upwilling.localhost:3000");
+    expect(() => withUrl("https://upwilling.fr/compte")).toThrow(/SITE_URL_UPWILLING is invalid/);
+    expect(() => withUrl("ftp://upwilling.fr")).toThrow(/SITE_URL_UPWILLING is invalid/);
+  });
+
+  it("requires the shared cookie domain for production web and cms only", () => {
+    expect(() =>
+      parseEnv({
+        DEPLOY_ENV: "production",
+        APP_ROLE: "cms",
+        R2_ENDPOINT: "https://r2.example.test",
+        ...database,
+      }),
+    ).toThrow(/AUTH_COOKIE_DOMAIN is missing \(required in production for web and cms, ADR-006\)/);
+    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER }).AUTH_COOKIE_DOMAIN).toBeUndefined();
+  });
+
+  it("accepts a domain and refuses anything else as the cookie domain", () => {
+    const withDomain = (domain: string) =>
+      parseEnv({ DEPLOY_ENV: "local", AUTH_COOKIE_DOMAIN: domain }).AUTH_COOKIE_DOMAIN;
+    expect(withDomain(".upwilling.fr")).toBe(".upwilling.fr");
+    expect(withDomain("tail0000aa.ts.net")).toBe("tail0000aa.ts.net");
+    expect(() => withDomain("https://upwilling.fr")).toThrow(/AUTH_COOKIE_DOMAIN is invalid/);
+    expect(() => withDomain("localhost")).toThrow(/AUTH_COOKIE_DOMAIN is invalid/);
   });
 });

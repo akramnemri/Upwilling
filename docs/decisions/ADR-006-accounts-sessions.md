@@ -41,3 +41,23 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
   them. The admin panel admits super admins, staff and trainers. Trainers and public accounts read published
   content like a visitor (the plugin's `accessResultOverride`), nothing more.
 - Accounts that existed before the migration (administrators) became super admins.
+
+## Update 2026-12-08 — Task 3.4b: public accounts
+
+- Public sign-up, email verification, login, logout and the account page under `/compte/…` on both sites
+  (`core/accounts/`). Sign-up runs as the system (only super admins may create accounts through access control)
+  and writes the email and password only. Passwords: 12 to 256 characters, for every account (collection hook).
+- `verify: true`: no login before the address is confirmed (Task 3.4 decision Q2). Payload's own verification
+  email is never sent; sign-up queues ours (ADR-007, ADR-012) with a link to the site, in the same transaction as
+  the account. The link opens a page with a button: a GET never verifies. Payload's token does not expire; it is
+  removed once used.
+- Sign-up with a registered address answers like a new one and emails the owner instead (plan D2); an unverified
+  account gets its link again. Accounts a super admin creates start verified, with no email (plan D3). Existing
+  accounts were marked verified by the migration.
+- Session cookie: `HttpOnly`, `SameSite=Lax`, `Secure` outside local, domain from `AUTH_COOKIE_DOMAIN`: unset
+  locally (host-only), `.upwilling.fr` in production, the tailnet's `ts.net` domain on recette (test phase,
+  ADR-025; `ts.net` is on the public suffix list). The admin shares the cookie. Logout ends the session in
+  Payload, so the token stops working everywhere.
+- Links in emails come from `SITE_URL_UPWILLING` / `SITE_URL_CAREERBOOST`, never from the request's Host.
+- Not yet: password reset (3.4c), rate limits and Turnstile (3.4d), Payload's CSRF origin allowlist (3.4d; server
+  actions already check Origin against the host).

@@ -1,13 +1,13 @@
 # STATUS
 
-Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Task 3.4 split into 3.4a/b/c, 3.4a
-(email and jobs) PR open.)
+Updated: 2026-12-08 by Claude (session 12 — Task 3.4a merged and on recette; Task 3.4b (public accounts) PR open;
+3.4 is now 3.4a/b/c/d.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
-  **3.4a** (email and jobs) is this branch, `feat/m3-email-jobs`.
+  **3.4a** (email and jobs) is merged and on recette. **3.4b** (public accounts) is this branch, `feat/m3-accounts`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -58,45 +58,35 @@ Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Ta
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
 - `develop` = `6dd7cfd` (2026-12-03), deployed on recette: 3.2 (PR #41), Payload 3.94.2 / Next 16.4.6 (PR #42) and
   the readiness fix (PR #43). See "Last completed tasks".
-- Task: **3.4a — Email and jobs foundation** (Task 3.4 split, supervisor "Go 3.4a" 2026-12-07) — state:
-  **implemented, PR open** (branch `feat/m3-email-jobs`); manual test pending. Decisions with the go (Q1–Q5):
-  Q1 3.4 = 3.4a (email + jobs), 3.4b (account pages and flows), 3.4c (rate limits + Turnstile); Q2 no login before
-  the email is verified (Payload's `verify`); Q3 on recette the session cookie is shared on `tail3810a7.ts.net`
-  (`ts.net` is on the public suffix list, checked 2026-12-07), for 3.4b; Q4 recette gets its own Mailpit, no email
-  leaves the laptop until Brevo and the domain exist; Q5 account pages under `/compte/…` (3.4b), the shared-account
-  notice is a marked placeholder for the PO.
-  - `@payloadcms/email-nodemailer@3.94.2` (ADR-018): SMTP only where `SMTP_HOST` is set (the worker); 10/10/20 s
-    timeouts. Env: `SMTP_HOST`, `SMTP_PORT` (1025), `SMTP_SECURE`, `SMTP_USER`+`SMTP_PASSWORD` (together),
-    `EMAIL_FROM_ADDRESS` (required with SMTP), `EMAIL_FROM_NAME`. A deployed worker needs `DATABASE_URL`,
-    `PAYLOAD_SECRET` and `SMTP_HOST`.
-  - `modules/notifications`: French templates (`test`, `verifyEmail`, `resetPassword`; HTML + text, escaped, link
-    templates refuse a non-http(s) link) and the `sendEmail` task (5 attempts, exponential from 30 s; each site sends
-    under its own name from its settings). `queueEmail(payload, …)` is the only way to send: never inline.
-  - Jobs config: `run`/`queue` refused to every request, `cancel` super admin only; the jobs collection stays
-    closed (Payload's default). Migration `20261207_174747_email_jobs` (schema only).
-  - Worker: now an ESM bundle with Payload (`dist/worker.mjs`, like `migrate.mjs`); every 10 s heartbeat then up to
-    5 due jobs (`src/jobs/run-jobs.ts`); Payload starts on first use and a database outage only delays jobs (logged
-    once). `pnpm --filter @upwilling/web worker` runs it locally; `email:test [site]` queues a test email.
-  - Infra (files only): recette worker gets the database, secret and `SMTP_HOST=mailpit`; new recette `mailpit`
-    service (pinned by digest, UI on the server's loopback `127.0.0.1:8026`, 64 MB); production worker gets the
-    database and Brevo's SMTP from `.env` (template updated); smoke stack env has placeholder SMTP values.
-    Supervisor's decision (2026-12-07): that Mailpit UI port is the one named exception in the smoke test's
-    "publishes no port" check; every other published port, loopback included, still fails it.
-  - Checked by hand (2026-12-07): migrate, `email:test careerboost`, bundled worker → Mailpit shows « Message de
-    test — Career Boost » from « Career Boost »; ~100 MB RSS. Not checked on Windows: the clean SIGTERM stop (no
-    SIGTERM there; CI's smoke-roles checks it in Docker).
-  - Manual test (agent, at the supervisor's request, 2026-12-07): queued email waits with no worker and leaves
-    when it starts; both sites send under their own name (« UpWilling Académie », « Career Boost »), French HTML +
-    text. It found a crash: Postgres stopped under a running worker → pg pool "error" event with no listener →
-    worker exited. Fixed: the worker listens on Payload's pool, logs the closed connection and recovers; the
-    outage is logged once and its end only after a pass reaches the database (new `run-jobs` test); Payload's
-    reason-less start rejection is debug only. Re-checked by hand: cold start with the database down, the
-    database stopped and restarted under the worker; emails sent after each recovery.
-  - Tests: unit `templates.test.ts`, `run-jobs.test.ts`, env rules; integration `notifications.test.ts` (queue
-    without sending, send under the site's name, failed send kept for retry with a future `waitUntil`, no job
-    run/queue by request): 272 unit, 53 integration.
-  - Known gap for 3.4b: Payload's own admin « mot de passe oublié » sends inline (and the cms has no SMTP, so it
-    would only reach the log); 3.4b decides how admin resets go through the queue.
+- Task: **3.4b — Public accounts on both sites** (supervisor "Go, defaults" 2026-12-08) — state: **implemented, PR
+  open** (branch `feat/m3-accounts`); manual test pending. Decisions with the go: D1 3.4 split again: 3.4b accounts,
+  3.4c password reset (sites + the admin's own, through the queue), 3.4d rate limits, lockout review and Turnstile;
+  D2 sign-up with a registered address answers like a new one and emails the owner (`accountExists`); D3 accounts a
+  super admin creates start verified, no email; D4 recette `.env` holds the `*.ts.net` addresses (human adds them);
+  D5 check on recette that server actions accept the Funnel's Origin (Caddy forwards `X-Forwarded-Host`); D6 no
+  profile fields yet (email + password; `name` already exists for the admin).
+  - Pages `/compte` (account + logout), `/compte/inscription`, `/compte/connexion`, `/compte/verification?token=`
+    on both sites, never indexed; 404 on other hosts. Code in `core/accounts/` (services, server actions, forms).
+  - `users`: `verify: true`, passwords 12–256 characters (hook), Payload's verification email never sent (hook),
+    super admin's new accounts verified. Migration `20261207_231951_accounts` (columns; existing accounts verified).
+    Seed accounts are verified.
+  - Sign-up = one transaction: account + queued `verifyEmail`; an unverified account gets its link again; a
+    verified one gets `accountExists`. Login through Payload (5 failures → 10 min lock; « unverified » only after
+    the right password). Logout ends the session in Payload. No `@payloadcms/next` helpers (they start crons).
+  - Env: `SITE_URL_UPWILLING`, `SITE_URL_CAREERBOOST` (required by a deployed web container for its site; links in
+    emails, never from Host), `AUTH_COOKIE_DOMAIN` (required by production web/cms; `.upwilling.fr` set in
+    compose.production.yaml). Recette reads them from its `.env` (runbook §3); the four smoke scripts set
+    placeholders.
+  - Checked by hand (2026-12-08, dev server + worker + Mailpit): short password refused (address kept); sign-up →
+    « Confirmez votre adresse e-mail — Career Boost » with a careerboost link; login before verification refused
+    with the « confirmez d'abord » message; verify button → confirmed; login → `/compte`; logout → `/compte`
+    redirects to login; same address on the academy site → same page answer, « Vous avez déjà un compte —
+    UpWilling Académie »; admin REST login 200; `/compte/connexion` on the admin host 404; no server or console
+    errors. Not checkable locally: the shared session across sites (host-only cookies) → recette.
+  - Tests: `accounts.test.ts` (11 integration), `accounts.spec.ts` (4 e2e, run by CI), env and `siteUrl` units,
+    `accountExists` template: 344 unit + integration locally.
+  - CI found that `instanceof` misses Payload's errors in the production build (server actions hold another copy
+    of the classes): `isPayloadError()` matches the name Payload sets. CI green on `9913b87`.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -203,6 +193,12 @@ Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Ta
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.4a — Email and jobs foundation — merged 2026-12-07 (PR #45, `1cb3f3e`, squash, by the agent at the
+  supervisor's request), manual test passed (agent, at the supervisor's request; it found and fixed a worker crash
+  when PostgreSQL stops under it); recette runs `1cb3f3e` with its Mailpit. `@payloadcms/email-nodemailer`,
+  `notifications` module (templates + `sendEmail` task, 5 attempts), worker bundle with Payload, recette Mailpit on
+  127.0.0.1:8026 (the one named exception of the smoke test's port check, supervisor). Production needs Brevo's
+  SMTP values in its `.env` before the next production deploy. Details: ADR-012, ADR-018.
 - 3.3 — Users, roles & access helpers — merged 2026-12-07 (PR #44, `90dae3a`, squash, by the agent at the
   supervisor's request), manual test passed (agent, local admin, each seed account); recette runs `90dae3a`.
   `users.roles` (`superAdmin`/`staff`/`trainer`, none = public) + per-site `editor`/`manager`, helpers in
@@ -535,13 +531,13 @@ Updated: 2026-12-07 by Claude (session 12 — Task 3.3 merged and on recette; Ta
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.4a PR** (`feat/m3-email-jobs`): CI green (the docker job checks the new worker bundle and its clean stop),
-   then the supervisor's manual test: add `SMTP_HOST=127.0.0.1` and `EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test`
-   to `apps/web/.env.local`, `docker compose -f infra/local/compose.yaml up -d`, `pnpm --filter @upwilling/web
-   migrate`, `email:test`, then `worker`: the email shows in <http://localhost:8025>; with the worker stopped it
-   waits, and leaves when it starts. After the merge: recette deploys it (new `mailpit` service, migration), check
-   <http://127.0.0.1:8026> on the laptop.
-2. Then Task 3.4b (account pages and flows on both sites) after the supervisor's go. Do not start it before.
+1. **Task 3.4b PR** (`feat/m3-accounts`): CI green, then the supervisor's manual test (task report). **Before the
+   merge**, add to `C:\upwilling-server\recette\.env`: `SITE_URL_UPWILLING`, `SITE_URL_CAREERBOOST` (the Funnel
+   names) and `AUTH_COOKIE_DOMAIN=<tailnet>.ts.net` (runbook §3); without the two URLs the recette deploy fails and
+   the running release keeps serving. After the merge, on recette: sign up on one site, read the email at
+   <http://127.0.0.1:8026>, verify, log in, open the other site's `/compte`: same session (check D5 there).
+2. Then Task 3.4c (password reset on both sites and the admin, through the queue) after the supervisor's go.
+   Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the

@@ -125,7 +125,8 @@ for name in recette production; do
     "APP_DB_PASSWORD=$(openssl rand -hex 32)" "PAYLOAD_SECRET=$(openssl rand -hex 32)" \
     "R2_ENDPOINT=https://r2.smoke.invalid" "R2_ACCESS_KEY_ID=smoke" "R2_SECRET_ACCESS_KEY=smoke" \
     "R2_PUBLIC_BUCKET=smoke" "SMTP_HOST=smtp.smoke.invalid" "SMTP_USER=smoke" "SMTP_PASSWORD=smoke" \
-    "EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test" >"$SERVER_DIR/$name/.env"
+    "EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test" "SITE_URL_UPWILLING=https://recette.upwilling.fr" \
+    "SITE_URL_CAREERBOOST=https://recette-careerboost.upwilling.fr" >"$SERVER_DIR/$name/.env"
 done
 # From the real template, so its empty optional settings are tested too. The last value of a name wins.
 cp .env.backup.example "$SERVER_DIR/backup/.env"
