@@ -45,9 +45,10 @@ test("sign-up without the anti-bot check is refused, with a French explanation",
   // Cloudflare unreachable from the browser (blocked script): no token reaches the server.
   await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
   await page.goto(localUrl("careerboost.localhost", "/compte/inscription"));
-  await expect(page.getByRole("alert")).toContainText(
-    "La vérification anti-robot n’a pas pu se charger.",
-  );
+  // Next.js adds its own empty role="alert" route announcer, so look in the page's region.
+  await expect(
+    page.getByRole("region", { name: "Créer un compte" }).getByRole("alert"),
+  ).toContainText("La vérification anti-robot n’a pas pu se charger.");
 
   await page.getByLabel("Adresse e-mail").fill(`e2e-bot-${Date.now()}@example.test`);
   await page.getByLabel("Mot de passe").fill("une phrase de passe synthétique");
