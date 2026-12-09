@@ -94,6 +94,9 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
         SITE: "upwilling",
         SITE_URL_UPWILLING: "https://upwilling.fr",
         AUTH_COOKIE_DOMAIN: ".upwilling.fr",
+        // Synthetic keys (Task 3.4e): production sites need real Turnstile keys.
+        TURNSTILE_SITE_KEY: "0x4AAAAAAASyntheticSiteKey",
+        TURNSTILE_SECRET_KEY: "0x4AAAAAAASyntheticSecretKey000000",
         ...database,
       }),
     ).toMatchObject({
@@ -310,5 +313,61 @@ describe("parseEnv — password reset (Task 3.4c)", () => {
     expect(() =>
       parseEnv({ DEPLOY_ENV: "local", ADMIN_URL: "https://admin.upwilling.fr/admin" }),
     ).toThrow(/ADMIN_URL is invalid/);
+  });
+});
+
+describe("parseEnv — Turnstile (Task 3.4e)", () => {
+  const productionWeb = {
+    DEPLOY_ENV: "production",
+    APP_ROLE: "web",
+    SITE: "upwilling",
+    DATABASE_URL: "postgres://app@postgres:5432/app",
+    PAYLOAD_SECRET: "a".repeat(32),
+    SITE_URL_UPWILLING: "https://upwilling.example.test",
+    AUTH_COOKIE_DOMAIN: ".example.test",
+  };
+  // Synthetic, shaped like real keys; not Cloudflare's test keys.
+  const realKeys = {
+    TURNSTILE_SITE_KEY: "0x4AAAAAAASyntheticSiteKey",
+    TURNSTILE_SECRET_KEY: "0x4AAAAAAASyntheticSecretKey000000",
+  };
+
+  it("leaves both keys optional outside production (the test keys apply)", () => {
+    expect(parseEnv({ DEPLOY_ENV: "local" }).TURNSTILE_SITE_KEY).toBeUndefined();
+    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER }).TURNSTILE_SECRET_KEY).toBeUndefined();
+  });
+
+  it("needs both keys together", () => {
+    expect(() =>
+      parseEnv({ DEPLOY_ENV: "local", TURNSTILE_SITE_KEY: realKeys.TURNSTILE_SITE_KEY }),
+    ).toThrow(/TURNSTILE_SECRET_KEY is missing \(TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY/);
+  });
+
+  it("requires real keys on a production site, and refuses Cloudflare's test keys there", () => {
+    expect(() => parseEnv(productionWeb)).toThrow(
+      /TURNSTILE_SITE_KEY is missing \(required in production for web, Task 3\.4e\)/,
+    );
+    expect(() =>
+      parseEnv({
+        ...productionWeb,
+        TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+        TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+      }),
+    ).toThrow(
+      /TURNSTILE_SECRET_KEY is invalid: Cloudflare's test keys are not allowed in production/,
+    );
+    expect(parseEnv({ ...productionWeb, ...realKeys }).TURNSTILE_SITE_KEY).toBe(
+      realKeys.TURNSTILE_SITE_KEY,
+    );
+  });
+
+  it("refuses a key with characters a key never has", () => {
+    expect(() =>
+      parseEnv({
+        DEPLOY_ENV: "local",
+        ...realKeys,
+        TURNSTILE_SITE_KEY: "<script>alert(1)</script>",
+      }),
+    ).toThrow(/TURNSTILE_SITE_KEY is invalid/);
   });
 });

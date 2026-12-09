@@ -110,6 +110,9 @@ EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test
 SITE_URL_UPWILLING=https://recette.upwilling.fr
 SITE_URL_CAREERBOOST=https://recette-careerboost.upwilling.fr
 ADMIN_URL=https://admin-recette.upwilling.fr
+# Production's sites require real Turnstile keys (Task 3.4e); nobody signs up here, so placeholders are enough.
+TURNSTILE_SITE_KEY=smoke-test-only-site-key
+TURNSTILE_SECRET_KEY=smoke-test-only-secret-key
 EDGE_NETWORK_PROD=$NETWORK_PROD
 EDGE_NETWORK_RECETTE=$NETWORK_RECETTE
 EOF

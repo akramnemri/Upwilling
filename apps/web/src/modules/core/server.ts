@@ -7,6 +7,7 @@ export { ForgotPasswordForm } from "./accounts/components/forgot-password-form";
 export { LogInForm } from "./accounts/components/log-in-form";
 export { ResetPasswordForm } from "./accounts/components/reset-password-form";
 export { SignUpForm } from "./accounts/components/sign-up-form";
+export { turnstileKeys } from "./anti-bot";
 export { VerifyEmailForm } from "./accounts/components/verify-email-form";
 export { requireSite } from "./accounts/current-site";
 export { ACCOUNT_PATHS, PASSWORD_CHANGED_PARAM } from "./accounts/paths";

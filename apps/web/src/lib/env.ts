@@ -26,6 +26,11 @@ export const SITE_URL_VARIABLES = {
   careerboost: "SITE_URL_CAREERBOOST",
 } as const satisfies Record<(typeof TENANT_SLUGS)[number], string>;
 
+/** Cloudflare's published Turnstile test keys all start like this (1x, 2x, 3x followed by zeros). */
+export function isTurnstileTestKey(value: string): boolean {
+  return /^[123]x0{10}/.test(value);
+}
+
 const envSchema = z
   .object({
     DEPLOY_ENV: z.enum(["local", "recette", "production"]),
@@ -80,6 +85,17 @@ const envSchema = z
     // Public address of the admin (Task 3.4c), for the link in a password reset asked from the admin's own
     // « forgot password » page. Same rules as the site addresses; locally it defaults to http://admin.localhost:3000.
     ADMIN_URL: siteUrlSchema.optional(),
+    // Cloudflare Turnstile on the sign-up form (Task 3.4e). Both or none. Unset outside production means
+    // Cloudflare's published always-pass test keys (plan D3): locally, in CI and on recette until a real widget
+    // exists. The site key is public (sent to the page at request time); the secret key never leaves the server.
+    TURNSTILE_SITE_KEY: z
+      .string()
+      .regex(/^[0-9A-Za-z_-]{10,100}$/, "must be a Turnstile site key")
+      .optional(),
+    TURNSTILE_SECRET_KEY: z
+      .string()
+      .regex(/^[0-9A-Za-z_-]{10,200}$/, "must be a Turnstile secret key")
+      .optional(),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -185,6 +201,32 @@ const envSchema = z
         path: [env.SMTP_USER === undefined ? "SMTP_USER" : "SMTP_PASSWORD"],
         message: "is missing (SMTP_USER and SMTP_PASSWORD are set together or not at all)",
       });
+    }
+    if ((env.TURNSTILE_SITE_KEY === undefined) !== (env.TURNSTILE_SECRET_KEY === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: [
+          env.TURNSTILE_SITE_KEY === undefined ? "TURNSTILE_SITE_KEY" : "TURNSTILE_SECRET_KEY",
+        ],
+        message:
+          "is missing (TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY are set together or not at all)",
+      });
+    }
+    // Production sites take real sign-ups: the test keys would let every bot through (Task 3.4e).
+    if (env.DEPLOY_ENV === "production" && env.APP_ROLE === "web") {
+      for (const variable of ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"] as const) {
+        const value = env[variable];
+        if (value === undefined || isTurnstileTestKey(value)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [variable],
+            message:
+              value === undefined
+                ? "is missing (required in production for web, Task 3.4e)"
+                : "is invalid: Cloudflare's test keys are not allowed in production",
+          });
+        }
+      }
     }
     const r2Variables = R2_VARIABLES.filter((variable) => env[variable] !== undefined);
     if (r2Variables.length > 0 && r2Variables.length < R2_VARIABLES.length) {

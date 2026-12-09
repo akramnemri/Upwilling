@@ -1,14 +1,14 @@
 # STATUS
 
-Updated: 2026-12-08 by Claude (session 12 — Task 3.4c merged, on recette, manual test passed; Task 3.4d (rate
-limits, CSRF allowlist) PR open.)
+Updated: 2026-12-09 by Claude (session 12 — Task 3.4d merged, on recette, manual test passed; Task 3.4e
+(Turnstile on sign-up) PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
-  **3.4a** (email and jobs), **3.4b** (public accounts) and **3.4c** (password reset) are merged and on recette.
-  **3.4d** (rate limits, CSRF allowlist) is this branch, `feat/m3-rate-limits`. Turnstile became **3.4e**.
+  **3.4a** (email and jobs), **3.4b** (public accounts), **3.4c** (password reset) and **3.4d** (rate limits, CSRF
+  allowlist) are merged and on recette. **3.4e** (Turnstile on sign-up) is this branch, `feat/m3-turnstile`.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -57,29 +57,24 @@ limits, CSRF allowlist) PR open.)
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `8442858` (2026-12-08, 3.4c), deployed on recette. See "Last completed tasks".
-- Task: **3.4d — Rate limits, CSRF allowlist, lockout review** (supervisor "Go, defaults" 2026-12-08) — state:
-  **implemented, PR open** (branch `feat/m3-rate-limits`); manual test pending. Decisions with the go: D1 Turnstile
-  is its own task (3.4e); D2 the limits below; D3 counters in PostgreSQL; D4 on recette every visitor shares one IP
-  (Funnel); D5 the admin gets the per-address reset limit only; D6 lockout unchanged (5 tries, 10 min); D7 a
-  Cloudflare rate-limit rule later (human, once the domain exists).
-  - `core/rate-limit/`: fixed-window counters in `rate_limits` (migration `20261208_160000_rate_limits`, written by
-    hand: not a Payload collection); keys are an HMAC of rule + subject (no IP or address in clear), written outside
-    the request transaction. The worker deletes expired rows daily (`jobs/maintenance.ts`).
-  - Per IP on the site actions: login 10/10 min, sign-up 5/h, reset request 5/h, new password and verification
-    10/10 min → « Trop de tentatives. Réessayez dans quelques minutes. ». Per address on every reset request (sites
-    and admin): 1/min, 5/h, in the `users` `beforeOperation` hook; sites answer as usual, Payload's endpoint 429.
-  - Visitor IP = `X-Real-IP`, set by Caddy from `{client_ip}` (both Caddyfiles); anything else → one "unknown" bucket.
-  - Payload `csrf` = the `SITE_URL_*` and `ADMIN_URL` the container knows (`*.localhost` locally), `allowedOrigins()`.
-  - 3.4c carry-over: the « . » after « Demandez un nouveau lien » no longer sits on its own line.
-  - Tests: `rate-limits.test.ts` (5 integration: windows, subjects, 20 concurrent hits, hashed key, cleanup), 3 new
-    in `accounts.test.ts` (CSRF origins, per-address limit on both paths), units for `clientIp`, `allowedOrigins`
-    and maintenance; 1 e2e (11th login → « Trop de tentatives »).
-  - Checked by hand (dev server): stray period fixed; site login → « Mon compte »; admin login, users list and a
-    `fetch('/api/users/me')` from the admin page work with the allowlist; no server errors.
-  - Recette: the funnel's `caddy\Caddyfile.funnel` is a copy (runbook §9). Until it is refreshed, recette counts
-    every visitor as "unknown", which is what D4 gives anyway. Optional human step: copy the new file, restart
-    `ingress`.
+- `develop` = `12f726c` (2026-12-08, 3.4d), deployed on recette. See "Last completed tasks".
+- Task: **3.4e — Turnstile on sign-up** (supervisor "Go, defaults" 2026-12-09) — state: **implemented, PR open**
+  (branch `feat/m3-turnstile`); manual test pending. Decisions with the go: D1 sign-up only; D2 a Cloudflare outage
+  refuses the sign-up; D3 recette keeps Cloudflare's always-pass test keys until a human creates a widget (no `.env`
+  change needed for the merge); D4 the e2e tests reach Cloudflare from CI; D5 no consent banner (privacy-notice
+  wording: legal, human); D6 no CSP work (none exists yet).
+  - `core/anti-bot/`: `verifyTurnstile` (siteverify, form body, idempotency key, one retry, 5 s timeout; action and
+    hostname compared with real keys only), `turnstileKeys`, client `TurnstileWidget` (explicit rendering, French,
+    script loaded on the sign-up page only, new token after each answer, French notice if the script fails).
+  - Sign-up action: rate limit → Turnstile → account service. « Vérification anti-robot échouée. Réessayez. » or, when
+    Cloudflare does not answer, « La vérification anti-robot ne répond pas pour le moment… ».
+  - Env: `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`, together or not at all; production web refuses to start
+    without real keys (compose.production.yaml requires them; smoke tests use placeholders). Recette: optional.
+  - Tests: 8 unit (`turnstile.test.ts`), 4 env, 1 new e2e (Cloudflare blocked → notice + refusal); the sign-up e2e
+    waits for the widget's token.
+  - Checked by hand (dev server, test keys): the widget shows « Succès ! » in French with Cloudflare's test notice; a
+    short password → the field error, and the widget takes a new token; a valid one → « Vérifiez votre boîte de
+    réception ».
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -186,6 +181,12 @@ limits, CSRF allowlist) PR open.)
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.4d — Rate limits, CSRF allowlist, lockout review — merged 2026-12-08 (PR #48, `12f726c`, squash, by the agent at
+  the supervisor's request), deployed on recette. Manual test accepted as passed by the supervisor: the admin reset
+  path checked live by the agent (200, then 429, 429; one email), the per-IP login counter seen counting on recette;
+  the 11th-login message is covered by CI's e2e (the supervisor's tries hit the account lockout instead), the site
+  reset limit by integration tests. Optional, still open: refresh the funnel's `caddy\Caddyfile.funnel` copy
+  (adds X-Real-IP). Details: ADR-006 update.
 - 3.4c — Password reset — merged 2026-12-08 (PR #47, `8442858`, squash, by the agent at the supervisor's request),
   manual test passed on recette (steps 1–5 by the supervisor in Edge, 6–7 by the agent through the cms container
   and Mailpit). Known, not fixed: Payload's admin shows an English toast for a refused short password; recette's
@@ -521,6 +522,10 @@ limits, CSRF allowlist) PR open.)
 - Supervisor: GitHub auto-merge is disabled in the repository settings (an attempt on PR #10 was refused); enable it
   only if you want the agent to use it.
 - Supervisor: confirm ADR-019.
+- Human, **before the next production deploy** (Task 3.4e): create a Cloudflare Turnstile widget for `upwilling.fr`
+  and `careerboost.upwilling.fr` and put `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` in the production `.env`
+  (production sites refuse to start without them). Optional for recette (runbook `local-server.md` §3).
+- Supervisor / PO: privacy notice wording about Cloudflare Turnstile on the sign-up form (legal content).
 - PO items listed in `docs/ai/01_ARCHITECTURE.md` §17 (shared accounts, brand files, …). Recette domain: postponed
   until accepting traffic (ADR-022).
 
@@ -535,10 +540,9 @@ limits, CSRF allowlist) PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.4d PR** (`feat/m3-rate-limits`): CI green, then the supervisor's manual test (task report). No `.env`
-   change needed. Optional: refresh the funnel's `Caddyfile.funnel` copy (see "Current position").
-2. Then Task 3.4e (Turnstile on sign-up) after the supervisor's go. It needs a Cloudflare Turnstile site key
-   (human). Do not start it before.
+1. **Task 3.4e PR** (`feat/m3-turnstile`): CI green, then the supervisor's manual test (task report). No `.env`
+   change needed (recette keeps the test keys).
+2. Then Task 3.5 (container roles, jobs and kill switches) after the supervisor's go. Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the

@@ -102,3 +102,21 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
   per-IP limit on top. A reset unlocks the account.
 - Still to come: Turnstile on sign-up (Task 3.4e, plan D1); a Cloudflare rate-limit rule once the domain exists
   (human, plan D7).
+
+## Update 2026-12-09 — Task 3.4e: Turnstile on sign-up
+
+- Cloudflare Turnstile guards the sign-up form on both sites (plan D1: sign-up only; login and reset keep the rate
+  limits). Checked against Cloudflare's docs on 2026-12-09: script `challenges.cloudflare.com/turnstile/v0/api.js`
+  (explicit rendering, loaded on the sign-up page only, never proxied); server check `POST .../turnstile/v0/siteverify`
+  (form body: secret, response, remoteip, idempotency_key); tokens single use, 5 minutes, at most 2048 characters.
+- Order in the sign-up action: per-IP rate limit, then Turnstile, then the account service. The server compares the
+  answer's action (`sign-up`) and hostname (the site's public address) when real keys are in use; Cloudflare's test
+  keys always answer for `example.com` without an action, so those two checks are skipped with them.
+- A Cloudflare outage refuses the sign-up with a French message (plan D2): one retry with the same idempotency key,
+  5 seconds each. Failures are logged with Cloudflare's error codes, never the token.
+- Keys: `TURNSTILE_SITE_KEY` (public, sent to the page at request time, so one image serves every environment) and
+  `TURNSTILE_SECRET_KEY` (secret). Unset outside production means Cloudflare's always-pass test keys: locally, in
+  CI and on recette until a human creates a widget (plan D3). A production site refuses to start without real keys.
+- No consent banner (plan D5): the check protects the form. Mentioning Cloudflare in the privacy notice is legal
+  content, left to the supervisor and the PO. No Content-Security-Policy exists yet (plan D6); when one comes, it must
+  allow `https://challenges.cloudflare.com` for scripts and frames.
