@@ -24,3 +24,17 @@ the queue. Web and cms containers only enqueue jobs.
 ## Revisit when
 
 Job volume or latency requirements exceed what a database-backed queue handles comfortably.
+
+## Update 2026-12-09 — Task 3.5a: failed jobs in the admin, retention
+
+- Payload's `payload-jobs` collection is shown in the admin as « Tâches de fond » (group « Système »), through
+  `jobs.jobsCollectionOverrides` (Payload 3.94.2, marked experimental by Payload: re-check on upgrades). Read-only,
+  super admins only (plan D1); nobody creates, edits or deletes jobs there, cancelling stays super-admin only.
+- A job's `input` and `log` are never shown nor returned to a request: an email job's input holds the recipient's
+  address and a link with a live verification or reset token. Payload's runner uses the database adapter, so the
+  worker is not affected; the virtual `taskStatus` comes out empty for the same reason.
+- Retry policy unchanged (plan D2): `sendEmail` tries 6 times in all (5 retries, exponential backoff from 30 s), then
+  the job stays with « En erreur » and is not retried.
+- Retention (plan D3): Payload deletes completed jobs as soon as they finish (`deleteJobOnComplete`, default), so
+  only failed jobs accumulate; the worker's daily maintenance deletes those 90 days after their last update.
+- No alert on failed jobs yet (plan D4): it comes with error monitoring (Task 1.6b, Sentry).

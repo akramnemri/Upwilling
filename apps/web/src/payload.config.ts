@@ -21,7 +21,7 @@ import {
   superAdminField,
   visitorAccessForNonStaff,
 } from "./modules/core";
-import { SiteSettings, Tenants, Users } from "./modules/core/payload";
+import { jobsCollectionOverrides, SiteSettings, Tenants, Users } from "./modules/core/payload";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
@@ -124,6 +124,8 @@ export default buildConfig({
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
     tasks: [sendEmailTask],
+    // Read-only list for super admins, without the jobs' input (Task 3.5a).
+    jobsCollectionOverrides,
     access: {
       run: () => false,
       queue: () => false,

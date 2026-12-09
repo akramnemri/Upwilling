@@ -280,6 +280,8 @@ export interface PayloadKv {
     | null;
 }
 /**
+ * Lecture seule. Les e-mails partent par ces tâches : une tâche en erreur après tous ses essais n’a pas été envoyée.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-jobs".
  */
