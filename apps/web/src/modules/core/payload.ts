@@ -2,3 +2,4 @@
 export { SiteSettings } from "./collections/site-settings";
 export { Tenants } from "./collections/tenants";
 export { Users } from "./collections/users";
+export { deleteOldJobs, jobsCollectionOverrides } from "./collections/payload-jobs";

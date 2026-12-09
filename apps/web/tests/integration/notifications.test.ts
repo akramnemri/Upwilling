@@ -1,7 +1,8 @@
 import { getPayload, type Payload } from "payload";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { seed } from "../../scripts/seed-data";
+import { SEED_ADMIN, SEED_PUBLIC, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
+import { deleteOldJobs } from "../../src/modules/core/collections/payload-jobs";
 import { queueEmail } from "../../src/modules/notifications";
 import config from "../../src/payload.config";
 
@@ -83,5 +84,133 @@ describe("email jobs", () => {
     await expect(
       payload.find({ collection: "payload-jobs", overrideAccess: false }),
     ).rejects.toThrow();
+  });
+});
+
+async function seedUser(email: string) {
+  const { docs } = await payload.find({
+    collection: "users",
+    where: { email: { equals: email } },
+    overrideAccess: true,
+    limit: 1,
+  });
+  const user = docs[0];
+  if (user === undefined) {
+    throw new Error(`seed user missing: ${email}`);
+  }
+  return { ...user, collection: "users" as const };
+}
+
+/** Runs the worker's pass until the job has used every try, skipping the backoff waits. */
+async function failForGood(): Promise<void> {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const [job] = (await queuedJobs()).docs;
+    if (job === undefined || job.hasError === true) {
+      return;
+    }
+    await payload.update({
+      collection: "payload-jobs",
+      id: job.id,
+      data: { waitUntil: null },
+      overrideAccess: true,
+    });
+    await payload.jobs.run({ limit: 5 });
+  }
+}
+
+describe("jobs in the admin (Task 3.5a)", () => {
+  const VERIFY_URL = "http://upwilling.localhost:3000/compte/verification?token=synthetic-secret";
+
+  it("ends a job that keeps failing as failed, with its error and every try counted", async () => {
+    vi.spyOn(payload, "sendEmail").mockRejectedValue(new Error("SMTP unavailable (synthetic)"));
+    await queueEmail(payload, {
+      to: "test@example.test",
+      template: "verifyEmail",
+      site: "upwilling",
+      url: VERIFY_URL,
+    });
+    await failForGood();
+    const [job] = (await queuedJobs()).docs;
+    expect(job?.hasError).toBe(true);
+    // The first try plus the five retries of sendEmail (send-email.ts).
+    expect(job?.totalTried).toBe(6);
+    expect(JSON.stringify(job?.log)).toContain("SMTP unavailable (synthetic)");
+  });
+
+  it("lets super admins read the list, without the recipient or the link, and nobody else", async () => {
+    vi.spyOn(payload, "sendEmail").mockRejectedValue(new Error("SMTP unavailable (synthetic)"));
+    await queueEmail(payload, {
+      to: "destinataire@example.test",
+      template: "verifyEmail",
+      site: "upwilling",
+      url: VERIFY_URL,
+    });
+    await payload.jobs.run({ limit: 5 });
+
+    const admin = await seedUser(SEED_ADMIN.email);
+    const list = await payload.find({
+      collection: "payload-jobs",
+      overrideAccess: false,
+      user: admin,
+    });
+    expect(list.totalDocs).toBe(1);
+    const job = list.docs[0];
+    expect(job?.taskSlug).toBe("sendEmail");
+    expect(job?.totalTried).toBe(1);
+    const text = JSON.stringify(job);
+    expect(text).not.toContain("destinataire@example.test");
+    expect(text).not.toContain("synthetic-secret");
+    expect(job?.input ?? {}).toEqual({});
+    expect(job?.log ?? []).toEqual([]);
+
+    for (const email of [
+      SEED_STAFF.upwilling.email,
+      SEED_STAFF.careerboost.email,
+      SEED_TRAINER.email,
+      SEED_PUBLIC.email,
+    ]) {
+      const user = await seedUser(email);
+      await expect(
+        payload.find({ collection: "payload-jobs", overrideAccess: false, user }),
+      ).rejects.toThrow();
+    }
+  });
+
+  it("is read-only, even for a super admin", async () => {
+    await queueEmail(payload, { to: "test@example.test", template: "test", site: "careerboost" });
+    const admin = await seedUser(SEED_ADMIN.email);
+    const [job] = (await queuedJobs()).docs;
+    await expect(
+      payload.update({
+        collection: "payload-jobs",
+        id: job?.id ?? 0,
+        data: { queue: "other" },
+        overrideAccess: false,
+        user: admin,
+      }),
+    ).rejects.toThrow();
+    await expect(
+      payload.delete({
+        collection: "payload-jobs",
+        id: job?.id ?? 0,
+        overrideAccess: false,
+        user: admin,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("deletes failed jobs after 90 days, and nothing that is waiting", async () => {
+    vi.spyOn(payload, "sendEmail").mockRejectedValue(new Error("SMTP unavailable (synthetic)"));
+    await queueEmail(payload, { to: "test@example.test", template: "test", site: "careerboost" });
+    await failForGood();
+    await queueEmail(payload, { to: "test@example.test", template: "test", site: "upwilling" });
+    expect((await queuedJobs()).totalDocs).toBe(2);
+
+    const day = 24 * 60 * 60 * 1000;
+    expect(await deleteOldJobs(payload, new Date(Date.now() + 89 * day))).toBe(0);
+    expect(await deleteOldJobs(payload, new Date(Date.now() + 91 * day))).toBe(1);
+    const left = (await queuedJobs()).docs;
+    expect(left).toHaveLength(1);
+    expect(left[0]?.hasError).toBeFalsy();
   });
 });

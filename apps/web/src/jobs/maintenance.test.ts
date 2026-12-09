@@ -11,15 +11,21 @@ function fakeLogger() {
   };
 }
 
+const loadPayload = () => Promise.resolve("payload");
+
 describe("createMaintenance", () => {
-  it("runs on the first pass, then once per period", async () => {
+  it("runs every step on the first pass, then once per period", async () => {
     let clock = 0;
-    const deleteExpiredRateLimits = vi.fn().mockResolvedValue(3);
+    const rateLimits = vi.fn().mockResolvedValue(3);
+    const oldJobs = vi.fn().mockResolvedValue(2);
     const logger = fakeLogger();
     const run = createMaintenance({
-      loadPayload: () => Promise.resolve("payload"),
+      loadPayload,
       logger,
-      deleteExpiredRateLimits,
+      steps: [
+        { name: "rate-limits", run: rateLimits },
+        { name: "old-jobs", run: oldJobs },
+      ],
       everyMs: 1000,
       now: () => clock,
     });
@@ -28,27 +34,47 @@ describe("createMaintenance", () => {
     await run();
     clock = 1000;
     await run();
-    expect(deleteExpiredRateLimits).toHaveBeenCalledTimes(2);
-    expect(deleteExpiredRateLimits).toHaveBeenCalledWith("payload");
-    expect(logger.info).toHaveBeenCalledWith({ deleted: 3 }, expect.any(String));
+    expect(rateLimits).toHaveBeenCalledTimes(2);
+    expect(oldJobs).toHaveBeenCalledTimes(2);
+    expect(oldJobs).toHaveBeenCalledWith("payload");
+    expect(logger.info).toHaveBeenCalledWith({ step: "old-jobs", deleted: 2 }, expect.any(String));
   });
 
-  it("never throws, and retries on the next pass after a failure", async () => {
-    const deleteExpiredRateLimits = vi
+  it("never throws: a failed step does not stop the others and the pass is retried", async () => {
+    const failing = vi
       .fn()
       .mockRejectedValueOnce(new Error("database unavailable"))
       .mockResolvedValue(0);
+    const other = vi.fn().mockResolvedValue(1);
     const logger = fakeLogger();
     const run = createMaintenance({
-      loadPayload: () => Promise.resolve("payload"),
+      loadPayload,
       logger,
-      deleteExpiredRateLimits,
+      steps: [
+        { name: "failing", run: failing },
+        { name: "other", run: other },
+      ],
       everyMs: 60_000,
       now: () => 0,
     });
     await expect(run()).resolves.toBeUndefined();
+    expect(other).toHaveBeenCalledTimes(1);
     await run();
-    expect(deleteExpiredRateLimits).toHaveBeenCalledTimes(2);
+    expect(failing).toHaveBeenCalledTimes(2);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the pass when Payload cannot start, without throwing", async () => {
+    const step = vi.fn();
+    const logger = fakeLogger();
+    const run = createMaintenance({
+      loadPayload: () => Promise.reject(new Error("database down")),
+      logger,
+      steps: [{ name: "step", run: step }],
+      everyMs: 1000,
+    });
+    await expect(run()).resolves.toBeUndefined();
+    expect(step).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
 });

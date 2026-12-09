@@ -5,6 +5,8 @@ import { WORKER_HEARTBEAT_INTERVAL_MS, writeWorkerHeartbeat } from "../lib/conta
 import { EnvValidationError, getEnv } from "../lib/env";
 import { normalizeError } from "../lib/errors";
 import { getLogger, type Logger } from "../lib/logger";
+// Imported directly: core/payload loads every collection, and the worker loads Payload only after checking env.
+import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner } from "./run-jobs";
@@ -19,7 +21,7 @@ import { runWorkerLoop } from "./worker-loop";
  */
 const OPERATION = "worker.loop";
 const JOBS_PER_PASS = 5;
-/** Rate-limit housekeeping (Task 3.4d): once a day is plenty, the longest window is one hour. */
+/** Housekeeping (Tasks 3.4d, 3.5a): once a day is plenty for hour-long windows and a 90-day retention. */
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -93,7 +95,10 @@ async function main(): Promise<void> {
   const runMaintenanceIfDue = createMaintenance({
     loadPayload,
     logger,
-    deleteExpiredRateLimits,
+    steps: [
+      { name: "rate-limits", run: deleteExpiredRateLimits },
+      { name: "old-jobs", run: deleteOldJobs },
+    ],
     everyMs: MAINTENANCE_EVERY_MS,
   });
   logger.info({ intervalMs: WORKER_HEARTBEAT_INTERVAL_MS }, "worker started");
