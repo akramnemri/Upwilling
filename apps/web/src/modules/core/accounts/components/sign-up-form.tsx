@@ -3,13 +3,18 @@
 import { Alert, Field, Input, Stack, SubmitButton, Text } from "@upwilling/design-system/react";
 import { useActionState } from "react";
 
+import { TURNSTILE_ACTIONS } from "../../anti-bot/constants";
+import { TurnstileWidget } from "../../anti-bot/turnstile-widget";
 import { signUpAction, type SignUpState } from "../actions";
 import { MIN_PASSWORD_LENGTH } from "../password";
 
 const REQUIRED = "(obligatoire)";
 
-/** Sign-up form (Task 3.4b). After sending, it shows the same message whether or not the address was new. */
-export function SignUpForm() {
+/**
+ * Sign-up form (Task 3.4b). After sending, it shows the same message whether or not the address was new.
+ * Turnstile (Task 3.4e) guards it; the site key comes from the server at request time.
+ */
+export function SignUpForm({ turnstileSiteKey }: Readonly<{ turnstileSiteKey: string }>) {
   const [state, action] = useActionState<SignUpState, FormData>(signUpAction, { status: "idle" });
   const error = state.status === "error" ? state : null;
 
@@ -61,6 +66,11 @@ export function SignUpForm() {
                 <Input name="password" type="password" autoComplete="new-password" {...control} />
               )}
             </Field>
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              action={TURNSTILE_ACTIONS.signUp}
+              resetSignal={state}
+            />
             <SubmitButton pendingLabel="Création du compte en cours">Créer mon compte</SubmitButton>
           </Stack>
         </form>

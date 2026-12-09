@@ -75,6 +75,11 @@ The `SITE_URL_*` lines exist since Task 3.4b (links in account emails; `<tailnet
 below): without them the same happens. So does a missing `ADMIN_URL` (Task 3.4c: the link in a password reset
 asked from the admin). `AUTH_COOKIE_DOMAIN` is optional: it lets one login serve both recette
 sites and the admin; without it each site has its own session.
+`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are optional too (Task 3.4e), set together or not at all. Without
+them the sign-up form uses Cloudflare's always-pass test keys: the widget says it is for testing only and lets
+everyone through. To try a real widget: in Cloudflare, Turnstile > Add widget, mode "Managed", hostnames
+`upwilling-recette.<tailnet>.ts.net` and `careerboost-recette.<tailnet>.ts.net`; put both keys in this `.env` (the
+secret key is a secret: password manager, never the chat). The next deploy picks them up.
 
 ### Pre-migration backups (Task 3.1b)
 

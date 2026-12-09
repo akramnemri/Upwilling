@@ -127,6 +127,7 @@ for name in recette production; do
     "R2_PUBLIC_BUCKET=smoke" "SMTP_HOST=smtp.smoke.invalid" "SMTP_USER=smoke" "SMTP_PASSWORD=smoke" \
     "EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test" "SITE_URL_UPWILLING=https://recette.upwilling.fr" \
     "SITE_URL_CAREERBOOST=https://recette-careerboost.upwilling.fr" "ADMIN_URL=https://admin-recette.upwilling.fr" \
+    "TURNSTILE_SITE_KEY=smoke-test-only-site-key" "TURNSTILE_SECRET_KEY=smoke-test-only-secret-key" \
     >"$SERVER_DIR/$name/.env"
 done
 # From the real template, so its empty optional settings are tested too. The last value of a name wins.

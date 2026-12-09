@@ -20,6 +20,9 @@ services:
       # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
       SITE_URL_UPWILLING: https://upwilling.fr
       AUTH_COOKIE_DOMAIN: .upwilling.fr
+      # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -43,6 +46,9 @@ services:
       # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
       SITE_URL_CAREERBOOST: https://careerboost.upwilling.fr
       AUTH_COOKIE_DOMAIN: .upwilling.fr
+      # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
     depends_on:
       postgres:
         condition: service_healthy

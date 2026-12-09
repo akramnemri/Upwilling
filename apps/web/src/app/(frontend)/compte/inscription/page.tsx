@@ -1,7 +1,13 @@
 import { Link, Text } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
 
-import { ACCOUNT_PATHS, requireSite, SignUpForm } from "../../../../modules/core/server";
+import { getEnv } from "../../../../lib/env";
+import {
+  ACCOUNT_PATHS,
+  requireSite,
+  SignUpForm,
+  turnstileKeys,
+} from "../../../../modules/core/server";
 import { ACCOUNT_ROBOTS, AccountShell } from "../account-shell";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +22,7 @@ export default async function SignUpPage() {
       <Text>
         Un seul compte vous sert sur le site d’UpWilling Académie et sur celui de Career Boost.
       </Text>
-      <SignUpForm />
+      <SignUpForm turnstileSiteKey={turnstileKeys(getEnv()).siteKey} />
       <Text>
         Déjà un compte ? <Link href={ACCOUNT_PATHS.login}>Me connecter</Link>
       </Text>

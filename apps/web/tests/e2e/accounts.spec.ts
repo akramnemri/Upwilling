@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { SEED_PUBLIC, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
@@ -6,6 +6,16 @@ import { localUrl } from "./hosts";
 // Account pages (Task 3.4b) on the seeded test database. The verification link itself is covered by the
 // integration tests (tests/integration/accounts.test.ts): no worker sends emails here. Locally the session cookie
 // is host-only, so the shared session across sites is checked on recette (manual test).
+
+/**
+ * Turnstile (Task 3.4e) runs with Cloudflare's always-pass test keys here: the widget loads from Cloudflare and fills
+ * its hidden field with a dummy token after a moment. A token works once, so wait for a fresh one before each send.
+ */
+async function turnstileReady(page: Page): Promise<void> {
+  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+    timeout: 15_000,
+  });
+}
 
 test("sign-up answers « check your email » and keeps the address after a refused password", async ({
   page,
@@ -16,6 +26,7 @@ test("sign-up answers « check your email » and keeps the address after a refus
 
   await page.getByLabel("Adresse e-mail").fill(email);
   await page.getByLabel("Mot de passe").fill("court123");
+  await turnstileReady(page);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(
     page.getByText("Le mot de passe doit contenir au moins 12 caractères."),
@@ -23,8 +34,26 @@ test("sign-up answers « check your email » and keeps the address after a refus
   await expect(page.getByLabel("Adresse e-mail")).toHaveValue(email);
 
   await page.getByLabel("Mot de passe").fill("une phrase de passe synthétique");
+  await turnstileReady(page);
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByText("Vérifiez votre boîte de réception")).toBeVisible();
+});
+
+test("sign-up without the anti-bot check is refused, with a French explanation", async ({
+  page,
+}) => {
+  // Cloudflare unreachable from the browser (blocked script): no token reaches the server.
+  await page.route("https://challenges.cloudflare.com/**", (route) => route.abort());
+  await page.goto(localUrl("careerboost.localhost", "/compte/inscription"));
+  // Next.js adds its own empty role="alert" route announcer, so look in the page's region.
+  await expect(
+    page.getByRole("region", { name: "Créer un compte" }).getByRole("alert"),
+  ).toContainText("La vérification anti-robot n’a pas pu se charger.");
+
+  await page.getByLabel("Adresse e-mail").fill(`e2e-bot-${Date.now()}@example.test`);
+  await page.getByLabel("Mot de passe").fill("une phrase de passe synthétique");
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page.getByText("Vérification anti-robot échouée. Réessayez.")).toBeVisible();
 });
 
 test("login opens the account page, logout ends the session", async ({ page }) => {
