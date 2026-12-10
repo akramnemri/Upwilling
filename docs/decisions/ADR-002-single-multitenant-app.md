@@ -57,3 +57,9 @@ tested reliably. Fallback: two apps in the same monorepo sharing the packages.
 volunteer edits Career Boost only, and accounts are shared by both sites. **Essai 4 recommends confirming this
 decision**; the fallback (two apps) is not needed. The limits met are listed in the report; none needs custom
 tenancy code. Status unchanged until the PO confirms at the Phase 0 decision session (Task 4.3).
+
+## Update 2026-12-10 — M3 follow-up: duplicate site settings
+
+The plugin's one-document-per-site rule rests on the unique index `site_settings_tenant_idx`; Payload reports a
+violation as « Le champ suivant n'est pas valide : tenant ». A `beforeChange` hook on `site-settings` now refuses a
+second document first, in French; the index stays the final guard. Listed as a limit in `docs/phase0/essai-4.md`.

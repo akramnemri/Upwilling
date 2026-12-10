@@ -11,6 +11,7 @@ import {
   seed,
 } from "../../scripts/seed-data";
 import { findPublishedPage } from "../../src/modules/content/server";
+import { DUPLICATE_SETTINGS_MESSAGE } from "../../src/modules/core/collections/site-settings";
 import config from "../../src/payload.config";
 import type { User } from "../../src/payload-types";
 
@@ -338,6 +339,29 @@ describe("super admin", () => {
       [tenantId.careerboost, "editor"],
     ]);
     await payload.delete({ collection: "users", id: created.id, ...asUser(superAdmin) });
+  });
+
+  it("cannot give a site a second settings document, and is told so in French", async () => {
+    const before = await payload.findByID({
+      collection: "site-settings",
+      id: settingsId.careerboost,
+      depth: 0,
+      overrideAccess: true,
+    });
+    await expect(
+      payload.create({
+        collection: "site-settings",
+        data: { tenant: tenantId.careerboost, siteName: "Doublon" },
+        ...asUser(superAdmin),
+      }),
+    ).rejects.toThrow(DUPLICATE_SETTINGS_MESSAGE);
+    const after = await payload.find({
+      collection: "site-settings",
+      where: { tenant: { equals: tenantId.careerboost } },
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(after.docs).toEqual([before]);
   });
 });
 

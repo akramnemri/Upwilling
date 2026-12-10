@@ -1,16 +1,18 @@
 # STATUS
 
-Updated: 2026-12-10 by Claude (session 14 — Tasks 3.5b and 3.5c merged and passed on recette; Task 3.6 (Essai 4
-report) PR open.)
+Updated: 2026-12-10 by Claude (session 14 — Tasks 3.5b, 3.5c and 3.6 merged; **M3 closed** by the supervisor;
+follow-up « duplicate site settings message » PR open.)
 
 ## Handoff for the next session (read first)
+- **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report). Next milestone: M4 (spikes), after the
+  supervisor's go. One small M3 follow-up is this branch (`fix/m3-settings-duplicate-message`).
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
   **3.4a–3.4e** (email and jobs, public accounts, password reset, rate limits + CSRF allowlist, Turnstile) are
   merged and on recette. **3.5** is split (supervisor, 2026-12-09): **3.5a** failed jobs in the admin (merged, on recette), **3.5b** cache
   revalidation across containers (merged, on recette), **3.5c** per-site kill switches (merged, on
-  recette). **3.6** (Essai 4 report) is this branch, `docs/m3-essai-4-report`.
+  recette). **3.6** (Essai 4 report) is merged.
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -57,15 +59,19 @@ report) PR open.)
 - Oracle Cloud (ADR-021) and the Cloudflare setup (ADR-023) stay the plan once a card / the domain are available.
 
 ## Current position
-- Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
-  the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `49e7b21` (2026-12-10, 3.5c), deployed on recette. See "Last completed tasks".
-- Task: **3.6 — Essai 4 report** (supervisor "Go, defaults" 2026-12-10) — state: **written, PR open** (branch
-  `docs/m3-essai-4-report`); supervisor review pending. Decisions with the go: D1 documentation only; D2 isolation
-  suites re-run locally (tenancy, accounts, features: 71/71 on `49e7b21`) + CI + earlier recette tests, no new manual
-  test; D3 recommends confirming ADR-002, status unchanged until Task 4.3; D4 effort as calendar spans from PR dates;
-  D5 limits listed, the « tenant » duplicate-settings message proposed as a follow-up; D6 the report proposes M3's
-  exit, the supervisor decides. Report: `docs/phase0/essai-4.md`.
+- Milestone: **M3 — Payload core & multi-tenancy (Essai 4)** **closed** 2026-12-10 (supervisor). **M4** (spikes) is
+  next, not started. **M2** waits only for the PO design review (all its tasks merged). M1 closed 2026-11-06.
+- `develop` = `6d7733b` (2026-12-10, 3.6), deployed on recette. See "Last completed tasks".
+- Task: **M3 follow-up — French message for a duplicate site settings document** (from the Essai 4 report;
+  supervisor "Go, defaults" 2026-12-10) — state: **implemented, PR open** (branch
+  `fix/m3-settings-duplicate-message`); manual test pending. A `beforeChange` hook on `site-settings` (create only)
+  refuses a second document for a site with « Ce site a déjà ses réglages. Ouvrez « Réglages des sites » pour les
+  modifier. » (`APIError` 400, public), instead of Payload's « Le champ suivant n'est pas valide : tenant » from the
+  unique index, which stays as the guard against two creations at the same moment. No migration, no dependency.
+  - Tests: integration (`tenancy.test.ts`, super admin: second create refused with the French text, first document
+    unchanged); all integration 98/98, unit 354/354, typecheck, lint, format.
+  - Checked by hand (dev server, local seed admin): create form open for UpWilling, its settings created meanwhile by
+    the seed, then « Sauvegarder » → the French message in the admin's pop-up; still one document per site.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -172,6 +178,10 @@ report) PR open.)
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.6 — Essai 4 report — merged 2026-12-10 (PR #53, `6d7733b`, squash, by the agent at the supervisor's request)
+  after green CI; `develop` CI green through publish and `deploy-recette`. Reviewed by the supervisor (documentation
+  only, no manual test). Conclusive; recommends confirming ADR-002 (PO, Task 4.3). **M3 closed** by the supervisor
+  the same day. Report: `docs/phase0/essai-4.md`.
 - 3.5c — Per-site kill switches — merged 2026-12-10 (PR #52, `49e7b21`, squash, by the agent at the supervisor's
   request) after green CI; `develop` CI green through publish; recette runs `49e7b21`. Manual test **passed** on
   recette (supervisor, 2026-12-10): recette had no settings documents, so the supervisor created the UpWilling
@@ -558,10 +568,10 @@ report) PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.6 PR** (`docs/m3-essai-4-report`): the supervisor reviews `docs/phase0/essai-4.md` (no manual test:
-   documentation only), then decides whether M3 is closed.
-2. Then M4 (spikes: Task 4.1 LMS, Task 4.2 payments) after the supervisor's go, or the small follow-up from the
-   report (French message for a duplicate site settings document). Do not start either before.
+1. **Follow-up PR** (`fix/m3-settings-duplicate-message`): CI green, then the supervisor's manual test: on recette,
+   open « Réglages des sites » → create for a site that already has settings (or save the create form twice) and
+   read the French message.
+2. Then M4 (Task 4.1 LMS spike, Task 4.2 payments spike) after the supervisor's go. Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the
