@@ -7,6 +7,8 @@
   `.github/workflows/promote.yml`, `rollback.yml`, jobs `deploy-*` of `ci.yml`.
 - Public access to recette comes with Task 1.5c (Tailscale Funnel). Until then, recette runs only on this machine.
 - Database backups and restores have their own runbook: `docs/runbooks/backup-restore.md` (Task 1.6a).
+- **Since ADR-027 recette moves to the client's development server** (`docs/runbooks/dev-server.md`); this machine
+  becomes the standby. This runbook stays valid for the laptop.
 
 ## How it works
 

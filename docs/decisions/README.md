@@ -26,9 +26,10 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [018](ADR-018-pinned-versions.md) | Pinned versions | Accepted |
 | [019](ADR-019-typescript-strictness.md) | TypeScript strictness options | Proposed (re-checked in Task 3.1) |
 | [020](ADR-020-server-baseline.md) | Server baseline: OS, access, hardening | Proposed (supervisor to confirm) |
-| [021](ADR-021-test-phase-hosting-oracle.md) | Test phase on an Oracle Cloud Always Free Arm VM | Accepted (test phase only; amends 003) |
+| [021](ADR-021-test-phase-hosting-oracle.md) | Test phase on an Oracle Cloud Always Free Arm VM | Superseded by 027 (never created) |
 | [022](ADR-022-test-phase-recette-hosts.md) | Test-phase recette hosts under upwilling.fr | Accepted (test phase only; amends 017) |
 | [023](ADR-023-edge-tls-cloudflare-caddy.md) | Edge TLS: Cloudflare origin certificate + Authenticated Origin Pulls | Accepted |
 | [024](ADR-024-pull-based-deploys.md) | Pull-based deploys: image tags + deploy agent | Accepted |
 | [025](ADR-025-test-phase-public-access-tailscale.md) | Test-phase public access to recette through Tailscale Funnel | Accepted |
 | [026](ADR-026-database-backups-restore.md) | Encrypted database backups and restores into recette | Proposed (amends 008 for the test phase) |
+| [027](ADR-027-test-phase-hosting-dev-server.md) | Test phase on the client's development server (recette only) | Accepted (supersedes 021; amends 020, 025, 026) |

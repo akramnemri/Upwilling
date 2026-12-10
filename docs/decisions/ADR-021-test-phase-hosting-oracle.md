@@ -1,6 +1,7 @@
 # ADR-021 — Test-phase hosting: Oracle Cloud Always Free Arm VM
 
-- Status: Accepted for the test phase (supervisor, 2026-10-20: "you can use oracle")
+- Status: **Superseded by ADR-027** (2026-12-10: the VM was never created; the test phase moved to the client's
+  development server). Was: Accepted for the test phase (supervisor, 2026-10-20: "you can use oracle")
 - Date: 2026-10-20
 - Amends: ADR-003 (one VPS) until the sites accept real traffic. Builds on ADR-020 (server baseline).
 - Sources checked 2026-10-20: Oracle "Always Free Resources" and Compute "Essential Firewall Rules" / known issues

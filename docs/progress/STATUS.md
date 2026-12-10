@@ -1,11 +1,17 @@
 # STATUS
 
-Updated: 2026-12-10 by Claude (session 14 — Tasks 3.5b, 3.5c and 3.6 merged; **M3 closed** by the supervisor;
-follow-up « duplicate site settings message » PR open.)
+Updated: 2026-12-10 by Claude (session 15 — M3 follow-up merged and tested; **server move** prepared: ADR-027,
+runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, branch `chore/dev-server-move`.)
 
 ## Handoff for the next session (read first)
-- **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report). Next milestone: M4 (spikes), after the
-  supervisor's go. One small M3 follow-up is this branch (`fix/m3-settings-duplicate-message`).
+- **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
+- **Before M4, recette moves to the client's development server** (supervisor, 2026-12-10; ADR-027): a machine the
+  client administers, reachable only through the client's Tailscale (shared into the supervisor's tailnet), x86_64,
+  Ubuntu 26.04, 14 GiB RAM. **Recette only**, synthetic data only; production waits for a rented VPS and the domain.
+  The supervisor runs `docs/runbooks/dev-server.md`; the agent never connects to it. The laptop stays as the
+  standby: its deploy agent stops only after the runbook's §10 checklist passes (supervisor). The domain is still
+  not on Cloudflare, so public access stays on Tailscale Funnel, same three names (moved at cutover, §9).
+  The client's name, the logins and the machine's address are kept out of this public repository.
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
@@ -56,22 +62,27 @@ follow-up « duplicate site settings message » PR open.)
   `funnel\.env` (generated, never displayed). The auth key was removed and revoked; devices keep their identity.
 - **Tailscale secrets:** never ask for a key in the chat; the supervisor writes it into `.env` (an earlier key
   pasted in the chat was revoked, 2026-10-20).
-- Oracle Cloud (ADR-021) and the Cloudflare setup (ADR-023) stay the plan once a card / the domain are available.
+- Oracle Cloud (ADR-021) is superseded by ADR-027 (never created). The Cloudflare setup (ADR-023) stays the plan
+  once the domain is available.
 
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)** **closed** 2026-12-10 (supervisor). **M4** (spikes) is
   next, not started. **M2** waits only for the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `6d7733b` (2026-12-10, 3.6), deployed on recette. See "Last completed tasks".
-- Task: **M3 follow-up — French message for a duplicate site settings document** (from the Essai 4 report;
-  supervisor "Go, defaults" 2026-12-10) — state: **implemented, PR open** (branch
-  `fix/m3-settings-duplicate-message`); manual test pending. A `beforeChange` hook on `site-settings` (create only)
-  refuses a second document for a site with « Ce site a déjà ses réglages. Ouvrez « Réglages des sites » pour les
-  modifier. » (`APIError` 400, public), instead of Payload's « Le champ suivant n'est pas valide : tenant » from the
-  unique index, which stays as the guard against two creations at the same moment. No migration, no dependency.
-  - Tests: integration (`tenancy.test.ts`, super admin: second create refused with the French text, first document
-    unchanged); all integration 98/98, unit 354/354, typecheck, lint, format.
-  - Checked by hand (dev server, local seed admin): create form open for UpWilling, its settings created meanwhile by
-    the seed, then « Sauvegarder » → the French message in the admin's pop-up; still one document per site.
+- `develop` = `9f1ee8b` (2026-12-10, M3 follow-up), deployed on recette (laptop). See "Last completed tasks".
+- Task: **Server move — prepare recette on the client's development server** (supervisor "go, defaults"
+  2026-12-10) — state: **implemented, PR open** (branch `chore/dev-server-move`); files and runbooks only, nothing
+  run on any server. Defaults taken: recette only; Funnel kept, same names; data moved by a restore of a laptop
+  backup (seed as fallback), same age key pair; backups local on the server (no off-site yet).
+  - ADR-027 (accepted): supersedes ADR-021, amends ADR-020, ADR-025, ADR-026. Runbook `docs/runbooks/dev-server.md`
+    (owner prerequisites, first look, provisioning, `/srv/upwilling` = mirror of `C:\upwilling-server`, `.env`
+    files, agent, backups, restore, cutover with undo, "all working" checklist, everyday operations).
+  - `provision.sh --shared-host --operator <login>`: only `docker` (installs when missing, never touches an existing
+    Docker) and `layout` (`/srv/upwilling` 750 for the operator, `funnel/caddy` + `funnel/tailscale` 755,
+    `backups/` uid 999 700); other steps refused. `verify.sh --shared-host` (no sudo): Docker, docker group,
+    modes, `.env` 600, free disk, no UpWilling port on a public interface; owner's settings printed only.
+  - Tests: `test-in-container.sh 26.04 --shared` (refusals, dry run, real run, idempotent second run, SSH config
+    untouched, no user created, operator uses Docker, another login cannot read `/srv/upwilling`, `verify.sh`);
+    shellcheck on every script.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -178,6 +189,11 @@ follow-up « duplicate site settings message » PR open.)
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- (M3 follow-up) — French message for a duplicate site settings document — merged 2026-12-10 (PR #54, `9f1ee8b`,
+  squash, by the agent at the supervisor's request) after green CI; `develop` CI green through publish and
+  `deploy-recette`; recette (cms, both web, worker) runs `9f1ee8b`, healthy. Manual test **passed** on recette
+  (supervisor, 2026-12-10). A `beforeChange` hook on `site-settings` (create only) answers « Ce site a déjà ses
+  réglages. … » instead of Payload's unique-index message.
 - 3.6 — Essai 4 report — merged 2026-12-10 (PR #53, `6d7733b`, squash, by the agent at the supervisor's request)
   after green CI; `develop` CI green through publish and `deploy-recette`. Reviewed by the supervisor (documentation
   only, no manual test). Conclusive; recommends confirming ADR-002 (PO, Task 4.3). **M3 closed** by the supervisor
@@ -401,6 +417,10 @@ follow-up « duplicate site settings message » PR open.)
   local ingress Caddy with Host rewrite to the ADR-022 hosts + basic auth); removed when the domain/server exist.
   Also records the agreed exception: the agent may run setup steps on the supervisor's laptop when asked, never on
   a real server, never entering a secret the human holds.
+- ADR-027 (accepted 2026-12-10, server move): test phase on the client's development server, **recette only**,
+  synthetic data only; same agent/backup/Funnel projects in `/srv/upwilling`; `provision.sh --shared-host`; data
+  moved by a restore; same public names (laptop devices renamed `-laptop` at cutover); laptop = standby.
+  Supersedes ADR-021.
 - ADR-026 (proposed 2026-11-01, Task 1.6a): own Compose project, no Docker socket; public-key encryption with age, the
   private key off the server; interval with catch-up because the laptop is off at night; any rclone path as the
   destination (local folder in the test phase, amending ADR-008 for it, R2 by configuration); retention only after
@@ -539,9 +559,12 @@ follow-up « duplicate site settings message » PR open.)
 - PO: public contact address for each site (organization mailbox, e.g. a `contact@` address); academy logo files
   (SVG, + favicon); vector source of the Career Boost logo; validation of the French copy in
   `apps/web/src/modules/content/under-construction.ts`. **Before go-live** the two `contactEmail: null` must be filled.
-- Human (test phase, ADR-021, **blocked: no card for Oracle's verification yet**): create the Oracle Cloud account
-  (EU home region, consider Pay As You Go + budget alert), the VCN and the Arm VM (`docs/runbooks/server-setup.md` §11), then run §3–§6 and send the `verify.sh` output. Apply the Cloudflare zone settings
-  (`docs/runbooks/cloudflare-dns.md` §1); records come with Tasks 1.4/1.5/5.9/9.5. Confirm or amend ADR-020.
+- Client / machine owner (ADR-027): bring the development server back online in Tailscale and **disable its key
+  expiry** (on 2026-12-10 the console showed it offline, key expired); say whether the supervisor has `sudo` there.
+- Supervisor (ADR-027): run `docs/runbooks/dev-server.md` §1–§9 after the PR is merged, sending the agent the
+  outputs of §2 and §3 (`verify.sh --shared-host`); then §10's checklist before stopping the laptop's agent.
+- Human (later, when the domain exists): apply the Cloudflare zone settings (`docs/runbooks/cloudflare-dns.md` §1);
+  records come with Tasks 1.4/1.5/5.9/9.5. Confirm or amend ADR-020.
 - Human (when the server exists): Task 1.4's manual step, `docs/runbooks/compose-stacks.md` (origin certificate,
   Authenticated Origin Pulls, `.env` files, start edge + recette, recette DNS records, checks).
 - Supervisor (optional): in SonarCloud, mark docker:S6471 on `infra/server/test/Dockerfile` as "Safe"; PR #12 was
@@ -568,12 +591,16 @@ follow-up « duplicate site settings message » PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Follow-up PR** (`fix/m3-settings-duplicate-message`): CI green, then the supervisor's manual test: on recette,
-   open « Réglages des sites » → create for a site that already has settings (or save the create form twice) and
-   read the French message.
-2. Then M4 (Task 4.1 LMS spike, Task 4.2 payments spike) after the supervisor's go. Do not start it before.
-3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
-4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
-   feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the
-   supervisor closes M2 (or opens follow-up tasks from the review).
-5. Still waiting on the human: branch protection, the backup key copy, the Oracle VM (see "Waiting on human").
+1. **Server-move PR** (`chore/dev-server-move`): CI green, supervisor review, merge to `develop`.
+2. Machine owner: the server back online in Tailscale with key expiry disabled; `sudo` answered (see "Waiting on
+   human"). Then the supervisor runs `docs/runbooks/dev-server.md` §1–§9 and sends the agent the outputs of §2 and
+   §3. The agent reviews them, fixes any script or runbook problem through a PR, and records each step here.
+3. After §10's checklist (at least three days of normal use): the supervisor stops the laptop's deploy agent; STATUS
+   records the date. Then M4 (Task 4.1 LMS spike, Task 4.2 payments spike) after the supervisor's go. Do not start
+   it before.
+4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
+5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses), feedback and decisions written into
+   `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the supervisor closes M2 (or opens follow-up
+   tasks from the review).
+6. Still waiting on the human: branch protection, the backup key copy into the password manager (needed for the
+   restore in `dev-server.md` §8), the Sentry organization (see "Waiting on human").

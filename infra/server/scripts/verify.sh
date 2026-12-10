@@ -3,6 +3,9 @@
 # the versions to paste into the task report. Exit code 1 if any check fails.
 #
 # Usage:  sudo bash verify.sh --admin-user <name>
+#         bash verify.sh --shared-host --operator <login>   (ADR-027; no sudo needed, run as <login>)
+#   The shared-host mode checks only what provision.sh --shared-host sets up, and prints the owner's
+#   settings (SSH, firewall, updates) for information.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,13 +41,88 @@ dir_is() { [[ -d $1 && "$(stat -c '%a %U:%G' "$1")" == "$2" ]]; }
 ufw_allows() { ufw status | grep -Eq "^$1/tcp +ALLOW"; }
 iptables_accepts() { iptables -S INPUT | grep -Eq -- "--dport $1( |$).*-j ACCEPT"; }
 
+SHARED_HOST=false
+OPERATOR=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --admin-user) ADMIN_USER=${2:-}; shift 2 ;;
-    --help | -h) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --shared-host) SHARED_HOST=true; shift ;;
+    --operator) OPERATOR=${2:-}; shift 2 ;;
+    --help | -h) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
+
+# Shared host (ADR-027): only what provision.sh --shared-host is responsible for, plus facts for the report.
+# The machine's users, SSH, firewall and updates belong to its owner: printed, never judged.
+verify_shared_host() {
+  local root=/srv/upwilling sub file mode published
+  log "System"
+  require_supported_os
+  info "architecture: $(uname -m), CPUs: $(nproc), memory: $(free -h | awk '/^Mem:/ {print $2 " total, " $7 " available"}')"
+  if [[ -f /var/run/reboot-required ]]; then warn_check "a reboot is pending (ask the machine's owner)"; else pass "no reboot pending"; fi
+
+  log "Docker"
+  check "Docker daemon active" systemctl is-active --quiet docker
+  check "Compose plugin installed" docker compose version
+  check "$OPERATOR is in the docker group" in_group "$OPERATOR" docker
+  if [[ "$(docker info --format '{{.LoggingDriver}}' 2>/dev/null)" == "json-file" ]]; then
+    pass "default log driver json-file"
+  else
+    warn_check "default log driver is not json-file: UpWilling's containers cap their own logs, others may not"
+  fi
+
+  log "Disk"
+  local avail_kb
+  avail_kb=$(df -Pk "$(docker info --format '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)" 2>/dev/null | awk 'NR == 2 {print $4}')
+  if [[ -n $avail_kb && $avail_kb -ge $((20 * 1024 * 1024)) ]]; then
+    pass "at least 20 GB free for Docker ($((avail_kb / 1024 / 1024)) GB)"
+  else
+    warn_check "less than 20 GB free for Docker (${avail_kb:-?} kB): images, database and backups need room"
+  fi
+
+  log "Layout"
+  check "$root exists, mode 750, owner $OPERATOR" dir_is "$root" "750 $OPERATOR:$(id -gn "$OPERATOR")"
+  for sub in agent recette funnel backup; do
+    check "$root/$sub exists, mode 750, owner $OPERATOR" dir_is "$root/$sub" "750 $OPERATOR:$(id -gn "$OPERATOR")"
+  done
+  check "$root/backups belongs to the backup container (uid 999), mode 700" \
+    test "$(stat -c '%a %u' "$root/backups" 2>/dev/null)" = "700 999"
+  for file in "$root"/*/.env; do
+    [[ -e $file ]] || continue
+    mode=$(stat -c '%a' "$file")
+    if [[ $mode == 600 ]]; then pass "$file is readable by its owner only"; else fail "$file has mode $mode (expected 600: chmod 600 $file)"; fi
+  done
+
+  log "UpWilling containers publish nothing beyond this machine"
+  # Only loopback bindings are expected (Mailpit's 127.0.0.1:8026); 0.0.0.0 / [::] would reach the network.
+  published=$(docker ps --filter name=upwilling --format '{{.Names}}: {{.Ports}}' 2>/dev/null |
+    grep -E '(0\.0\.0\.0|\[::\]|:::):[0-9]+->' | paste -sd ';' || true)
+  if [[ -n $published ]]; then
+    fail "an UpWilling container publishes a port on every interface: $published"
+  else
+    pass "no UpWilling port on a public interface (Funnel connections are outbound only)"
+  fi
+
+  log "Owner's settings (for information, not checked)"
+  info "ssh password login: $(sshd -T 2>/dev/null | awk '$1 == "passwordauthentication" {print $2}' || echo 'unknown (needs root)')"
+  info "ufw: $(ufw status 2>/dev/null | head -n 1 || echo 'unknown (needs root)')"
+  info "automatic security updates: $(apt-config dump APT::Periodic::Unattended-Upgrade 2>/dev/null | grep -o '"[0-9]*"' || echo 'not configured')"
+
+  log "Versions (paste into the task report)"
+  info "kernel:  $(uname -r)"
+  info "docker:  $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo 'not running')"
+  info "compose: $(docker compose version --short 2>/dev/null || echo 'missing')"
+
+  log "Result: $failures failed, $warnings warning(s)"
+  [[ $failures -eq 0 ]]
+}
+
+if [[ $SHARED_HOST == true ]]; then
+  [[ -n $OPERATOR ]] || die "--operator is required with --shared-host"
+  verify_shared_host
+  exit $?
+fi
 [[ -n $ADMIN_USER ]] || die "--admin-user is required"
 require_root
 

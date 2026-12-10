@@ -16,6 +16,12 @@
 #
 # Steps, in order: packages time journald swap users docker layout updates fail2ban firewall ssh
 # `ssh` (disables root and password logins) runs last and refuses to run while it could lock you out.
+#
+# Shared host (a machine someone else administers and other people log into, ADR-027):
+#   sudo bash provision.sh --shared-host --operator <login> [--dry-run]
+# Runs only `docker` (installs Docker if missing, never touches an existing installation) and `layout`
+# (/srv/upwilling, owned by <login>, mode 750). Users, SSH, firewall, updates and the rest stay the owner's:
+# requesting them with --only is refused. Runbook: docs/runbooks/dev-server.md
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +33,16 @@ readonly DEPLOY_USER="deploy"
 readonly APP_DIRS=("/srv/upwilling-edge" "/srv/upwilling-prod" "/srv/upwilling-recette")
 # Docker's apt signing key (https://download.docker.com/linux/ubuntu/gpg), checked before it is trusted.
 readonly DOCKER_KEY_FINGERPRINT="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+# Shared host (ADR-027): the only steps allowed, and the server folder, laid out like the laptop's
+# C:\upwilling-server so the compose files' relative paths work unchanged. backups/ belongs to the backup
+# container's user (uid 999, runbook backup-restore.md §7).
+readonly SHARED_STEPS=(docker layout)
+readonly SHARED_ROOT="/srv/upwilling"
+readonly SHARED_DIRS=(agent agent/deploy-agent recette funnel backup backup/backup)
+# Bind-mounted into containers that run as other users (Caddy as nobody, Tailscale without capabilities): world-
+# readable, and they hold no secret. A bind mount does not need access to its parent folders.
+readonly SHARED_READABLE_DIRS=(funnel/caddy funnel/tailscale)
+readonly BACKUP_UID=999
 
 # apt must never stop on a question (needrestart asks which services to restart on Ubuntu).
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -36,8 +52,10 @@ ADMIN_KEY=""
 DEPLOY_KEY=""
 SWAP_SIZE="2G"
 ONLY=""
+SHARED_HOST=false
+OPERATOR=""
 
-usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; }
 
 parse_args() {
   while [[ $# -gt 0 ]]; do
@@ -47,6 +65,8 @@ parse_args() {
       --deploy-key) DEPLOY_KEY=${2:-}; shift 2 ;;
       --swap-size) SWAP_SIZE=${2:-}; shift 2 ;;
       --only) ONLY=${2:-}; shift 2 ;;
+      --shared-host) SHARED_HOST=true; shift ;;
+      --operator) OPERATOR=${2:-}; shift 2 ;;
       --dry-run) DRY_RUN=true; shift ;;
       --help | -h) usage; exit 0 ;;
       *) die "unknown option: $1 (see --help)" ;;
@@ -56,13 +76,20 @@ parse_args() {
 
 selected_steps() {
   if [[ -z $ONLY ]]; then
-    printf '%s\n' "${ALL_STEPS[@]}"
+    if [[ $SHARED_HOST == true ]]; then
+      printf '%s\n' "${SHARED_STEPS[@]}"
+    else
+      printf '%s\n' "${ALL_STEPS[@]}"
+    fi
     return
   fi
   local requested step
   IFS=',' read -ra requested <<<"$ONLY"
   for step in "${requested[@]}"; do
     [[ " ${ALL_STEPS[*]} " == *" $step "* ]] || die "unknown step '$step' (steps: ${ALL_STEPS[*]})"
+    if [[ $SHARED_HOST == true && " ${SHARED_STEPS[*]} " != *" $step "* ]]; then
+      die "step '$step' is not run on a shared host: it belongs to the machine's owner (allowed: ${SHARED_STEPS[*]})"
+    fi
   done
   for step in "${ALL_STEPS[@]}"; do
     if [[ ",$ONLY," == *",$step,"* ]]; then
@@ -73,6 +100,15 @@ selected_steps() {
 
 validate_args() {
   local steps=$1
+  if [[ $SHARED_HOST == true ]]; then
+    [[ -z $ADMIN_USER && -z $ADMIN_KEY && -z $DEPLOY_KEY ]] ||
+      die "--admin-user, --admin-key and --deploy-key do not apply to a shared host (no users are created)"
+    [[ -n $OPERATOR ]] || die "--operator is required with --shared-host: the existing login that runs the stacks"
+    [[ $OPERATOR != "root" ]] || die "--operator must be a personal login, not root"
+    id "$OPERATOR" >/dev/null 2>&1 || die "--operator '$OPERATOR' is not an existing login on this machine"
+    return
+  fi
+  [[ -z $OPERATOR ]] || die "--operator only applies with --shared-host"
   if [[ $steps == *users* || $steps == *ssh* ]]; then
     [[ $ADMIN_USER =~ ^[a-z][a-z0-9-]{1,31}$ ]] ||
       die "--admin-user must be a lowercase login name (letters, digits, '-'), got '${ADMIN_USER}'"
@@ -204,7 +240,33 @@ step_users() {
   fi
 }
 
+# ensure_in_group <user> <group> — adds the user to the group if it is not a member yet.
+ensure_in_group() {
+  if id -nG "$1" 2>/dev/null | tr ' ' '\n' | grep -qx "$2"; then
+    info "$1 is in the $2 group"
+  else
+    run usermod -aG "$2" "$1"
+  fi
+}
+
 step_docker() {
+  local docker_user=$DEPLOY_USER
+  if [[ $SHARED_HOST == true ]]; then
+    docker_user=$OPERATOR
+    if command -v docker >/dev/null 2>&1; then
+      # Someone else's installation, maybe running their containers: never reinstall, reconfigure or restart it.
+      log "Docker: already installed on this shared host, left as it is"
+      docker compose version >/dev/null 2>&1 ||
+        die "Docker is installed without the Compose plugin: ask the machine's owner to install docker-compose-plugin"
+      info "docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo '(daemon not running)'), compose $(docker compose version --short)"
+      # The docker group is root-equivalent on this machine (ADR-027 records what that means here).
+      ensure_in_group "$docker_user" docker
+      return
+    fi
+    # The packages step does not run on a shared host: install only what this step needs.
+    run apt-get update
+    run apt-get install -y --no-install-recommends ca-certificates curl gnupg
+  fi
   log "Docker: Engine and Compose plugin from Docker's official apt repository"
   if [[ ! -f /etc/apt/keyrings/docker.asc ]]; then
     run install -m 0755 -d /etc/apt/keyrings
@@ -248,15 +310,36 @@ EOF
   fi
   run systemctl enable --now docker
 
-  if id -nG "$DEPLOY_USER" 2>/dev/null | grep -qw docker; then
-    info "$DEPLOY_USER is in the docker group"
+  # The docker group is root-equivalent: the deploy key gets restricted in Task 1.5 (runbook §6).
+  ensure_in_group "$docker_user" docker
+}
+
+# ensure_dir <path> <mode> <uid:gid> — creates the directory, or fixes its mode and owner. Numeric ids: the
+# backup container's uid 999 has no name on the host.
+ensure_dir() {
+  if [[ -d $1 ]] && [[ "$(stat -c '%a %u:%g' "$1")" == "$2 $3" ]]; then
+    info "unchanged: $1"
   else
-    # The docker group is root-equivalent: the deploy key gets restricted in Task 1.5 (runbook §6).
-    run usermod -aG docker "$DEPLOY_USER"
+    run install -d -m "0$2" -o "${3%%:*}" -g "${3##*:}" "$1"
   fi
 }
 
 step_layout() {
+  if [[ $SHARED_HOST == true ]]; then
+    # 750: the other people who log into this machine cannot read the stacks' .env files.
+    log "Layout: $SHARED_ROOT, owned by $OPERATOR, one folder per compose project (like C:\\upwilling-server)"
+    local owner sub
+    owner="$(id -u "$OPERATOR"):$(id -g "$OPERATOR")"
+    ensure_dir "$SHARED_ROOT" 750 "$owner"
+    for sub in "${SHARED_DIRS[@]}"; do
+      ensure_dir "$SHARED_ROOT/$sub" 750 "$owner"
+    done
+    for sub in "${SHARED_READABLE_DIRS[@]}"; do
+      ensure_dir "$SHARED_ROOT/$sub" 755 "$owner"
+    done
+    ensure_dir "$SHARED_ROOT/backups" 700 "$BACKUP_UID:$BACKUP_UID"
+    return
+  fi
   log "Layout: one directory per compose project, owned by $DEPLOY_USER"
   local dir
   for dir in "${APP_DIRS[@]}"; do
@@ -413,7 +496,11 @@ main() {
   for step in $steps; do
     "step_$step"
   done
-  log "Done. Next: docs/runbooks/server-setup.md §5 (test the logins, then run verify.sh)."
+  if [[ $SHARED_HOST == true ]]; then
+    log "Done. Next: docs/runbooks/dev-server.md §3 (log out and in again, then run verify.sh --shared-host)."
+  else
+    log "Done. Next: docs/runbooks/server-setup.md §5 (test the logins, then run verify.sh)."
+  fi
 }
 
 main "$@"
