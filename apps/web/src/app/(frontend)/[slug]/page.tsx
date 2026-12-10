@@ -6,11 +6,12 @@ import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
 import { SiteLayout } from "../../../modules/content";
-import { findPublishedPage } from "../../../modules/content/server";
+import { getPublishedPage } from "../../../modules/content/server";
 import { resolveHost, type TenantSlug } from "../../../modules/core";
 
-// Rendered per request: the site comes from the Host header. Caching and revalidation come in Task 3.5.
-export const dynamic = "force-dynamic";
+// Rendered per request (the site comes from the Host header), from page data cached in this container and
+// refreshed by the worker after each edit (Task 3.5b). No `dynamic = "force-dynamic"`: it would switch the data
+// cache off (`fetchCache: "force-no-store"`).
 
 type Params = Promise<{ slug: string }>;
 
@@ -22,7 +23,7 @@ async function currentTenant(): Promise<TenantSlug | null> {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const tenant = await currentTenant();
-  const page = tenant === null ? null : await findPublishedPage(tenant, (await params).slug);
+  const page = tenant === null ? null : await getPublishedPage(tenant, (await params).slug);
   return page === null ? {} : { title: page.title };
 }
 
@@ -32,7 +33,7 @@ export default async function CmsPage({ params }: { params: Params }) {
   if (tenant === null) {
     notFound();
   }
-  const page = await findPublishedPage(tenant, (await params).slug);
+  const page = await getPublishedPage(tenant, (await params).slug);
   if (page === null) {
     notFound();
   }

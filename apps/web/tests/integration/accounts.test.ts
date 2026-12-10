@@ -27,6 +27,8 @@ beforeAll(async () => {
   payload = await getPayload({ config });
   await payload.db.migrateFresh({ forceAcceptWarning: true });
   await seed(payload);
+  // The seed's pages and settings queue cache revalidations (Task 3.5b): start from an empty queue.
+  await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
 }, 120_000);
 
 afterEach(async () => {

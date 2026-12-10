@@ -26,3 +26,21 @@ export async function findPublishedPage(tenant: TenantSlug, slug: string): Promi
   });
   return result.docs[0] ?? null;
 }
+
+/**
+ * The slugs of every published page of one site (Task 3.5b): lets the cached read refuse unknown slugs before
+ * caching anything for them. Read as a visitor, like `findPublishedPage`.
+ */
+export async function findPublishedPageSlugs(tenant: TenantSlug): Promise<string[]> {
+  const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);
+  const result = await payload.find({
+    collection: "pages",
+    where: { tenant: { equals: tenantId } },
+    select: { slug: true },
+    draft: false,
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  });
+  return result.docs.map((page) => page.slug);
+}

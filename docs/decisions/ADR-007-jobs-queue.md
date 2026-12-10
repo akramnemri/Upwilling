@@ -38,3 +38,43 @@ Job volume or latency requirements exceed what a database-backed queue handles c
 - Retention (plan D3): Payload deletes completed jobs as soon as they finish (`deleteJobOnComplete`, default), so
   only failed jobs accumulate; the worker's daily maintenance deletes those 90 days after their last update.
 - No alert on failed jobs yet (plan D4): it comes with error monitoring (Task 1.6b, Sentry).
+
+## Update 2026-12-10 — Task 3.5b: cache revalidation across containers
+
+Versions checked against the installed docs and source: Next.js 16.4.6 (`node_modules/next/dist/docs/`,
+`server/web/spec-extension/unstable-cache.js`), Payload 3.94.2.
+
+Findings that shaped the design:
+- The app does not enable Cache Components (`cacheComponents`), so `'use cache'` / `cacheTag` are not available. The
+  "previous model" applies: `unstable_cache(fn, keyParts, { tags, revalidate })`, invalidated with
+  `revalidateTag(tag, profile)`. `unstable_cache` is not deprecated in 16.4.6; the docs still recommend it for
+  non-`fetch` data. The one-argument `revalidateTag(tag)` is deprecated.
+- `revalidateTag(tag, "max")` marks data stale: the next read gets the stale value and refreshes it in the
+  background. If the refresh fails, the stale value stays. `{ expire: 0 }` would make the next read block instead.
+- `export const dynamic = "force-dynamic"` sets `fetchCache: "force-no-store"`, which makes `unstable_cache` skip the
+  cache entirely: cached routes must not use it. Reading `headers()` already renders the route per request.
+- `unstable_cache` throws outside a Next.js server ("incrementalCache missing"): Payload hooks, jobs and tests call the
+  uncached services; only pages call the cached ones.
+- In `next dev`, a request with `Cache-Control: no-cache` (a hard reload) bypasses the data cache.
+
+Decisions (plan, supervisor "Go, defaults"):
+- D1 Data cache in each web container (Next.js' default cache handler: memory plus `.next/cache`, a tmpfs in the
+  stacks, so empty after a restart). Pages stay rendered per request. A full-page cache (Cache Components or a
+  per-site route segment) is left for the page builder (M5).
+- D2 Shared secret = HMAC-SHA256 of `PAYLOAD_SECRET` with a fixed label, sent in `x-upwilling-revalidate-secret` and
+  compared in constant time. Every container of a stack already holds `PAYLOAD_SECRET`, so no new variable; the
+  header never carries `PAYLOAD_SECRET` itself.
+- D3 `revalidateTag(tag, "max")`: the last good version stays online if the database or the refresh fails; the first
+  visit after an edit still shows the old version.
+- D4 Cached entries expire after 1 h anyway (`revalidate: 3600`), so a revalidation that never arrived heals.
+- D5 `pages` (`afterChange`, `afterDelete`) and `site-settings` (`afterChange`). Tags `<site>:<collection>:<key>`:
+  key = page slug, `*` for a site's list of published pages, `settings` for its settings. A page that is neither
+  published nor was published queues nothing; a rename or a move refreshes both the old and the new tags.
+- D6 Task `revalidate`: 6 tries in all, exponential backoff from 10 s, then « En erreur » in « Tâches de fond ».
+  Queued inside the edit's transaction, one job per site.
+- The worker calls `POST http://web-<site>:3000/api/internal/revalidate` with `Host: web-<site>:3000` (Node's `http`
+  module: `fetch` cannot set Host). Route rules answer `/api/internal/*` only under the container's own service name
+  (either site's locally, role "all"), never on a public host; Caddy also answers 404 for it. Locally the worker
+  calls `http://localhost:3000`.
+- Only slugs of published pages (from the cached list) reach the per-page cache, so random addresses cannot fill it.
+- When one site runs several replicas, a shared cache handler replaces this (01_ARCHITECTURE.md §5.4).

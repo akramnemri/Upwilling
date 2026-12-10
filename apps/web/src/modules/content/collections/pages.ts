@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { contentStaff, hiddenFromNonStaff, publishedOrContentStaff, siteRole } from "../../core";
+import { revalidatePageAfterChange, revalidatePageAfterDelete } from "../../core/payload";
 
 /** URL part of a page: lowercase letters, digits and single hyphens (`a-propos`, `mentions-legales`). */
 export const PAGE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -30,6 +31,11 @@ export const Pages: CollectionConfig = {
     delete: siteRole("manager"),
     // Draft history: staff only (the plugin keeps them to their sites' versions).
     readVersions: contentStaff,
+  },
+  // The sites cache published pages (Task 3.5b): each visible change refreshes them through the worker.
+  hooks: {
+    afterChange: [revalidatePageAfterChange],
+    afterDelete: [revalidatePageAfterDelete],
   },
   // A slug is unique within its site: both sites may have their own `a-propos`.
   indexes: [{ fields: ["tenant", "slug"], unique: true }],

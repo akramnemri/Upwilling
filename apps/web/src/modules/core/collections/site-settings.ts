@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
+import { revalidateSiteSettingsAfterChange } from "../revalidation/hooks";
 
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
@@ -24,6 +25,8 @@ export const SiteSettings: CollectionConfig = {
     // One document per site, always present: it can be edited, never deleted.
     delete: nobody,
   },
+  // Cached by the sites (Task 3.5b): a change refreshes them through the worker.
+  hooks: { afterChange: [revalidateSiteSettingsAfterChange] },
   fields: [
     {
       name: "siteName",

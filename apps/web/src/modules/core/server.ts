@@ -1,6 +1,8 @@
 // Server entry of the `core` module: lookups that read the database through Payload. Kept apart from index.ts,
 // which the proxy imports, so the proxy bundle never includes Payload.
 export { findTenantId } from "./tenancy/tenant-records";
+// Internal revalidation endpoint of the web containers (Task 3.5b).
+export { handleRevalidateRequest } from "./revalidation/endpoint";
 // Public accounts (Task 3.4b): pages under /compte on both sites.
 export { logOutAction } from "./accounts/actions";
 export { ForgotPasswordForm } from "./accounts/components/forgot-password-form";

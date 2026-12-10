@@ -1,6 +1,7 @@
 import type { DeployEnv, Env } from "../../../lib/env";
-import type { HostTarget, TenantSlug } from "../tenancy/hosts";
+import { TENANT_SLUGS, type HostTarget, type TenantSlug } from "../tenancy/hosts";
 import { resolveHost } from "../tenancy/resolve-host";
+import { INTERNAL_REVALIDATE_PATH, internalWebHost } from "../revalidation/tags";
 
 /**
  * What this process serves (01_ARCHITECTURE.md §5.3). One image runs as several containers;
@@ -24,6 +25,10 @@ const LIVENESS_PATH = "/api/health";
 // API endpoints a public site may expose. Everything else under /api (Payload's REST and GraphQL APIs
 // from Milestone 3, webhooks, internal routes) is refused on public hosts: deny by default.
 const SITE_PUBLIC_API_PATHS = new Set(["/api/ready", "/api/version"]);
+
+// Endpoints for the other containers of the stack only (Task 3.5b): refused on every public host, whatever the
+// role, and answered only under the container's own service name (see internalRoute).
+const INTERNAL_API_PREFIX = "/api/internal";
 
 // Developer pages (test error page, token preview): never in production, on any host. The pages check
 // the environment themselves as well; this rule makes sure a new /dev page cannot forget it.
@@ -65,15 +70,52 @@ export function resolveRoute(request: {
     return "allow";
   }
 
-  const target = resolveHost(rawHost, deployEnv);
   const path = normalizePathForRules(pathname);
-  if (target === null || path === null) {
+  if (path === null) {
+    return "not_found";
+  }
+  if (isUnder(path, INTERNAL_API_PREFIX)) {
+    return internalRoute(role, rawHost, path, deployEnv);
+  }
+  const target = resolveHost(rawHost, deployEnv);
+  if (target === null) {
     return "not_found";
   }
 
   return roleServesHost(role, target, deployEnv) && hostServesPath(target, path, deployEnv)
     ? "allow"
     : "not_found";
+}
+
+/**
+ * The internal revalidation endpoint (01_ARCHITECTURE.md §5.4): a web container answers it under its own Compose
+ * service name only (`web-upwilling:3000`), the name the worker uses over the private network. Caddy only ever
+ * forwards public host names, so no request from outside carries it. Locally (role "all", one process for every
+ * site) either site's service name is accepted, so the worker can reach the dev server. The endpoint checks the
+ * shared secret as well: this rule only keeps it off the public hosts.
+ */
+function internalRoute(
+  role: AppRole,
+  rawHost: string | null | undefined,
+  path: string,
+  deployEnv: DeployEnv,
+): RouteDecision {
+  if (path !== INTERNAL_REVALIDATE_PATH || rawHost === null || rawHost === undefined) {
+    return "not_found";
+  }
+  const host = rawHost.toLowerCase();
+  switch (role.kind) {
+    case "web":
+      return host === internalWebHost(role.site) ? "allow" : "not_found";
+    case "all":
+      return deployEnv === "local" && TENANT_SLUGS.some((site) => host === internalWebHost(site))
+        ? "allow"
+        : "not_found";
+    case "cms":
+    case "worker":
+    case "migrate":
+      return "not_found";
+  }
 }
 
 function roleServesHost(role: AppRole, target: HostTarget, deployEnv: DeployEnv): boolean {
