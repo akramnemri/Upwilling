@@ -8,7 +8,9 @@
 
 ## 1. What to buy and choose (human)
 
-**Test phase (now, ADR-021): no purchase.** Create the free Oracle Cloud VM in §11 first, then continue at §2.
+**Test phase (now, ADR-027): no purchase.** Recette runs on the client's development server, a machine someone
+else administers: follow `dev-server.md` (`provision.sh --shared-host`), not this runbook. The Oracle Cloud VM of §11
+(ADR-021) was never created and is superseded.
 The table below is for the paid VPS, before the sites accept real traffic.
 
 | Item | Choice |

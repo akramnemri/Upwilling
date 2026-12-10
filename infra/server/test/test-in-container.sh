@@ -6,6 +6,7 @@
 #   bash infra/server/test/test-in-container.sh              # Ubuntu 26.04, generic VPS (ufw)
 #   bash infra/server/test/test-in-container.sh 24.04        # Ubuntu 24.04, generic VPS
 #   bash infra/server/test/test-in-container.sh 26.04 --oci  # Oracle Cloud image (iptables rules, no ufw; ADR-021)
+#   bash infra/server/test/test-in-container.sh 26.04 --shared  # shared host: --shared-host --operator (ADR-027)
 #
 # The swap and time steps are skipped: swap, vm.swappiness and the clock are not namespaced, so inside a
 # privileged container they would change the Docker host itself. Everything else runs for real, twice
@@ -14,7 +15,9 @@ set -euo pipefail
 
 UBUNTU_VERSION=${1:-26.04}
 ORACLE_MODE=false
+SHARED_MODE=false
 [[ ${2:-} == "--oci" ]] && ORACLE_MODE=true
+[[ ${2:-} == "--shared" ]] && SHARED_MODE=true
 case $UBUNTU_VERSION in
   26.04) UBUNTU_IMAGE="ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944" ;;
   24.04) UBUNTU_IMAGE="ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac" ;;
@@ -60,10 +63,6 @@ if [[ $ORACLE_MODE == true ]]; then
   in_box "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq iptables iptables-persistent >/dev/null     && install -m 0644 /opt/provision-test/oci-rules.v4 /etc/iptables/rules.v4 && iptables-restore < /etc/iptables/rules.v4"
 fi
 
-echo "== Creating synthetic SSH keys (test only, deleted with the container)"
-in_box "ssh-keygen -q -t ed25519 -N '' -C test-admin -f /root/admin_key && ssh-keygen -q -t ed25519 -N '' -C test-deploy -f /root/deploy_key"
-ARGS="--admin-user $ADMIN --admin-key /root/admin_key.pub --deploy-key /root/deploy_key.pub"
-
 # run_step <description> <command in the container> — fails the test (with the output) if the command fails.
 run_step() {
   local output
@@ -75,6 +74,81 @@ run_step() {
     exit 1
   fi
 }
+
+if [[ $SHARED_MODE == true ]]; then
+  # A machine someone else administers: existing logins (synthetic), the owner's own SSH settings.
+  OPERATOR="opsuser"
+  OTHER="otheruser"
+  in_box "useradd -m -s /bin/bash $OPERATOR && useradd -m -s /bin/bash $OTHER"
+  sshd_before=$(in_box "sha256sum /etc/ssh/sshd_config; ls /etc/ssh/sshd_config.d/ 2>/dev/null" || true)
+  SARGS="--shared-host --operator $OPERATOR"
+
+  echo "== Shared host: refusals"
+  for bad in "--only ssh" "--only users,docker" "--only firewall" "--admin-user opsadmin"; do
+    if in_box "bash /opt/provision/provision.sh $SARGS $bad" >/dev/null 2>&1; then
+      fail "accepted '$bad' on a shared host"
+    else
+      pass "refused '$bad'"
+    fi
+  done
+  if in_box "bash /opt/provision/provision.sh --shared-host --operator nosuchuser" >/dev/null 2>&1; then
+    fail "accepted an operator that does not exist"
+  else
+    pass "refused an operator that does not exist"
+  fi
+
+  echo "== Shared host: dry run, real run, second run"
+  run_step "dry run completed" "bash /opt/provision/provision.sh $SARGS --dry-run"
+  if in_box "test -e /srv/upwilling"; then fail "dry run created /srv/upwilling"; else pass "dry run changed nothing"; fi
+  run_step "provision.sh --shared-host completed" "bash /opt/provision/provision.sh $SARGS"
+  second=$(in_box "bash /opt/provision/provision.sh $SARGS")
+  if grep -qE 'written:|usermod -aG|install -d|apt-get install' <<<"$second"; then
+    fail "second run changed something:"
+    grep -E 'written:|usermod -aG|install -d|apt-get install' <<<"$second"
+  else
+    pass "second run changed nothing (existing Docker left as it is)"
+  fi
+
+  echo "== Shared host: what must not have changed"
+  if [[ "$(in_box "sha256sum /etc/ssh/sshd_config; ls /etc/ssh/sshd_config.d/ 2>/dev/null" || true)" == "$sshd_before" ]]; then
+    pass "SSH configuration untouched"
+  else
+    fail "SSH configuration changed"
+  fi
+  if in_box "id deploy" >/dev/null 2>&1; then fail "a deploy user was created"; else pass "no user created"; fi
+  if in_box "ufw status 2>/dev/null | grep -q '^Status: active'"; then fail "ufw was enabled"; else pass "firewall untouched"; fi
+
+  echo "== Shared host: access"
+  if in_box "su - $OPERATOR -c 'docker ps'" >/dev/null 2>&1; then pass "$OPERATOR can use Docker"; else fail "$OPERATOR cannot use Docker"; fi
+  if in_box "su - $OPERATOR -c 'touch /srv/upwilling/recette/.env && chmod 600 /srv/upwilling/recette/.env'"; then
+    pass "$OPERATOR can write the stack folders"
+  else
+    fail "$OPERATOR cannot write the stack folders"
+  fi
+  if in_box "su - $OTHER -c 'ls /srv/upwilling'" >/dev/null 2>&1; then fail "$OTHER can read /srv/upwilling"; else pass "$OTHER cannot read /srv/upwilling"; fi
+
+  echo "== Shared host: verify.sh, as $OPERATOR without sudo (disk space may warn in a container)"
+  report=$(in_box "su - $OPERATOR -c 'bash /opt/provision/verify.sh --shared-host --operator $OPERATOR'" 2>&1 || true)
+  if grep -q '  FAIL ' <<<"$report"; then
+    fail "verify.sh found problems:"
+    grep '  FAIL ' <<<"$report"
+  else
+    pass "verify.sh --shared-host: no failure"
+  fi
+  grep -A3 'Versions' <<<"$report" | sed 's/^/        /'
+
+  echo "== Result"
+  if [[ $failures -gt 0 ]]; then
+    echo "$failures check(s) failed."
+    exit 1
+  fi
+  echo "All shared-host provisioning checks passed on Ubuntu $UBUNTU_VERSION."
+  exit 0
+fi
+
+echo "== Creating synthetic SSH keys (test only, deleted with the container)"
+in_box "ssh-keygen -q -t ed25519 -N '' -C test-admin -f /root/admin_key && ssh-keygen -q -t ed25519 -N '' -C test-deploy -f /root/deploy_key"
+ARGS="--admin-user $ADMIN --admin-key /root/admin_key.pub --deploy-key /root/deploy_key.pub"
 
 echo "== Dry run (must change nothing)"
 run_step "dry run completed" "bash /opt/provision/provision.sh $ARGS --dry-run"

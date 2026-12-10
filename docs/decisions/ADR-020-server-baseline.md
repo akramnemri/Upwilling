@@ -1,6 +1,7 @@
 # ADR-020 — Server baseline: OS, access and hardening of the VPS
 
-- Status: Proposed (supervisor asked for standard practice, 2026-10-20; confirm or amend)
+- Status: Proposed (supervisor asked for standard practice, 2026-10-20; confirm or amend). Amended by ADR-027:
+  `--shared-host` mode for a machine someone else administers (only the `docker` and `layout` steps)
 - Date: 2026-10-20
 - Source: Task 1.3 (`docs/ai/05_ROADMAP.md`), ADR-003, ADR-017. Verified on 2026-10-20: Docker's install page
   (supported: Ubuntu 26.04, 24.04, 22.04 LTS), Ubuntu LTS list (26.04.1 LTS released, 24.04.5 LTS supported).

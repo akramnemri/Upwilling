@@ -1,6 +1,7 @@
 # ADR-025 — Test-phase public access to recette through Tailscale Funnel
 
-- Status: **Accepted** (supervisor, 2026-10-26; proposed in Task 1.5c)
+- Status: **Accepted** (supervisor, 2026-10-26; proposed in Task 1.5c). **Amended by ADR-027** (2026-12-10): the
+  Funnel runs on the client's development server with the same names; the laptop's devices become a standby
 - Date: 2026-10-26
 - Relates to: ADR-022 (test-phase recette hosts), ADR-023 (edge TLS, kept for the real server), ADR-024 (deploys)
 - Sources checked 2026-10-26: Tailscale docs (Funnel, Docker parameters, policy syntax), Tailscale source v1.104.2

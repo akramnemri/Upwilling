@@ -1,6 +1,7 @@
 # ADR-026 — Encrypted database backups and restores into recette
 
-- Status: **Proposed** (Task 1.6a, 2026-11-01; plan approved by the supervisor, "Go 1.6a")
+- Status: **Proposed** (Task 1.6a, 2026-11-01; plan approved by the supervisor, "Go 1.6a"). Amended by ADR-027:
+  backups also run on the development server, with the same key pair
 - Date: 2026-11-01
 - Relates to: ADR-005 (PostgreSQL), ADR-008 (backups on R2, amended here for the test phase), ADR-017 (recette),
   ADR-024 (deploys), ADR-025 (the laptop as the server), TR-08 (retention)
