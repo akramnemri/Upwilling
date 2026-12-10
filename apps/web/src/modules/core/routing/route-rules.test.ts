@@ -180,6 +180,65 @@ describe("resolveRoute — local development", () => {
   });
 });
 
+describe("resolveRoute — internal revalidation endpoint (Task 3.5b)", () => {
+  const PATH = "/api/internal/revalidate";
+  const rows: Row[] = [
+    // Answered only under the container's own service name, the one the worker uses.
+    ["web-upwilling, own service", WEB_UPWILLING, "web-upwilling:3000", PATH, "allow"],
+    ["web-upwilling, upper case", WEB_UPWILLING, "WEB-UPWILLING:3000", PATH, "allow"],
+    ["web-careerboost, own service", WEB_CAREERBOOST, "web-careerboost:3000", PATH, "allow"],
+    [
+      "web-upwilling, other site's service",
+      WEB_UPWILLING,
+      "web-careerboost:3000",
+      PATH,
+      "not_found",
+    ],
+    ["web-upwilling, without port", WEB_UPWILLING, "web-upwilling", PATH, "not_found"],
+    // Never on a public host, whatever the role.
+    ["web-upwilling, public host", WEB_UPWILLING, "upwilling.fr", PATH, "not_found"],
+    ["cms, admin host", CMS, "admin.upwilling.fr", PATH, "not_found"],
+    ["cms, hooks host", CMS, "hooks.upwilling.fr", PATH, "not_found"],
+    ["cms, a web service name", CMS, "web-upwilling:3000", PATH, "not_found"],
+    ["worker", WORKER, "web-upwilling:3000", PATH, "not_found"],
+    // Nothing else exists under /api/internal, and the service name opens nothing else.
+    [
+      "web-upwilling, other internal path",
+      WEB_UPWILLING,
+      "web-upwilling:3000",
+      "/api/internal/x",
+      "not_found",
+    ],
+    [
+      "web-upwilling, prefix itself",
+      WEB_UPWILLING,
+      "web-upwilling:3000",
+      "/api/internal",
+      "not_found",
+    ],
+    ["web-upwilling, a page", WEB_UPWILLING, "web-upwilling:3000", "/a-propos", "not_found"],
+    [
+      "web-upwilling, encoded path",
+      WEB_UPWILLING,
+      "upwilling.fr",
+      "/api/%69nternal/revalidate",
+      "not_found",
+    ],
+  ];
+  it.each(rows)("%s: %s%s → %s", (_label, role, host, path, expected) => {
+    expect(decide(role, host, path)).toBe(expected);
+  });
+
+  it("accepts either site's service name in the local all-roles process, never elsewhere", () => {
+    expect(decide(ALL, "web-upwilling:3000", PATH, "local")).toBe("allow");
+    expect(decide(ALL, "web-careerboost:3000", PATH, "local")).toBe("allow");
+    expect(decide(ALL, "upwilling.localhost:3000", PATH, "local")).toBe("not_found");
+    expect(decide(ALL, "admin.localhost:3000", PATH, "local")).toBe("not_found");
+    expect(decide(ALL, "web-upwilling:3000", PATH, "recette")).toBe("not_found");
+    expect(decide(WEB_UPWILLING, "upwilling.localhost:3000", PATH, "local")).toBe("not_found");
+  });
+});
+
 describe("roleFromEnv", () => {
   it("maps each validated configuration to its role", () => {
     expect(roleFromEnv({})).toEqual({ kind: "all" });

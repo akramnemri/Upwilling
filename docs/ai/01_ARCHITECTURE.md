@@ -187,6 +187,10 @@ that sends `POST http://web-<site>:3000/api/internal/revalidate` over the privat
 with a shared secret header and a list of cache tags. Tags follow `tenant:collection:id-or-slug`.
 When we later run several replicas per site, we switch to a shared Next.js cache handler (Redis) — not before.
 
+Implemented in Task 3.5b (ADR-007 update): Next.js data cache (`unstable_cache` + `revalidateTag(tag, "max")`),
+tag keys are a slug, `*` (a site's whole collection) or `settings`; the shared secret is derived from
+`PAYLOAD_SECRET`; the endpoint answers only under the Host `web-<site>:3000`.
+
 ---
 
 ## 6. Multi-tenancy

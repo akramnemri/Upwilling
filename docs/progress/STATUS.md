@@ -1,15 +1,15 @@
 # STATUS
 
-Updated: 2026-12-09 by Claude (session 12 — Task 3.4e merged, on recette, manual test skipped by the supervisor;
-Task 3.5a (failed jobs in the admin) PR open.)
+Updated: 2026-12-10 by Claude (session 13 — Task 3.5a merged and on recette, manual test partly skipped by the
+supervisor; Task 3.5b (cache revalidation across containers) PR open.)
 
 ## Handoff for the next session (read first)
 - **M3 started on 2026-11-25, in parallel with M2** (supervisor's choice): M2 is not formally closed, the PO design
   review on `/dev/demo` is still pending. **3.1** (split into 3.1a local+CI and 3.1b servers) is merged and runs on
   recette with Payload's admin. **3.2** (tenants) is merged and on recette. **3.3** (roles) is merged and on recette.
   **3.4a–3.4e** (email and jobs, public accounts, password reset, rate limits + CSRF allowlist, Turnstile) are
-  merged and on recette. **3.5** is split (supervisor, 2026-12-09): **3.5a** failed jobs in the admin (this branch,
-  `feat/m3-jobs-visibility`), **3.5b** cache revalidation across containers, **3.5c** per-site kill switches.
+  merged and on recette. **3.5** is split (supervisor, 2026-12-09): **3.5a** failed jobs in the admin (merged, on recette), **3.5b** cache
+  revalidation across containers (this branch, `feat/m3-revalidation`), **3.5c** per-site kill switches (next).
 - **Local development needs PostgreSQL now:** `docker compose -f infra/local/compose.yaml up -d postgres`
   (127.0.0.1:55432, 256 MB limit, no auto-restart; port 5432 is taken by another program on the supervisor's laptop).
   Then `pnpm --filter @upwilling/web migrate` and `seed`. README "Setup" has the steps. Public pages work without it.
@@ -58,22 +58,29 @@ Task 3.5a (failed jobs in the admin) PR open.)
 ## Current position
 - Milestone: **M3 — Payload core & multi-tenancy (Essai 4)**, in progress since 2026-11-25. **M2** waits only for
   the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `b2b0589` (2026-12-09, 3.4e), deployed on recette. See "Last completed tasks".
-- Task: **3.5a — Failed jobs in the admin** (supervisor "Go, defaults" 2026-12-09) — state: **implemented, PR open**
-  (branch `feat/m3-jobs-visibility`); manual test pending. Decisions with the go: D1 super admins only; D2 retry
-  policy unchanged (6 tries, exponential backoff); D3 retention: failed jobs 90 days (completed ones are already
-  deleted by Payload when they finish, so the planned 30-day rule had nothing to apply to); D4 no alerting yet
-  (comes with Sentry, 1.6b).
-  - `core/collections/payload-jobs.ts`: `jobsCollectionOverrides` (« Tâches de fond », group « Système », French
-    column labels, read-only, super admins only) and `deleteOldJobs`. `input` and `log` are hidden and never
-    returned (recipient address, link with a live token). No migration (no schema change).
-  - Worker maintenance now runs a list of daily steps: `rate-limits` (3.4d) and `old-jobs`; a failed step does not
-    stop the others and the pass is retried.
-  - Tests: 4 integration (a job failing for good ends with « En erreur » after 6 tries; super admin reads without
-    address or token, staff/trainer/public refused; read-only even for a super admin; 90-day cleanup keeps
-    waiting jobs), maintenance units rewritten (3).
-  - Checked by hand (dev server, local super admin): « Tâches de fond » list and detail in French, no create
-    button, no address or link on the page or in `GET /api/payload-jobs/<id>`; `PATCH` → 403; no server errors.
+- `develop` = `88a7307` (2026-12-09, 3.5a), deployed on recette. See "Last completed tasks".
+- Task: **3.5b — Cache revalidation across containers** (supervisor "Go, defaults" 2026-12-10) — state:
+  **implemented, PR open** (branch `feat/m3-revalidation`); manual test pending. Decisions with the go: D1 Next.js
+  data cache (`unstable_cache` + tags; no Cache Components); D2 shared secret derived from `PAYLOAD_SECRET` (HMAC),
+  no new variable; D3 `revalidateTag(tag, "max")` (stale-while-revalidate: the first visit after an edit still gets
+  the old version); D4 1 h safety expiry; D5 `pages` and `site-settings`; D6 6 tries, exponential from 10 s;
+  D7 no new dependency.
+  - Public `/[slug]` pages read through `content` `getPublishedPage` (cached per web container, tags
+    `<site>:pages:<slug>` and `<site>:pages:*`; only slugs of published pages reach the per-page cache). The page
+    lost `force-dynamic`, which would switch the data cache off; it is still rendered per request (Host header).
+  - `core/revalidation/`: tags, derived secret, hooks on `pages` (`afterChange`/`afterDelete`) and `site-settings`
+    (`afterChange`), task `revalidate` (worker → `POST http://web-<site>:3000/api/internal/revalidate`, Host
+    `web-<site>:3000`, 5 s timeout), endpoint checks. Route rules: `/api/internal/*` answers only under the
+    container's own service name; Caddy (both Caddyfiles) answers 404 for it as well. Migration
+    `20261210_152620_revalidate_job` (task slug enum).
+  - Tests: unit (tags, secret, endpoint, sender against a stub server, route rules), integration (8: publish, draft,
+    rename, unpublish/delete, settings, refused edit, worker pass, retry).
+  - Checked by hand (dev server + `pnpm worker`, local seed admin): page cached (a title changed directly in the
+    database did not show); published from the admin → first visit old title, second visit new title; internal
+    endpoint 404 on the public and admin hosts, 401 without the secret. A cold `next dev` compile made the first call
+    time out; the retry 10 s later succeeded.
+  - Recette: no new variable to add. The funnel's `caddy\Caddyfile.funnel` copy can be refreshed (optional: the app
+    already refuses the path).
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -180,6 +187,11 @@ Task 3.5a (failed jobs in the admin) PR open.)
   removed; ADR-018 updated. Its first recette deploy failed on a cold readiness probe and rolled back.
 - (no task) — Readiness survives a cold Payload start — merged 2026-12-03 (PR #43, `6dd7cfd`): the deploy agent
   retries `/api/ready` for 90 s, servers warm Payload up at boot (`lib/payload-warm-up.ts`). Recette runs `6dd7cfd`.
+- 3.5a — Failed jobs in the admin, 90-day retention — merged 2026-12-09 (PR #50, `88a7307`, squash, by the agent at
+  the supervisor's request), deployed on recette (release `88a7307` seen, both worker maintenance steps ran).
+  **Manual test partly skipped by the supervisor** (2026-12-10): the worker stop → sign-up → « Tâches de fond » →
+  worker start part was not run; the admin view was checked only on the local dev server by the agent. The agent
+  stopped the recette worker for the test and started it again after the skip. Details: ADR-007 update.
 - 3.4e — Turnstile on sign-up — merged 2026-12-09 (PR #49, `b2b0589`, squash, by the agent at the supervisor's
   request), deployed on recette with Cloudflare's test keys (D3). First CI run failed on the new e2e (Next's route
   announcer also has `role="alert"`; fixed by scoping to the region). **Manual test skipped by the supervisor**;
@@ -545,9 +557,10 @@ Task 3.5a (failed jobs in the admin) PR open.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Task 3.5a PR** (`feat/m3-jobs-visibility`): CI green, then the supervisor's manual test (task report).
-2. Then Task 3.5b (cache revalidation across containers, `01_ARCHITECTURE.md` §5.4) after the supervisor's go, then
-   3.5c (kill switches). Do not start them before.
+1. **Task 3.5b PR** (`feat/m3-revalidation`): CI green, then the supervisor's manual test (task report): publish a
+   page in the admin on recette and see the public page update within seconds (second visit).
+2. Then Task 3.5c (per-site kill switches, reads `site-settings` through the same cache) after the supervisor's go.
+   Do not start it before.
 3. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 4. In parallel, **PO design review** on recette (`/dev/demo` on both addresses; Docker Desktop must be running),
    feedback and decisions written into `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the

@@ -59,6 +59,10 @@
 
 # import proxy <upstream alias> <max request body>
 (proxy) {
+	# Internal endpoints (Task 3.5b, 01_ARCHITECTURE.md §5.4) are for the stack's own containers, never the public.
+	# The app refuses them on public hosts already; this keeps such requests from reaching it at all.
+	@internal path /api/internal /api/internal/*
+	respond @internal 404
 	request_body {
 		max_size {args[1]}
 	}

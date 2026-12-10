@@ -4,7 +4,12 @@ import { scrubSensitiveText } from "./redaction";
  * Stable error codes. Clients and logs rely on them: never rename a code, add a new one instead.
  */
 export type AppErrorCode =
-  "BAD_REQUEST" | "NOT_FOUND" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR" | "DEV_TEST_ERROR";
+  | "BAD_REQUEST"
+  | "UNAUTHORIZED"
+  | "NOT_FOUND"
+  | "SERVICE_UNAVAILABLE"
+  | "INTERNAL_ERROR"
+  | "DEV_TEST_ERROR";
 
 export interface AppErrorOptions {
   /** HTTP status sent to the client. Defaults to 500. */

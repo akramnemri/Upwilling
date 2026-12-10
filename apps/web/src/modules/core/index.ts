@@ -6,6 +6,14 @@ export {
   type AppRole,
   type RouteDecision,
 } from "./routing/route-rules";
+export {
+  cacheTag,
+  parseCacheTag,
+  SITE_SETTINGS_KEY,
+  WHOLE_COLLECTION,
+  type CacheTag,
+  type RevalidatedCollection,
+} from "./revalidation/tags";
 export { TENANT_SLUGS, type HostTarget, type TenantSlug } from "./tenancy/hosts";
 export { normalizeHost, resolveHost } from "./tenancy/resolve-host";
 export {
