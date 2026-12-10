@@ -50,3 +50,10 @@ tested reliably. Fallback: two apps in the same monorepo sharing the packages.
   `payload.config.ts` (`passMultiTenantRedirectProps`) passes both names; delete it with the upgrade.
   **Removed 2026-12-02** with the move to Payload 3.94.2 (ADR-018): the plugin's own redirect works again; manual
   check repeated (a single-site editor opening « Réglages des sites » lands on their site's settings).
+
+## Update 2026-12-10 — Essai 4 (Task 3.6): recommendation
+
+`docs/phase0/essai-4.md`: the success criterion is met (isolation matrix, manual tests on recette), a Career Boost
+volunteer edits Career Boost only, and accounts are shared by both sites. **Essai 4 recommends confirming this
+decision**; the fallback (two apps) is not needed. The limits met are listed in the report; none needs custom
+tenancy code. Status unchanged until the PO confirms at the Phase 0 decision session (Task 4.3).
