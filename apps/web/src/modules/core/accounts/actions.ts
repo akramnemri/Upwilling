@@ -23,6 +23,8 @@ import {
   type RateLimitRule,
   UNKNOWN_CLIENT,
 } from "../rate-limit";
+import { FEATURE_COPY } from "../features/definitions";
+import { currentSiteFeatures } from "../features/site-features";
 import { siteUrl } from "../tenancy/site-url";
 import { requireSite } from "./current-site";
 import { logIn } from "./login";
@@ -109,6 +111,10 @@ export async function signUpAction(
   try {
     if (await overLimit(RATE_LIMITS.signUp)) {
       return { status: "error", message: RATE_LIMITED_MESSAGE, email };
+    }
+    // Kill switch (Task 3.5c), read from the database: off means off at once, even if the page was cached.
+    if (!(await currentSiteFeatures(tenant)).signUp) {
+      return { status: "error", message: FEATURE_COPY.signUp.offMessage, email };
     }
     const url = siteUrl(tenant, getEnv());
     const problem = await turnstileProblem(formData, url);
