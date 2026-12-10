@@ -78,3 +78,27 @@ Decisions (plan, supervisor "Go, defaults"):
   calls `http://localhost:3000`.
 - Only slugs of published pages (from the cached list) reach the per-page cache, so random addresses cannot fill it.
 - When one site runs several replicas, a shared cache handler replaces this (01_ARCHITECTURE.md §5.4).
+
+## Update 2026-12-10 — Task 3.5c: per-site kill switches
+
+Built on the 3.5b cache; no new API. Next.js 16.4.6 and Payload 3.94.2 unchanged.
+
+Decisions (plan, supervisor "Go, defaults"):
+- D1 Two switches now: `signUp` (« Inscriptions ouvertes », the first real kill switch) and `demoSection` (the
+  roadmap's demo: the contact block of the home page). Checkout, membership, donations and forms get theirs when
+  they are built (01_ARCHITECTURE.md §10.7). Defined in `core/features/definitions.ts`.
+- D2 A group `features` (« Interrupteurs ») of checkboxes in `site-settings`, default on. The French messages are
+  fixed in the code (`FEATURE_COPY`), to be validated by the PO.
+- D3 Edited by the site's managers and super admins: the collection's existing `update: siteRole("manager")`, no
+  field-level rule.
+- D4 Off: the home page's contact block reads « Cette rubrique est momentanément indisponible. »; the sign-up page
+  shows « Inscriptions fermées » with a link to log in, and the sign-up action refuses as well.
+- D5 Fail-open: a missing settings document or value means on. A database failure with nothing cached means on;
+  the fallback is returned outside `unstable_cache`, so it is never cached, and a stale cached value stays served
+  while its refresh fails.
+- D6 Pages read the switches through `getSiteFeatures` (`unstable_cache`, tag `<site>:site-settings:settings`,
+  1 h expiry), so the first visit after a change still shows the old state. Server actions read
+  `currentSiteFeatures` (no cache): switching sign-up off takes effect at once.
+- D7 Migration `20261210_162953_site_features` (two boolean columns, `DEFAULT true` fills existing rows). No new
+  dependency. The sign-up page lost `force-dynamic` (it would turn the data cache off); it still renders per
+  request through the Host header.

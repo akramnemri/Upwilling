@@ -191,7 +191,7 @@ export interface Tenant {
   createdAt: string;
 }
 /**
- * Nom et coordonnées du site affichés aux visiteurs.
+ * Nom et coordonnées du site affichés aux visiteurs, et interrupteurs des fonctions du site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -201,6 +201,13 @@ export interface SiteSetting {
   tenant?: (number | null) | Tenant;
   siteName: string;
   contactEmail?: string | null;
+  /**
+   * Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
+   */
+  features?: {
+    signUp?: boolean | null;
+    demoSection?: boolean | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -495,6 +502,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   tenant?: T;
   siteName?: T;
   contactEmail?: T;
+  features?:
+    | T
+    | {
+        signUp?: T;
+        demoSection?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

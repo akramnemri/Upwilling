@@ -14,6 +14,14 @@ export {
   type CacheTag,
   type RevalidatedCollection,
 } from "./revalidation/tags";
+export {
+  ALL_FEATURES_ON,
+  FEATURE_COPY,
+  featuresFromSettings,
+  SITE_FEATURES,
+  type SiteFeature,
+  type SiteFeatures,
+} from "./features/definitions";
 export { TENANT_SLUGS, type HostTarget, type TenantSlug } from "./tenancy/hosts";
 export { normalizeHost, resolveHost } from "./tenancy/resolve-host";
 export {

@@ -1,6 +1,8 @@
 // Server entry of the `core` module: lookups that read the database through Payload. Kept apart from index.ts,
 // which the proxy imports, so the proxy bundle never includes Payload.
 export { findTenantId } from "./tenancy/tenant-records";
+// Per-site kill switches (Task 3.5c): cached for pages, read directly by server actions.
+export { currentSiteFeatures, getSiteFeatures } from "./features/site-features";
 // Internal revalidation endpoint of the web containers (Task 3.5b).
 export { handleRevalidateRequest } from "./revalidation/endpoint";
 // Public accounts (Task 3.4b): pages under /compte on both sites.

@@ -5,6 +5,7 @@ import * as migration_20261207_174747_email_jobs from "./20261207_174747_email_j
 import * as migration_20261207_231951_accounts from "./20261207_231951_accounts";
 import * as migration_20261208_160000_rate_limits from "./20261208_160000_rate_limits";
 import * as migration_20261210_152620_revalidate_job from "./20261210_152620_revalidate_job";
+import * as migration_20261210_162953_site_features from "./20261210_162953_site_features";
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261210_152620_revalidate_job.up,
     down: migration_20261210_152620_revalidate_job.down,
     name: "20261210_152620_revalidate_job",
+  },
+  {
+    up: migration_20261210_162953_site_features.up,
+    down: migration_20261210_162953_site_features.down,
+    name: "20261210_162953_site_features",
   },
 ];
