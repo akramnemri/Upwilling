@@ -1,8 +1,57 @@
-import type { CollectionConfig } from "payload";
+import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from "payload";
 
 import { SITE_FEATURES, FEATURE_COPY } from "../features/definitions";
 import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
 import { revalidateSiteSettingsAfterChange } from "../revalidation/hooks";
+
+/** What an editor reads when the site already has its settings (M3 follow-up, Essai 4 report). */
+export const DUPLICATE_SETTINGS_MESSAGE =
+  "Ce site a déjà ses réglages. Ouvrez « Réglages des sites » pour les modifier.";
+
+/** The tenant id of a document's `tenant` value: an id, or the tenant itself when populated. */
+function tenantIdOf(value: unknown): number | string | null {
+  if (typeof value === "number" || typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "object" && value !== null && "id" in value) {
+    const { id } = value;
+    return typeof id === "number" || typeof id === "string" ? id : null;
+  }
+  return null;
+}
+
+/**
+ * One settings document per site: the database's unique index refuses a second one, but Payload reports that as
+ * « Le champ suivant n'est pas valide : tenant », which nobody understands. This check says it in French first.
+ * The unique index stays the guard against two creations at the same moment.
+ *
+ * Counted as the system (`overrideAccess`): the question is whether the site has settings at all, whoever may read
+ * them; only the yes/no answer leaves the hook. Same request, so the count runs in the create's transaction.
+ */
+export const refuseDuplicateSettings: CollectionBeforeChangeHook = async ({
+  data,
+  operation,
+  req,
+}) => {
+  if (operation !== "create") {
+    return data;
+  }
+  const tenantId = tenantIdOf(data.tenant);
+  if (tenantId === null) {
+    // No site: the plugin's own validation refuses it.
+    return data;
+  }
+  const { totalDocs } = await req.payload.count({
+    collection: "site-settings",
+    where: { tenant: { equals: tenantId } },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs > 0) {
+    throw new APIError(DUPLICATE_SETTINGS_MESSAGE, 400, undefined, true);
+  }
+  return data;
+};
 
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
@@ -29,7 +78,10 @@ export const SiteSettings: CollectionConfig = {
     delete: nobody,
   },
   // Cached by the sites (Task 3.5b): a change refreshes them through the worker.
-  hooks: { afterChange: [revalidateSiteSettingsAfterChange] },
+  hooks: {
+    beforeChange: [refuseDuplicateSettings],
+    afterChange: [revalidateSiteSettingsAfterChange],
+  },
   fields: [
     {
       name: "siteName",
