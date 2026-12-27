@@ -22,7 +22,8 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | place (dans une session) | `seat` | |
 | liste d'attente | `waitlist` | |
 | bénévole | `volunteer` | Career Boost (CB-07). |
-| candidature bénévole | `volunteerApplication` | |
+| candidature bénévole | `volunteerApplication` | A `formSubmission` of kind `volunteer` (Task 5.4). |
+| message reçu | `formSubmission` | Anything sent through a public form: contact or volunteer application. |
 | bureau (de l'association) | `board` | The association's elected officers (CB-01). |
 | actualité | `news` | Shared `news` collection, tenant-scoped (CB-05, AC-14). |
 | mentions légales | `legalNotice` | |

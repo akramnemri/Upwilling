@@ -1,0 +1,84 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { localUrl } from "./hosts";
+
+// Public forms (Task 5.4, CB-07) on the seeded test database. Who may read the messages, the limits, duplicates, the
+// notification and the kill switch are covered by tests/integration/forms.test.ts.
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/** Cloudflare's test widget fills its hidden field after a moment; a token works once (see accounts.spec.ts). */
+async function turnstileReady(page: Page): Promise<void> {
+  await expect(page.locator('input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+    timeout: 15_000,
+  });
+}
+
+async function expectAccessible(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(WCAG_TAGS)
+    // Cloudflare's own frame is not ours to fix.
+    .exclude("iframe")
+    .analyze();
+  expect(violations).toEqual([]);
+}
+
+const unique = () => `e2e-${Date.now()}-${Math.round(Math.random() * 1e6)}@example.test`;
+
+for (const host of ["upwilling.localhost", "careerboost.localhost"]) {
+  test(`${host}: the contact form lists what to correct, then confirms`, async ({ page }) => {
+    await page.goto(localUrl(host, "/contact"));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nous contacter");
+    await expectAccessible(page);
+
+    await page.getByLabel("Nom").fill("Prénom Exemple");
+    await page.getByLabel("Adresse e-mail").fill("pas-une-adresse");
+    await page.getByRole("button", { name: "Envoyer le message" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /à corriger/ })).toBeVisible();
+    // What was typed is still there; the summary's links lead to the fields.
+    await expect(page.getByLabel("Nom")).toHaveValue("Prénom Exemple");
+    await page.getByRole("link", { name: "Adresse e-mail" }).click();
+    const email = page.getByLabel("Adresse e-mail");
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAccessibleDescription(/adresse e-mail valide/);
+    await expectAccessible(page);
+
+    await email.fill(unique());
+    await page.getByLabel("Objet").fill("Objet synthétique");
+    await page.getByRole("textbox", { name: "Message" }).fill("Bonjour, un message synthétique.");
+    await turnstileReady(page);
+    await page.getByRole("button", { name: "Envoyer le message" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: "Message envoyé" })).toBeVisible();
+  });
+}
+
+test("the volunteer form keeps the choices after a refusal, then confirms", async ({ page }) => {
+  await page.goto(localUrl("careerboost.localhost", "/benevolat"));
+  await page.getByLabel("Nom").fill("Prénom Exemple");
+  await page.getByLabel("Communication").check();
+  await page.getByLabel("Quelques heures par mois").check();
+  await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: /à corriger/ })).toBeVisible();
+  await expect(page.getByLabel("Communication")).toBeChecked();
+  await expect(page.getByLabel("Quelques heures par mois")).toBeChecked();
+  await expectAccessible(page);
+
+  await page.getByLabel("Adresse e-mail").fill(unique());
+  await page
+    .getByLabel("Pourquoi souhaitez-vous nous rejoindre ?")
+    .fill("Une motivation synthétique.");
+  await turnstileReady(page);
+  await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Candidature envoyée" })).toBeVisible();
+});
+
+test("the volunteer form exists on Career Boost only, no form on the admin host", async ({
+  request,
+}) => {
+  const academy = await request.get(localUrl("upwilling.localhost", "/benevolat"));
+  expect(academy.status()).toBe(404);
+  for (const path of ["/contact", "/benevolat"]) {
+    const admin = await request.get(localUrl("admin.localhost", path), { maxRedirects: 0 });
+    expect(admin.status()).toBe(404);
+  }
+});
