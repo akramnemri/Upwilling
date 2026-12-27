@@ -2,7 +2,7 @@ import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadReque
 
 import type { Page, SiteSetting } from "../../../payload-types";
 import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
-import { cacheTag, SITE_SETTINGS_KEY, WHOLE_COLLECTION } from "./tags";
+import { cacheTag, SITE_SETTINGS_KEY, WHOLE_COLLECTION, type RevalidatedCollection } from "./tags";
 import { queueRevalidation } from "./task";
 
 /**
@@ -12,6 +12,9 @@ import { queueRevalidation } from "./task";
  */
 
 type TenantRef = Page["tenant"];
+
+/** A document with drafts and its own address on a site: a page, a training, a trainer profile. */
+type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status">;
 
 /**
  * The site a document belongs to. A system lookup (the hook runs for whoever saved, and the tenant id comes from
@@ -39,15 +42,19 @@ async function siteOf(req: PayloadRequest, tenant: TenantRef): Promise<TenantSlu
     : null;
 }
 
-/** Tags of a page as visitors may have seen it: none for a page that is not published. */
-async function publishedPageTags(req: PayloadRequest, doc: Page | undefined): Promise<string[]> {
+/** Tags of a document as visitors may have seen it: none for one that is not published. */
+async function publishedTags(
+  req: PayloadRequest,
+  collection: RevalidatedCollection,
+  doc: PublishedDoc | undefined,
+): Promise<string[]> {
   if (doc?._status !== "published") {
     return [];
   }
   const site = await siteOf(req, doc.tenant);
   return site === null
     ? []
-    : [cacheTag(site, "pages", doc.slug), cacheTag(site, "pages", WHOLE_COLLECTION)];
+    : [cacheTag(site, collection, doc.slug), cacheTag(site, collection, WHOLE_COLLECTION)];
 }
 
 async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
@@ -57,26 +64,33 @@ async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
 }
 
 /**
- * A page published, changed, renamed, moved or unpublished: both what visitors saw before and what they will
- * see now are refreshed. Saving a draft of a page that was never published concerns no visitor.
+ * A document published, changed, renamed, moved or unpublished: both what visitors saw before and what they will
+ * see now are refreshed. Saving a draft of a document that was never published concerns no visitor.
  */
-export const revalidatePageAfterChange: CollectionAfterChangeHook<Page> = async ({
-  doc,
-  previousDoc,
-  req,
-}) => {
-  await queueUnique(req, [
-    // Empty on creation (Payload passes an empty object, never undefined).
-    ...(await publishedPageTags(req, previousDoc)),
-    ...(await publishedPageTags(req, doc)),
-  ]);
-  return doc;
-};
+export function revalidateAfterChange(
+  collection: RevalidatedCollection,
+): CollectionAfterChangeHook<PublishedDoc> {
+  return async ({ doc, previousDoc, req }) => {
+    await queueUnique(req, [
+      // Empty on creation (Payload passes an empty object, never undefined).
+      ...(await publishedTags(req, collection, previousDoc)),
+      ...(await publishedTags(req, collection, doc)),
+    ]);
+    return doc;
+  };
+}
 
-export const revalidatePageAfterDelete: CollectionAfterDeleteHook<Page> = async ({ doc, req }) => {
-  await queueUnique(req, await publishedPageTags(req, doc));
-  return doc;
-};
+export function revalidateAfterDelete(
+  collection: RevalidatedCollection,
+): CollectionAfterDeleteHook<PublishedDoc> {
+  return async ({ doc, req }) => {
+    await queueUnique(req, await publishedTags(req, collection, doc));
+    return doc;
+  };
+}
+
+export const revalidatePageAfterChange = revalidateAfterChange("pages");
+export const revalidatePageAfterDelete = revalidateAfterDelete("pages");
 
 /** A site's settings changed: everything that shows them on that site is refreshed. */
 export const revalidateSiteSettingsAfterChange: CollectionAfterChangeHook<SiteSetting> = async ({

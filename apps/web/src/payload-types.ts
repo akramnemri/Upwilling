@@ -71,6 +71,8 @@ export interface Config {
     tenants: Tenant;
     'site-settings': SiteSetting;
     pages: Page;
+    trainings: Training;
+    'trainer-profiles': TrainerProfile;
     media: Media;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -84,6 +86,8 @@ export interface Config {
     tenants: TenantsSelect<false> | TenantsSelect<true>;
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    trainings: TrainingsSelect<false> | TrainingsSelect<true>;
+    'trainer-profiles': TrainerProfilesSelect<false> | TrainerProfilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -240,6 +244,148 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Formations du catalogue de l’académie. Une formation n’est visible sur le site qu’une fois publiée.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainings".
+ */
+export interface Training {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Fin de l’adresse de la page, après « /formations/ », par exemple « linux-embarque-bases ». Évitez de la changer après la publication : les anciens liens ne marcheraient plus.
+   */
+  slug: string;
+  /**
+   * Une ou deux phrases, affichées dans le catalogue (300 caractères au plus).
+   */
+  summary: string;
+  theme: 'embeddedLinux' | 'buildSystems' | 'realTime' | 'programming';
+  level: 'beginner' | 'intermediate' | 'advanced';
+  format: 'onSite' | 'remote' | 'hybrid';
+  /**
+   * Durée totale de la formation, par exemple 14 pour deux jours de 7 heures.
+   */
+  durationHours: number;
+  /**
+   * Cochez si la formation n’a pas de prix public ; laissez alors le prix vide. Le site affiche « Sur devis ».
+   */
+  onQuote?: boolean | null;
+  /**
+   * En centimes d’euro, sans virgule : tapez 120000 pour 1 200 €. L’aperçu sous le champ montre le prix affiché sur le site. La mention de TVA reste à confirmer.
+   */
+  priceExclTaxCents?: number | null;
+  /**
+   * Ce que les participants sauront faire à la fin de la formation.
+   */
+  objectives: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Le contenu, par exemple jour par jour ou module par module.
+   */
+  programme: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * S’il n’y en a pas, écrivez « Aucun prérequis ».
+   */
+  prerequisites: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Facultatif. Le nom n’apparaît sur le site que si le profil public de cette personne est publié.
+   */
+  trainer?: (number | null) | TrainerProfile;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Présentation publique des formateurs. Tout ce qui est écrit ici devient visible par tous après « Publier » : n’y mettez ni adresse e-mail, ni téléphone, ni information privée, et publiez avec l’accord de la personne.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainer-profiles".
+ */
+export interface TrainerProfile {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Le nom tel que les visiteurs le liront.
+   */
+  name: string;
+  /**
+   * Fin de l’adresse de la page, après « /formateurs/ », par exemple « prenom-nom ».
+   */
+  slug: string;
+  /**
+   * Une ligne sous le nom, par exemple « Formateur Linux embarqué ».
+   */
+  headline: string;
+  /**
+   * Mots-clés affichés en étiquettes. Validez chacun avec la touche Entrée.
+   */
+  expertise?: string[] | null;
+  /**
+   * Parcours et expérience, sans coordonnées ni information privée.
+   */
+  bio: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -405,6 +551,14 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'trainings';
+        value: number | Training;
+      } | null)
+    | ({
+        relationTo: 'trainer-profiles';
+        value: number | TrainerProfile;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null);
@@ -520,6 +674,44 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   content?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainings_select".
+ */
+export interface TrainingsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  summary?: T;
+  theme?: T;
+  level?: T;
+  format?: T;
+  durationHours?: T;
+  onQuote?: T;
+  priceExclTaxCents?: T;
+  objectives?: T;
+  programme?: T;
+  prerequisites?: T;
+  trainer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "trainer-profiles_select".
+ */
+export interface TrainerProfilesSelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  slug?: T;
+  headline?: T;
+  expertise?: T;
+  bio?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
