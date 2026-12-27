@@ -61,6 +61,8 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: " — UpWilling" },
+    // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
+    avatar: "default",
   },
   // Admin interface in French only.
   i18n: {
