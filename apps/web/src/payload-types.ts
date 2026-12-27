@@ -72,6 +72,10 @@ export interface Config {
     'site-settings': SiteSetting;
     pages: Page;
     media: Media;
+    orders: Order;
+    invoices: Invoice;
+    'stripe-events': StripeEvent;
+    'spike-enrollments': SpikeEnrollment;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -85,6 +89,10 @@ export interface Config {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
+    'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
+    'spike-enrollments': SpikeEnrollmentsSelect<false> | SpikeEnrollmentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -106,6 +114,7 @@ export interface Config {
     tasks: {
       sendEmail: TaskSendEmail;
       revalidate: TaskRevalidate;
+      processStripeEvent: TaskProcessStripeEvent;
       inline: {
         input: unknown;
         output: unknown;
@@ -272,6 +281,95 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  reference: string;
+  status: 'awaiting_payment' | 'processing' | 'confirmed' | 'paid' | 'payment_failed' | 'cancelled';
+  method: 'card' | 'bank_transfer' | 'purchase_order';
+  sessionRef: string;
+  sessionLabel: string;
+  unitPriceCents: number;
+  totalCents: number;
+  currency: string;
+  customerName: string;
+  customerEmail: string;
+  customerAddress: string;
+  customerSiren?: string | null;
+  customerVatNumber?: string | null;
+  purchaseOrderNumber?: string | null;
+  paymentTermsDays?: number | null;
+  participants: {
+    name: string;
+    email: string;
+    id?: string | null;
+  }[];
+  stripeSessionId?: string | null;
+  transferReference?: string | null;
+  paidAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  number: string;
+  order: number | Order;
+  issuedOn: string;
+  dueOn: string;
+  totalCents: number;
+  document:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stripe-events".
+ */
+export interface StripeEvent {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  eventId: string;
+  type: string;
+  sessionId: string;
+  orderReference: string;
+  paymentStatus: string;
+  amountCents: number;
+  currency: string;
+  outcome?: string | null;
+  processedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spike-enrollments".
+ */
+export interface SpikeEnrollment {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  order: number | Order;
+  sessionRef: string;
+  participantEmail: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -341,7 +439,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'sendEmail' | 'revalidate';
+        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'processStripeEvent';
         taskID: string;
         input?:
           | {
@@ -374,7 +472,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'sendEmail' | 'revalidate') | null;
+  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'processStripeEvent') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -407,6 +505,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
+      } | null)
+    | ({
+        relationTo: 'stripe-events';
+        value: number | StripeEvent;
+      } | null)
+    | ({
+        relationTo: 'spike-enrollments';
+        value: number | SpikeEnrollment;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -546,6 +660,85 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  tenant?: T;
+  reference?: T;
+  status?: T;
+  method?: T;
+  sessionRef?: T;
+  sessionLabel?: T;
+  unitPriceCents?: T;
+  totalCents?: T;
+  currency?: T;
+  customerName?: T;
+  customerEmail?: T;
+  customerAddress?: T;
+  customerSiren?: T;
+  customerVatNumber?: T;
+  purchaseOrderNumber?: T;
+  paymentTermsDays?: T;
+  participants?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        id?: T;
+      };
+  stripeSessionId?: T;
+  transferReference?: T;
+  paidAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  tenant?: T;
+  number?: T;
+  order?: T;
+  issuedOn?: T;
+  dueOn?: T;
+  totalCents?: T;
+  document?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stripe-events_select".
+ */
+export interface StripeEventsSelect<T extends boolean = true> {
+  tenant?: T;
+  eventId?: T;
+  type?: T;
+  sessionId?: T;
+  orderReference?: T;
+  paymentStatus?: T;
+  amountCents?: T;
+  currency?: T;
+  outcome?: T;
+  processedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "spike-enrollments_select".
+ */
+export interface SpikeEnrollmentsSelect<T extends boolean = true> {
+  tenant?: T;
+  order?: T;
+  sessionRef?: T;
+  participantEmail?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -648,6 +841,16 @@ export interface TaskRevalidate {
   input: {
     site: 'upwilling' | 'careerboost';
     tags: string[];
+  };
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskProcessStripeEvent".
+ */
+export interface TaskProcessStripeEvent {
+  input: {
+    eventRecordId: number;
   };
   output?: unknown;
 }

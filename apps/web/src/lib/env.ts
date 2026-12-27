@@ -31,6 +31,14 @@ export function isTurnstileTestKey(value: string): boolean {
   return /^[123]x0{10}/.test(value);
 }
 
+// A live key anywhere but production would charge real cards: refused below.
+const stripeSecretKeySchema = z
+  .string()
+  .regex(/^[rs]k_(test|live)_/, "must be a Stripe secret key");
+const stripeWebhookSecretSchema = z
+  .string()
+  .startsWith("whsec_", "must be a Stripe webhook signing secret");
+
 const envSchema = z
   .object({
     DEPLOY_ENV: z.enum(["local", "recette", "production"]),
@@ -96,6 +104,11 @@ const envSchema = z
       .string()
       .regex(/^[0-9A-Za-z_-]{10,200}$/, "must be a Turnstile secret key")
       .optional(),
+    // Stripe (ADR-011, spike 4.2): one account per site. Unset means no online payment on that site.
+    STRIPE_SECRET_KEY__UPWILLING: stripeSecretKeySchema.optional(),
+    STRIPE_WEBHOOK_SECRET__UPWILLING: stripeWebhookSecretSchema.optional(),
+    STRIPE_SECRET_KEY__CAREERBOOST: stripeSecretKeySchema.optional(),
+    STRIPE_WEBHOOK_SECRET__CAREERBOOST: stripeWebhookSecretSchema.optional(),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -226,6 +239,18 @@ const envSchema = z
                 : "is invalid: Cloudflare's test keys are not allowed in production",
           });
         }
+      }
+    }
+    for (const variable of [
+      "STRIPE_SECRET_KEY__UPWILLING",
+      "STRIPE_SECRET_KEY__CAREERBOOST",
+    ] as const) {
+      if (env.DEPLOY_ENV !== "production" && env[variable]?.includes("k_live_") === true) {
+        ctx.addIssue({
+          code: "custom",
+          path: [variable],
+          message: "is invalid: live keys are allowed in production only",
+        });
       }
     }
     const r2Variables = R2_VARIABLES.filter((variable) => env[variable] !== undefined);

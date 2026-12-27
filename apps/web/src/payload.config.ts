@@ -14,6 +14,13 @@ import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 import { getPayloadSettings } from "./lib/payload-settings";
 import { Media, Pages } from "./modules/content/payload";
 import {
+  Invoices,
+  Orders,
+  processStripeEventTask,
+  SpikeEnrollments,
+  StripeEvents,
+} from "./modules/commerce/payload";
+import {
   hasAccessToAllSites,
   isSuperAdmin,
   PUBLISHED,
@@ -99,6 +106,10 @@ export default buildConfig({
     // The upload folder depends on the environment, so it is set here rather than in the module.
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+    Orders,
+    Invoices,
+    StripeEvents,
+    SpikeEnrollments,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -129,7 +140,7 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask],
+    tasks: [sendEmailTask, revalidateTask, processStripeEventTask],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -165,6 +176,11 @@ export default buildConfig({
           isGlobal: true,
           accessResultOverride: visitorAccessForNonStaff(true),
         },
+        // Never public: the plugin's own rule (staff see their sites only) is exactly what is needed.
+        [Orders.slug]: {},
+        [Invoices.slug]: {},
+        [StripeEvents.slug]: {},
+        [SpikeEnrollments.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

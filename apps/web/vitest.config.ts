@@ -34,7 +34,9 @@ export default defineConfig({
           env: {
             // The test database is rebuilt by every run: never point this at a database you care about.
             // Same local-only credentials as infra/local/compose.yaml and CI's service container.
-            DATABASE_URL: "postgres://app:app-local-only@127.0.0.1:55432/app_test",
+            DATABASE_URL:
+              process.env.TEST_DATABASE_URL ??
+              "postgres://app:app-local-only@127.0.0.1:55432/app_test",
             PAYLOAD_SECRET: "integration-tests-only-not-a-real-secret",
             MEDIA_DIR: join(tmpdir(), "upwilling-integration-media"),
           },
