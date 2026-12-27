@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { contentStaff, hiddenFromNonStaff, nobody, superAdminOnly } from "../access";
+import { hasRole } from "../access/roles";
 import { TENANT_SLUGS } from "../tenancy/hosts";
 
 /**
@@ -18,7 +19,11 @@ export const Tenants: CollectionConfig = {
   },
   access: {
     // Staff read their own sites (the multi-tenant plugin narrows the list); only a super admin renames a site.
-    read: contentStaff,
+    // Trainers with a site too (Essai 5): the plugin's site selector reads this list on every admin page, and a
+    // refusal there breaks the whole admin.
+    read: (args) =>
+      contentStaff(args) ||
+      (hasRole(args.req.user, "trainer") && (args.req.user?.tenants ?? []).length > 0),
     update: superAdminOnly,
     create: nobody,
     delete: nobody,

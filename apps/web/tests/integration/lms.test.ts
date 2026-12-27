@@ -221,7 +221,14 @@ describe("a trainer", () => {
     expect((await liveLesson()).title).not.toBe("Direct en ligne");
   });
 
-  it("cannot enroll anyone or write progress", async () => {
+  // The multi-tenant plugin's site selector reads this list on every admin page: a refusal breaks the admin.
+  it("reads the academy in the site list, and only it", async () => {
+    const { docs } = await payload.find({ collection: "tenants", ...as("trainerA") });
+    expect(docs.map((site) => site.slug)).toEqual(["upwilling"]);
+    await expect(payload.find({ collection: "tenants", ...as("learner") })).rejects.toThrow();
+  });
+
+  it("cannot enroll anyone", async () => {
     await expect(
       payload.create({
         collection: "enrollments",
