@@ -29,6 +29,14 @@ import {
   Users,
 } from "./modules/core/payload";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
+import {
+  CourseFiles,
+  Courses,
+  Enrollments,
+  Lessons,
+  Modules,
+  Progress,
+} from "./modules/lms/payload";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
 
@@ -99,6 +107,20 @@ export default buildConfig({
     // The upload folder depends on the environment, so it is set here rather than in the module.
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+    // Essai 5 spike (never merged): the LMS.
+    Courses,
+    Modules,
+    Lessons,
+    {
+      ...CourseFiles,
+      upload: {
+        ...(typeof CourseFiles.upload === "object" ? CourseFiles.upload : {}),
+        // Never inside the public media folder.
+        staticDir: `${settings.mediaDir}-course-files`,
+      },
+    },
+    Enrollments,
+    Progress,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -165,6 +187,13 @@ export default buildConfig({
           isGlobal: true,
           accessResultOverride: visitorAccessForNonStaff(true),
         },
+        // Their own access rules replace the plugin's: it refuses everything to accounts without a site (learners).
+        [Courses.slug]: { useTenantAccess: false },
+        [Modules.slug]: { useTenantAccess: false },
+        [Lessons.slug]: { useTenantAccess: false },
+        [CourseFiles.slug]: { useTenantAccess: false },
+        [Enrollments.slug]: { useTenantAccess: false },
+        [Progress.slug]: { useTenantAccess: false },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,
