@@ -25,6 +25,9 @@ const TRAINING_ORGANIZATION_SLUGS = [
   "accessibilite-handicap",
   "indicateurs-de-resultats",
 ] as const;
+/** Where visitors can refuse the audience measurement (Task 5.8b), on the template and on the published page alike. */
+export const PRIVACY_PAGE_SLUG = "confidentialite" satisfies (typeof COMMON_SLUGS)[number];
+
 export type LegalPageSlug =
   (typeof COMMON_SLUGS)[number] | (typeof TRAINING_ORGANIZATION_SLUGS)[number];
 

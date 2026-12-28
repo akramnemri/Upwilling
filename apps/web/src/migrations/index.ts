@@ -17,6 +17,7 @@ import * as migration_20261228_150103_commerce_core from "./20261228_150103_comm
 import * as migration_20261228_153625_analytics_events from "./20261228_153625_analytics_events";
 import * as migration_20261228_160337_official_documents from "./20261228_160337_official_documents";
 import * as migration_20261228_163518_membership from "./20261228_163518_membership";
+import * as migration_20261228_170000_page_counters from "./20261228_170000_page_counters";
 
 export const migrations = [
   {
@@ -113,5 +114,10 @@ export const migrations = [
     up: migration_20261228_163518_membership.up,
     down: migration_20261228_163518_membership.down,
     name: "20261228_163518_membership",
+  },
+  {
+    up: migration_20261228_170000_page_counters.up,
+    down: migration_20261228_170000_page_counters.down,
+    name: "20261228_170000_page_counters",
   },
 ];

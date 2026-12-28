@@ -1,10 +1,12 @@
-# Module `analytics` — server events (Task 5.8a)
+# Module `analytics` — server events and page counters (Tasks 5.8a, 5.8b)
 
-Counts what our own server does, without personal data ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)).
-Code: `apps/web/src/modules/analytics`. Page counters and the report come with Task 5.8b, membership and donation events
-with 5.8c ([plan](../analytics/plan-5.8.md)).
+Counts what our own server does and which pages are read, without personal data ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)).
+Code: `apps/web/src/modules/analytics`. The report comes with the second part of Task 5.8b, membership and donation
+events with 5.8c ([plan](../analytics/plan-5.8.md)).
 
-## What is recorded
+## Server events
+
+### What is recorded
 
 | Event | When |
 |---|---|
@@ -16,7 +18,7 @@ In-company requests are not counted yet: their event name is only reserved in [e
 One row in `analytics_events` holds the site, the event name, the **day in Paris** (stored as noon UTC, never the real
 time) and the allowed properties, none for now. No identifier, not even hashed.
 
-## Rules
+### Rules
 
 - **Off by default.** Nothing is recorded until the site's « Mesure d'audience » switch (« Réglages du site » →
   « Interrupteurs ») is turned on. Missing or unreadable settings count as off. In production it stays off until the PO signs
@@ -27,10 +29,58 @@ time) and the allowed properties, none for now. No identifier, not even hashed.
   fails, a warning is logged (`analytics.record`) and the message is still saved.
 - **13 months.** The worker deletes older events once a day (`EVENT_RETENTION_MONTHS`, provisional: PO to confirm).
 
-## Adding an event
+### Adding an event
 
 1. Add its line to [events.md](../analytics/events.md) first, with the question it answers.
 2. Add it to `ANALYTICS_EVENTS` with its French label and allowed property values, then create the migration (the
    name is a database enum).
 3. Call `recordEvent(req, tenant, event)` from `modules/analytics/server`, with the `req` of the transaction that makes the
    change, and await it. Unknown properties are refused by the types and removed at run time.
+
+## Page counters
+
+**The figures are indicative.** Anyone can send views to the site, and robots that hide are counted: read trends, not exact
+audiences.
+
+### What is stored
+
+Two tables that Payload does not know, so no admin list and no API can show them. Each row is one number:
+
+| Table | One number per |
+|---|---|
+| `analytics_page_views` | site, day in Paris, page |
+| `analytics_referrers` | site, day in Paris, domain the visitor came from |
+
+They are kept apart on purpose: nobody can tell which page a visitor from a given site opened. A trainer's page counts as
+`/formateurs/[slug]`. There is no row per visit, no time and no visitor.
+
+### How a view is counted
+
+1. When the switch is on, the page sends its address to `POST /mesure` once it is loaded, and again at each navigation
+   inside the site. With the first page it also sends the host name the visitor came from. It sends no cookie, and an error
+   is ignored.
+2. The server always answers 204, counted or not. It counts only if all of this holds:
+   - `Origin` is the site's own address, and the user agent is not an obvious robot;
+   - the page exists on that site: the sitemap's addresses, the legal templates and the news list (`app/public-paths.ts`).
+     So `/documents` counts but not each file, and `/adhesion` only while « Adhésions ouvertes » is on. Never `/compte`, `/admin` or `/dev`;
+   - the site has had fewer than 300 views this minute, all visitors together;
+   - « Mesure d'audience » is on, read from the database: off means off at once. Unreadable means off.
+3. A referrer is kept only if it is a public host name other than the site's own: no IP address, port, credentials or path.
+   Past 200 different ones in a day, new ones count as `other`.
+
+The IP address and cookies are not used. The user agent is read in memory only. A failure logs its kind (`analytics.pageView`),
+never the page, the referrer or the visitor. The servers' general request log is a separate subject.
+
+**Why not a limit per visitor?** It would need the IP address. The rate limits of the forms keep a keyed hash of it, which can
+stay about a day. The limit per site is held in the container's memory instead. A flood can use it up, and real views of that
+minute are then lost.
+
+### Refusing
+
+`/confidentialite` has a button to refuse, and to accept again, whether the switch is on or off. The refusal is the only thing
+written in the browser (local storage, `mesure-audience`), for that site and that browser. If the browser blocks its storage,
+nothing is sent. The texts are placeholders: the PO and their legal adviser write the final ones.
+
+### Deletion
+
+The worker deletes numbers older than 13 months once a day, as for the events.

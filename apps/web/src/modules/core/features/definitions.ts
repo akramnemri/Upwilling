@@ -68,8 +68,8 @@ export const FEATURE_COPY = {
   audienceMeasurement: {
     label: "Mesure d’audience",
     help:
-      "Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les " +
-      "candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
+      "Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, " +
+      "les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
       "d’audience par la direction.",
   },
   membership: {

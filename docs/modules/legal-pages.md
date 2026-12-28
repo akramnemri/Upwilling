@@ -14,6 +14,8 @@ application never contains legal wording, commitments or figures: people supply 
 | `/indicateurs-de-resultats`      | yes     | 404         |
 
 - **Replace a template:** create a page with the same « Adresse » and publish it. Unpublishing it brings the template back.
+- **Privacy page:** `/confidentialite` also shows the button that refuses the audience measurement, below the template or the
+  published page ([analytics](analytics.md)).
 - **Search engines:** a template is `noindex` and absent from the sitemap; the published page is in it.
 - **Footer:** the links to these pages always show, whatever « Navigation » contains.
 - **Code:** `modules/content/legal-pages.ts` (addresses per site, headings), shown by `(frontend)/[slug]/page.tsx`. The

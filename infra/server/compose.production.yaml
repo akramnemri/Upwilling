@@ -156,7 +156,7 @@ services:
     networks:
       default: {}
 
-  # Database `app` for Payload (Task 3.1); `umami` is added with Task 5.8.
+  # Database `app` for Payload (Task 3.1).
   postgres:
     extends: { file: compose.base.yaml, service: postgres }
     # Not `recette`: backup/restore.sh refuses this server.
