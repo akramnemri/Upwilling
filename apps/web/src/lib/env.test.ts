@@ -9,6 +9,7 @@ const WORKER = {
   PAYLOAD_SECRET: "a".repeat(32),
   SMTP_HOST: "mailpit",
   EMAIL_FROM_ADDRESS: "ne-pas-repondre@example.test",
+  SITE_URL_UPWILLING: "https://recette.example.test",
 };
 // Defaults every parse result carries.
 const EMAIL_DEFAULTS = { SMTP_PORT: 1025, SMTP_SECURE: "false", EMAIL_FROM_NAME: "UpWilling" };
@@ -217,6 +218,14 @@ describe("parseEnv — outgoing email (Task 3.4a)", () => {
       "SMTP_HOST is missing (required when APP_ROLE is worker outside local)",
     );
     expect(parseEnv({ DEPLOY_ENV: "local", ...withoutSmtp }).SMTP_HOST).toBeUndefined();
+  });
+
+  it("refuses a deployed worker without the academy's address, which its emails link to (Task 6.2)", () => {
+    const { SITE_URL_UPWILLING: _url, ...withoutUrl } = WORKER;
+    expect(() => parseEnv({ DEPLOY_ENV: "recette", ...withoutUrl })).toThrow(
+      "SITE_URL_UPWILLING is missing (required when APP_ROLE is worker outside local)",
+    );
+    expect(parseEnv({ DEPLOY_ENV: "local", ...withoutUrl }).SITE_URL_UPWILLING).toBeUndefined();
   });
 
   it("needs a sender address with SMTP, and the user and password together", () => {

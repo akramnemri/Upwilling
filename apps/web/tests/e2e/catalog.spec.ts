@@ -38,7 +38,7 @@ test.describe("without JavaScript", () => {
     );
     await expect(page.getByText(/1\s800\s€ HT/)).toBeVisible();
     await expect(page.getByText("[À confirmer par le PO]")).toBeVisible();
-    // Sessions and orders do not exist yet: no action may promise them.
+    // Reserving needs an account (Task 6.2): no button promises it to a visitor.
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
 
     await page.getByRole("link", { name: SEED_TRAINERS.camille.name }).click();

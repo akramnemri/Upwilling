@@ -12,7 +12,15 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
-import { TrainerProfiles, Trainings } from "./modules/catalog/payload";
+import {
+  ownReservationsOnAnySite,
+  PublicSessions,
+  seatNotificationTask,
+  SeatReservations,
+  TrainerProfiles,
+  Trainings,
+  VISIBLE_SESSIONS,
+} from "./modules/catalog/payload";
 import { Media, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -106,6 +114,8 @@ export default buildConfig({
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
     FormSubmissions,
+    PublicSessions,
+    SeatReservations,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -136,7 +146,7 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask],
+    tasks: [sendEmailTask, revalidateTask, seatNotificationTask],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -170,6 +180,8 @@ export default buildConfig({
         // Academy only (Task 6.1): the collections' own access refuses the association's staff.
         [Trainings.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
+        [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
         // One settings document per site.
         [SiteSettings.slug]: {
           isGlobal: true,

@@ -75,6 +75,8 @@ export interface Config {
     'trainer-profiles': TrainerProfile;
     media: Media;
     'form-submissions': FormSubmission;
+    'public-sessions': PublicSession;
+    'seat-reservations': SeatReservation;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -91,6 +93,8 @@ export interface Config {
     'trainer-profiles': TrainerProfilesSelect<false> | TrainerProfilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    'public-sessions': PublicSessionsSelect<false> | PublicSessionsSelect<true>;
+    'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -112,6 +116,7 @@ export interface Config {
     tasks: {
       sendEmail: TaskSendEmail;
       revalidate: TaskRevalidate;
+      seatNotification: TaskSeatNotification;
       inline: {
         input: unknown;
         output: unknown;
@@ -214,6 +219,7 @@ export interface SiteSetting {
     signUp?: boolean | null;
     demoSection?: boolean | null;
     forms?: boolean | null;
+    seatBooking?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -443,6 +449,55 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
+ * Sessions inter-entreprises des formations. Le site montre les sessions ouvertes à venir, sur la page de leur formation.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-sessions".
+ */
+export interface PublicSession {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * « Annulée » annule aussi toutes les réservations et prévient les participants par e-mail. C’est définitif.
+   */
+  status: 'draft' | 'open' | 'cancelled';
+  /**
+   * Ne peut plus être changée une fois la session enregistrée.
+   */
+  training: number | Training;
+  startsAt: string;
+  startsAt_tz: 'Europe/Paris';
+  endsAt: string;
+  endsAt_tz: 'Europe/Paris';
+  /**
+   * Visible sur le site, par exemple « Paris 12e » ou « À distance ». N’y mettez pas de lien de visioconférence.
+   */
+  location: string;
+  /**
+   * Si vous ajoutez des places, elles sont proposées d’abord à la liste d’attente.
+   */
+  capacity: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Places réservées et listes d’attente, en lecture seule : le site les gère automatiquement.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seat-reservations".
+ */
+export interface SeatReservation {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  status: 'held' | 'waitlisted' | 'offered' | 'confirmed' | 'released' | 'expired';
+  session: number | PublicSession;
+  participant?: (number | null) | User;
+  participantEmail?: string | null;
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -513,7 +568,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'sendEmail' | 'revalidate';
+        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'seatNotification';
         taskID: string;
         input?:
           | {
@@ -546,7 +601,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'sendEmail' | 'revalidate') | null;
+  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'seatNotification') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -591,6 +646,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'public-sessions';
+        value: number | PublicSession;
+      } | null)
+    | ({
+        relationTo: 'seat-reservations';
+        value: number | SeatReservation;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -692,6 +755,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         signUp?: T;
         demoSection?: T;
         forms?: T;
+        seatBooking?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -784,6 +848,37 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
   message?: T;
   anonymizedAt?: T;
   dedupeKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "public-sessions_select".
+ */
+export interface PublicSessionsSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  training?: T;
+  startsAt?: T;
+  startsAt_tz?: T;
+  endsAt?: T;
+  endsAt_tz?: T;
+  location?: T;
+  capacity?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seat-reservations_select".
+ */
+export interface SeatReservationsSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  session?: T;
+  participant?: T;
+  participantEmail?: T;
+  expiresAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -894,6 +989,19 @@ export interface TaskRevalidate {
     tags: string[];
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSeatNotification".
+ */
+export interface TaskSeatNotification {
+  input: {
+    reservationId: number;
+    message: 'held' | 'waitlisted' | 'offered' | 'expired' | 'sessionCancelled';
+  };
+  output: {
+    sent: boolean;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
