@@ -318,8 +318,8 @@ Rules:
    the last good version keeps being served.
 7. **Kill switches.** Per-tenant feature flags editable in the admin (checkout, membership, donations,
    registrations, forms). When off, the UI shows a friendly French message and an alternative (contact, invoice request).
-   Implemented in Task 3.5c (ADR-007 update): a group « Interrupteurs » in `site-settings`, fail-open, pages read
-   it through the cache, server actions read it from the database. Each feature adds its switch when it is built.
+   Implemented in Task 3.5c (ADR-007 update): a group « Interrupteurs » in `site-settings`, fail-open unless the switch
+   is declared off by default (`FEATURE_DEFAULTS`, Task 5.8a); pages read it through the cache, server actions read it from the database. Each feature adds its switch when it is built.
 
 Expected degradation:
 

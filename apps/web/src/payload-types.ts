@@ -79,6 +79,7 @@ export interface Config {
     'seat-reservations': SeatReservation;
     navigation: Navigation;
     redirects: Redirect;
+    'analytics-events': AnalyticsEvent;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -99,6 +100,7 @@ export interface Config {
     'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -258,13 +260,17 @@ export interface SiteSetting {
     host?: string | null;
   };
   /**
-   * Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
+   * Décochez une case pour couper la fonction sur ce site : en général, les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
    */
   features?: {
     signUp?: boolean | null;
     demoSection?: boolean | null;
     forms?: boolean | null;
     seatBooking?: boolean | null;
+    /**
+     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
+     */
+    audienceMeasurement?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1226,6 +1232,27 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-events".
+ */
+export interface AnalyticsEvent {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  eventName: 'volunteer_application_received' | 'contact_message_received';
+  occurredAt: string;
+  properties?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1390,6 +1417,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'analytics-events';
+        value: number | AnalyticsEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1505,6 +1536,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         demoSection?: T;
         forms?: T;
         seatBooking?: T;
+        audienceMeasurement?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -1987,6 +2019,16 @@ export interface RedirectsSelect<T extends boolean = true> {
   permanent?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-events_select".
+ */
+export interface AnalyticsEventsSelect<T extends boolean = true> {
+  tenant?: T;
+  eventName?: T;
+  occurredAt?: T;
+  properties?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

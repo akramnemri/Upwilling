@@ -1,28 +1,52 @@
 /**
  * Per-site kill switches (01_ARCHITECTURE.md §10.7, Task 3.5c). Each switch is a checkbox in the site's settings
- * (« Réglages du site » → « Interrupteurs »), on by default. When one is off, the site shows a French message in
- * place of the feature. More switches join with their features (checkout, membership, donations, forms).
+ * (« Réglages du site » → « Interrupteurs »). When one is off, the site shows a French message in place of the
+ * feature, or does without it. More switches join with their features (checkout, membership, donations).
  *
- * Fail-open (plan D5): a missing settings document or a missing value means « on ». Kept free of Payload and
+ * `FEATURE_DEFAULTS` says, once per switch, what counts when nobody chose: see there. Kept free of Payload and
  * Next.js imports, so the collection config, the pages and the tests can all use it.
  */
 
-export const SITE_FEATURES = ["signUp", "demoSection", "forms", "seatBooking"] as const;
+export const SITE_FEATURES = [
+  "signUp",
+  "demoSection",
+  "forms",
+  "seatBooking",
+  "audienceMeasurement",
+] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
 
 export type SiteFeatures = Readonly<Record<SiteFeature, boolean>>;
 
-/** Every feature on: the value used when a site's settings cannot be read (fail-open). */
-export const ALL_FEATURES_ON: SiteFeatures = Object.freeze({
+/**
+ * What a switch is worth when nobody chose: value missing or null, no settings document, settings that cannot be read,
+ * and the checkbox of a new document.
+ *
+ * - `true`, fail-open (plan D5): off only when explicitly `false`. For features a database blip must not close.
+ * - `false`, off unless explicitly on: on only when explicitly `true`. For what must never start by itself, such as
+ *   anything waiting for a decision or a signature (Task 5.8a).
+ *
+ * To add a switch of either kind: its name in `SITE_FEATURES`, its default here, its copy below, and a migration.
+ */
+export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   signUp: true,
   demoSection: true,
   forms: true,
   seatBooking: true,
+  audienceMeasurement: false,
 });
 
-/** Admin labels and what visitors read when the feature is off (copy to be validated by the PO). */
-export const FEATURE_COPY: Readonly<Record<SiteFeature, { label: string; offMessage: string }>> = {
+type FeatureCopy = {
+  label: string;
+  /** Shown under the checkbox, when the label is not enough. */
+  help?: string;
+  /** What visitors read when the feature is off. Absent when they would not notice. */
+  offMessage?: string;
+};
+
+/** Texts of the switches (copy to be validated by the PO). */
+export const FEATURE_COPY = {
   signUp: {
     label: "Inscriptions ouvertes",
     offMessage: "Les inscriptions sont momentanément fermées. Merci de réessayer plus tard.",
@@ -39,17 +63,30 @@ export const FEATURE_COPY: Readonly<Record<SiteFeature, { label: string; offMess
     label: "Réservation de places en session (académie)",
     offMessage: "Les réservations sont momentanément fermées. Merci de réessayer plus tard.",
   },
-};
+  audienceMeasurement: {
+    label: "Mesure d’audience",
+    help:
+      "Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les " +
+      "candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
+      "d’audience par la direction.",
+  },
+} as const satisfies Readonly<Record<SiteFeature, FeatureCopy>>;
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
 export type StoredFeatures = Partial<Record<SiteFeature, boolean | null>> | null | undefined;
 
-/** Reads the switches of one settings document; anything not explicitly `false` is on. */
+function isOn(feature: SiteFeature, stored: StoredFeatures): boolean {
+  const value = stored?.[feature];
+  return FEATURE_DEFAULTS[feature] ? value !== false : value === true;
+}
+
+/** Reads the switches of one settings document; `FEATURE_DEFAULTS` decides for anything but a stored true or false. */
 export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
   return {
-    signUp: stored?.signUp !== false,
-    demoSection: stored?.demoSection !== false,
-    forms: stored?.forms !== false,
-    seatBooking: stored?.seatBooking !== false,
+    signUp: isOn("signUp", stored),
+    demoSection: isOn("demoSection", stored),
+    forms: isOn("forms", stored),
+    seatBooking: isOn("seatBooking", stored),
+    audienceMeasurement: isOn("audienceMeasurement", stored),
   };
 }

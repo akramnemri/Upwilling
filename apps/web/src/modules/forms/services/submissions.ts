@@ -9,6 +9,7 @@ import {
   type PayloadRequest,
 } from "payload";
 
+import { type AnalyticsEventName, recordEvent } from "../../analytics/server";
 import type { TenantSlug } from "../../core";
 import { findTenantId } from "../../core/server";
 import { queueEmail } from "../../notifications";
@@ -53,9 +54,16 @@ async function alreadyReceived(payload: Payload, keys: string[], now: Date): Pro
   return totalDocs > 0;
 }
 
+/** What each form counts as in the statistics (docs/analytics/events.md). */
+const RECEIVED_EVENTS = {
+  contact: "contact_message_received",
+  volunteer: "volunteer_application_received",
+} as const satisfies Record<Submission["kind"], AnalyticsEventName>;
+
 /**
  * Keeps a validated message for `tenant` and queues the internal notification, in one transaction: there is never a
- * notification without its message, nor a message whose notification was forgotten.
+ * notification without its message, nor a message whose notification was forgotten. The analytics event joins the same
+ * transaction, so a message is counted once or not at all, but a failed event never costs the message.
  *
  * Runs as the system, not as the visitor: nobody may create messages through access control, and this is the one way
  * in. The caller has checked the site, the switch, the rate limit and the anti-bot answer.
@@ -86,6 +94,7 @@ export async function storeSubmission(
       req,
     });
     const notified = await notifyStaff(payload, req, tenant, tenantId, submission, id);
+    await recordEvent(req, tenant, { name: RECEIVED_EVENTS[submission.kind] }, now);
     if (shouldCommit) {
       await commitTransaction(req);
     }

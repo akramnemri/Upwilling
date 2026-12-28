@@ -11,6 +11,7 @@ import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogu
 import * as migration_20261228_003938_page_builder from "./20261228_003938_page_builder";
 import * as migration_20261228_012801_public_sessions from "./20261228_012801_public_sessions";
 import * as migration_20261228_014112_navigation_redirects from "./20261228_014112_navigation_redirects";
+import * as migration_20261228_144725_analytics_events from "./20261228_144725_analytics_events";
 
 export const migrations = [
   {
@@ -77,5 +78,10 @@ export const migrations = [
     up: migration_20261228_014112_navigation_redirects.up,
     down: migration_20261228_014112_navigation_redirects.down,
     name: "20261228_014112_navigation_redirects",
+  },
+  {
+    up: migration_20261228_144725_analytics_events.up,
+    down: migration_20261228_144725_analytics_events.down,
+    name: "20261228_144725_analytics_events",
   },
 ];

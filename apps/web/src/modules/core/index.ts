@@ -16,8 +16,8 @@ export {
   type RevalidatedCollection,
 } from "./revalidation/tags";
 export {
-  ALL_FEATURES_ON,
   FEATURE_COPY,
+  FEATURE_DEFAULTS,
   featuresFromSettings,
   SITE_FEATURES,
   type SiteFeature,

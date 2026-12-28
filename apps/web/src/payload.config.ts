@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { AnalyticsEvents } from "./modules/analytics/payload";
 import {
   ownReservationsOnAnySite,
   PublicSessions,
@@ -118,6 +119,7 @@ export default buildConfig({
     SeatReservations,
     NavigationMenus,
     Redirects,
+    AnalyticsEvents,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -202,6 +204,8 @@ export default buildConfig({
         },
         // Personal data (Task 5.4): a message never moves to the other site, a separate data controller.
         [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
+        // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
+        [AnalyticsEvents.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,
