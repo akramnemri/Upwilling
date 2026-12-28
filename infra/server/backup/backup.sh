@@ -26,7 +26,7 @@ BACKUP_POLL_SECONDS=${BACKUP_POLL_SECONDS:-300}
 HEARTBEAT=/tmp/heartbeat
 
 [[ ${BACKUP_STACK:-} =~ ^(recette|production)$ ]] || die "BACKUP_STACK must be recette or production"
-[[ ${BACKUP_AGE_RECIPIENT:-} == age1* ]] || die "BACKUP_AGE_RECIPIENT must be an age public key (age1...)"
+require_age_recipient
 for number in "$BACKUP_INTERVAL_HOURS" "$BACKUP_RETENTION_DAYS" "$BACKUP_POLL_SECONDS"; do
   # 0 is refused too: a retention of 0 days would delete every backup.
   [[ $number =~ ^[1-9][0-9]*$ ]] || die "interval, retention and poll must be positive whole numbers, got '$number'"
@@ -40,22 +40,6 @@ done
 list_recent_backups() {
   rclone lsf "$BACKUP_DESTINATION" --files-only --use-server-modtime \
     --include "/$BACKUP_STACK-$1-*.dump.age" --max-age "${BACKUP_INTERVAL_HOURS}h"
-}
-
-take_backup() {
-  local name partial
-  name="$BACKUP_STACK-$1-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
-  partial="$BACKUP_DESTINATION/$name.uploading"
-  log "backing up $1"
-  # pipefail: a pg_dump that dies halfway must not look like a short, successful upload.
-  if pg_dump --dbname "$1" --format custom |
-    age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" |
-    rclone rcat "$partial" && rclone moveto "$partial" "$BACKUP_DESTINATION/$name"; then
-    log "backed up $1 as $name"
-    return 0
-  fi
-  rclone deletefile "$partial" 2>/dev/null || log "$name.uploading was not removed (retention will remove it)"
-  return 1
 }
 
 apply_retention() {

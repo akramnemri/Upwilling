@@ -207,6 +207,52 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
   });
 });
 
+describe("parseEnv — public address of the media (Task 5.9)", () => {
+  const web = {
+    ...cms,
+    APP_ROLE: "web",
+    SITE: "careerboost",
+    DEPLOY_ENV: "recette",
+    SITE_URL_CAREERBOOST: "https://recette-careerboost.upwilling.fr",
+  };
+
+  it("is optional, and an exact origin", () => {
+    expect(parseEnv(web).MEDIA_PUBLIC_URL).toBeUndefined();
+    expect(parseEnv({ ...web, MEDIA_PUBLIC_URL: "" }).MEDIA_PUBLIC_URL).toBeUndefined();
+    const url = "https://media.example.test";
+    expect(parseEnv({ ...web, MEDIA_PUBLIC_URL: url }).MEDIA_PUBLIC_URL).toBe(url);
+    for (const wrong of [
+      `${url}/`,
+      `${url}/media`,
+      `${url}; script-src *`,
+      "https://*.example.test",
+      "https://user@media.example.test",
+      "media.example.test",
+    ]) {
+      expect(() => parseEnv({ ...web, MEDIA_PUBLIC_URL: wrong }), wrong).toThrow(
+        /MEDIA_PUBLIC_URL is invalid: must be an origin/,
+      );
+    }
+  });
+
+  it("refuses plain http outside local, and R2's private API address", () => {
+    const http = { MEDIA_PUBLIC_URL: "http://localhost:4000" };
+    expect(() => parseEnv({ ...web, ...http })).toThrow(/must use https outside local/);
+    expect(parseEnv({ ...web, ...http, DEPLOY_ENV: "local" }).MEDIA_PUBLIC_URL).toBe(
+      http.MEDIA_PUBLIC_URL,
+    );
+    expect(() =>
+      parseEnv({ ...web, MEDIA_PUBLIC_URL: "https://account.r2.cloudflarestorage.com" }),
+    ).toThrow(/R2's private API/);
+  });
+
+  it("belongs to the site containers only", () => {
+    expect(() =>
+      parseEnv({ DEPLOY_ENV: "local", MEDIA_PUBLIC_URL: "https://media.example.test" }),
+    ).toThrow(/MEDIA_PUBLIC_URL is invalid: only allowed when APP_ROLE is web/);
+  });
+});
+
 describe("parseEnv — outgoing email (Task 3.4a)", () => {
   it("accepts a deployed worker with SMTP and reads the port and TLS settings", () => {
     const env = parseEnv({ DEPLOY_ENV: "production", ...WORKER, SMTP_PORT: "587" });

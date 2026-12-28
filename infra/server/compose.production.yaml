@@ -27,6 +27,8 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
       # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
       STRIPE_SECRET_KEY__UPWILLING: ${STRIPE_SECRET_KEY__UPWILLING:-}
+      # Public address of the media bucket (ADR-008): images come from it. Empty = no uploaded image shows.
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,6 +59,8 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
       # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
       STRIPE_SECRET_KEY__CAREERBOOST: ${STRIPE_SECRET_KEY__CAREERBOOST:-}
+      # Public address of the media bucket (ADR-008): images come from it. Empty = no uploaded image shows.
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -160,7 +164,7 @@ services:
   # Database `app` for Payload (Task 3.1).
   postgres:
     extends: { file: compose.base.yaml, service: postgres }
-    # Not `recette`: backup/restore.sh refuses this server.
+    # Not `recette`: backup/restore.sh refuses this server, backup/restore-production.sh requires this name.
     command: ["postgres", "-c", "cluster_name=production"]
     mem_limit: 1g
     networks:

@@ -21,6 +21,8 @@ export type CspRequest = {
   development: boolean;
   /** Address of the local Stripe simulator, when there is one. */
   paymentSimulator?: string | undefined;
+  /** Origin of the public media bucket, when images come from there (MEDIA_PUBLIC_URL). */
+  mediaOrigin?: string | undefined;
 };
 
 /** Uploaded files and JSON, not pages: browsers' own PDF viewers may break under a page's policy. */
@@ -33,7 +35,7 @@ const join = (directives: Readonly<Record<string, readonly string[]>>): string =
     .join("; ");
 
 export function contentSecurityPolicy(request: CspRequest): string {
-  const { target, pathname, nonce, development, paymentSimulator } = request;
+  const { target, pathname, nonce, development, paymentSimulator, mediaOrigin } = request;
   if (target?.kind === "admin") {
     // Payload's own scripts and styles carry no nonce: only what is certain not to disturb the admin. It frames its
     // previews (Caddyfile, admin_frames).
@@ -56,7 +58,12 @@ export function contentSecurityPolicy(request: CspRequest): string {
     ],
     // React and next/image write style attributes, which a nonce cannot cover.
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:"],
+    "img-src": [
+      "'self'",
+      "data:",
+      "blob:",
+      ...(mediaOrigin === undefined ? [] : [mediaOrigin]),
+    ],
     "frame-src": [TURNSTILE],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
