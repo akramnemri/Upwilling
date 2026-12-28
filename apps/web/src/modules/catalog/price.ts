@@ -47,10 +47,14 @@ export function formatPrice(price: TrainingPrice): string {
   if (price.kind === "onQuote") {
     return "Sur devis";
   }
-  const amount = new Intl.NumberFormat("fr-FR", {
+  return `${formatEuros(price.exclTaxCents)} HT`;
+}
+
+/** « 1 200 € » or « 99,50 € » */
+export function formatEuros(cents: number): string {
+  return new Intl.NumberFormat("fr-FR", {
     style: "currency",
     currency: "EUR",
-    minimumFractionDigits: price.exclTaxCents % 100 === 0 ? 0 : 2,
-  }).format(price.exclTaxCents / 100);
-  return `${amount} HT`;
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  }).format(cents / 100);
 }

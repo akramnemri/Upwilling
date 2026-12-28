@@ -18,7 +18,7 @@ seat). Academy only: sessions appear on `/formations/<slug>`, a person's reserva
 | `held` | Seat kept, waiting for payment: 24 h | `confirmed`, `released`, `expired` |
 | `waitlisted` | No seat yet | `offered`, `released` |
 | `offered` | Seat freed for somebody who waited: 48 h to pay | `confirmed`, `released`, `expired` |
-| `confirmed` | Paid (nothing sets it before M7) | `released` |
+| `confirmed` | Paid (today: company orders only, Task 7.1) | `released` |
 | `released` | Given up, or session cancelled | |
 | `expired` | Not paid in time | |
 
@@ -33,7 +33,12 @@ allows one active reservation per person and session.
 The worker frees overdue seats every minute. Correctness does not depend on it: reserving and cancelling settle the
 session first. With the worker stopped, only the offers and the emails wait.
 
-## For M7
+## Company orders (Task 7.1)
+
+A seat ordered by a company has a `companyOrder` and no participant. It follows the same states, lock and deadline, and all the
+seats of an order move together (`docs/modules/company-orders.md`).
+
+## For M7: individuals
 
 Call `confirmReservation(req, reservationId)` inside the payment's transaction. It is safe to call twice. The answer
 `expired` means the money arrived too late and the seat may belong to somebody else: refund, or offer another session.

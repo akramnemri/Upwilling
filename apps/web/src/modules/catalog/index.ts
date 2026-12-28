@@ -12,6 +12,14 @@ export {
 } from "./catalog-query";
 export { CATALOG_SITE, FORMATS, labelOf, LEVELS, THEMES, type Choice } from "./definitions";
 export { formatDuration } from "./duration";
-export { formatPrice, VAT_NOTE, type TrainingPrice } from "./price";
+export {
+  COMPANY_ORDER_STATUS_LABELS,
+  COMPANY_ORDERS_PATH,
+  companyOrderHref,
+  newCompanyOrderHref,
+  PAYMENT_PARAM,
+  SESSION_PARAM,
+} from "./company-orders/definitions";
+export { formatEuros, formatPrice, VAT_NOTE, type TrainingPrice } from "./price";
 export { RESERVATION_STATUS_LABELS, RESERVATIONS_PATH } from "./sessions/definitions";
 export { formatMoment, formatSessionDates } from "./sessions/session-dates";

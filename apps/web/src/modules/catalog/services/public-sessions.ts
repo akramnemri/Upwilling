@@ -1,4 +1,4 @@
-import type { TypedUser } from "payload";
+import type { Payload, TypedUser } from "payload";
 
 import { getPayloadClient } from "../../../lib/payload-client";
 import type { TenantSlug } from "../../core";
@@ -53,34 +53,44 @@ export async function findUpcomingSessions(
   if (docs.length === 0) {
     return [];
   }
-  // As the system: visitors may not read reservations. Only a number per session leaves this function.
+  const free = await countFreeSeats(payload, docs);
+  return docs.map((session) => ({
+    id: session.id,
+    startsAt: new Date(session.startsAt),
+    endsAt: new Date(session.endsAt),
+    location: session.location,
+    seatsLeft: free.get(session.id) ?? 0,
+  }));
+}
+
+/**
+ * Seats a visitor could take now, per session: 0 when full, or while anybody waits. As the system: visitors may not read
+ * reservations, and only a number per session leaves this function.
+ */
+export async function countFreeSeats(
+  payload: Payload,
+  sessions: readonly { id: number; capacity: number }[],
+): Promise<Map<number, number>> {
   const reservations = await payload.find({
     collection: "seat-reservations",
     where: {
-      and: [
-        { session: { in: docs.map((session) => session.id) } },
-        { status: { in: [...ACTIVE] } },
-      ],
+      and: [{ session: { in: sessions.map(({ id }) => id) } }, { status: { in: [...ACTIVE] } }],
     },
     select: { session: true, status: true },
     depth: 0,
     pagination: false,
     overrideAccess: true,
   });
-  return docs.map((session) => {
-    const active = reservations.docs.filter(({ session: id }) => id === session.id);
-    const waiting = active.some(({ status }) => status === "waitlisted");
-    const taken = active.filter(({ status }) =>
-      (SEAT_TAKEN as readonly ReservationStatus[]).includes(status),
-    ).length;
-    return {
-      id: session.id,
-      startsAt: new Date(session.startsAt),
-      endsAt: new Date(session.endsAt),
-      location: session.location,
-      seatsLeft: waiting ? 0 : Math.max(0, session.capacity - taken),
-    };
-  });
+  return new Map(
+    sessions.map(({ id, capacity }) => {
+      const active = reservations.docs.filter(({ session }) => session === id);
+      const waiting = active.some(({ status }) => status === "waitlisted");
+      const taken = active.filter(({ status }) =>
+        (SEAT_TAKEN as readonly ReservationStatus[]).includes(status),
+      ).length;
+      return [id, waiting ? 0 : Math.max(0, capacity - taken)];
+    }),
+  );
 }
 
 export type OwnReservation = {

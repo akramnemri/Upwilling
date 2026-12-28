@@ -1,0 +1,95 @@
+import type { CollectionConfig } from "payload";
+
+import { hiddenFromNonStaff, nobody } from "../../core";
+import { ownCompanyOrdersOrCatalogManager } from "../access";
+import { COMPANY_ORDER_STATUS_LABELS, COMPANY_ORDER_STATUSES } from "../company-orders/definitions";
+
+/**
+ * Seats a company ordered in a public session (Task 7.1; AC-03). Personal data: a contact and participants. Nobody writes here
+ * through the API: only this module's services do, with the session locked. The buyer reads their own orders; the academy's
+ * managers read them all. The amount paid and the buyer's email are on the order of the same reference (commerce).
+ */
+export const CompanyOrders: CollectionConfig = {
+  slug: "company-orders",
+  labels: { singular: "Commande d’entreprise", plural: "Commandes d’entreprises" },
+  disableDuplicate: true,
+  defaultSort: "-createdAt",
+  admin: {
+    group: "Catalogue",
+    hidden: hiddenFromNonStaff,
+    useAsTitle: "companyName",
+    defaultColumns: ["companyName", "trainingTitle", "seats", "totalCents", "status", "createdAt"],
+    description:
+      "En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.",
+  },
+  access: {
+    read: ownCompanyOrdersOrCatalogManager,
+    create: nobody,
+    update: nobody,
+    delete: nobody,
+  },
+  fields: [
+    {
+      name: "status",
+      label: "État",
+      type: "select",
+      required: true,
+      index: true,
+      options: COMPANY_ORDER_STATUSES.map((value) => ({
+        value,
+        label: COMPANY_ORDER_STATUS_LABELS[value],
+      })),
+    },
+    {
+      name: "session",
+      label: "Session",
+      type: "relationship",
+      relationTo: "public-sessions",
+      required: true,
+      index: true,
+    },
+    // As they were when ordered: the training may change afterwards.
+    { name: "trainingTitle", label: "Formation", type: "text", required: true },
+    { name: "seats", label: "Nombre de places", type: "number", required: true },
+    {
+      name: "unitPriceCents",
+      label: "Prix par personne (centimes)",
+      type: "number",
+      required: true,
+    },
+    { name: "totalCents", label: "Total (centimes)", type: "number", required: true },
+    { name: "vatNote", label: "Mention de TVA", type: "text", required: true },
+    { name: "paidAt", label: "Payée le", type: "date" },
+    // Not `required`, down to the participants: erased when nobody paid (services/company-order-data.ts).
+    { name: "companyName", label: "Entreprise", type: "text" },
+    { name: "siren", label: "SIREN", type: "text" },
+    { name: "billingAddress", label: "Adresse de facturation", type: "textarea" },
+    { name: "contactName", label: "Contact", type: "text" },
+    {
+      name: "participants",
+      label: "Participants",
+      type: "array",
+      fields: [
+        { name: "name", label: "Nom", type: "text", required: true },
+        { name: "email", label: "E-mail", type: "email", required: true },
+      ],
+    },
+    {
+      // Not required in the database: deleting an account empties it and leaves the order.
+      name: "buyer",
+      label: "Compte",
+      type: "relationship",
+      relationTo: "users",
+      index: true,
+      admin: { hidden: true },
+    },
+    {
+      // Links to the order (« Ventes » → « Commandes »); made by the server, never taken from the browser.
+      name: "orderReference",
+      label: "Référence de la commande",
+      type: "text",
+      required: true,
+      unique: true,
+    },
+  ],
+};

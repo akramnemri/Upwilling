@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getPayloadClient } from "../../../lib/payload-client";
-import { CATALOG_SITE, RESERVATIONS_PATH } from "../../../modules/catalog";
+import { CATALOG_SITE, COMPANY_ORDERS_PATH, RESERVATIONS_PATH } from "../../../modules/catalog";
 import {
   ACCOUNT_PATHS,
   currentUser,
@@ -32,9 +32,14 @@ export default async function AccountPage() {
         Vous êtes connecté avec l’adresse <strong>{user.email}</strong>.
       </Text>
       {tenant === CATALOG_SITE && (
-        <Text>
-          <Link href={RESERVATIONS_PATH}>Mes réservations</Link>
-        </Text>
+        <>
+          <Text>
+            <Link href={RESERVATIONS_PATH}>Mes réservations</Link>
+          </Text>
+          <Text>
+            <Link href={COMPANY_ORDERS_PATH}>Commandes de mon entreprise</Link>
+          </Text>
+        </>
       )}
       {tenant === MEMBERSHIP_SITE && (
         <Text>

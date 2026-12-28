@@ -30,6 +30,8 @@ export async function openPaymentPage(
      * at least 30 minutes left when it opens the page, so allow a few more.
      */
     lifeMinutes?: number;
+    /** Only cards (and the wallets that hold them): for what cannot wait days for a delayed payment, such as a seat. */
+    cardOnly?: boolean;
   },
 ): Promise<string> {
   await assertSiteMaySell(payload, site);
@@ -76,6 +78,7 @@ export async function openPaymentPage(
         success_url: args.successUrl,
         cancel_url: args.cancelUrl,
         ...(expiresAt === undefined ? {} : { expires_at: expiresAt }),
+        ...(args.cardOnly === true ? { allowed_payment_method_types: ["card" as const] } : {}),
       },
       { idempotencyKey: `checkout:${site.tenant}:${order.reference}` },
     );
@@ -94,6 +97,28 @@ export async function openPaymentPage(
     }
   });
   return session.url;
+}
+
+/**
+ * The address of the page already opened for an order, to come back to it: `null` when there is none, or when nobody can pay
+ * on it any more. Unlike a repeated `openPaymentPage`, it works until the page's last minute.
+ */
+export async function findOpenPaymentPage(
+  payload: Payload,
+  stripe: Stripe,
+  site: CommerceSite,
+  reference: string,
+): Promise<string | null> {
+  const order = await findOrder(payload, site.tenantId, reference);
+  if (order?.status !== "awaiting_payment" || !order.stripeSessionId) {
+    return null;
+  }
+  try {
+    const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+    return session.status === "open" ? session.url : null;
+  } catch (error) {
+    throw paymentUnavailable({ tenant: site.tenant, reference }, error);
+  }
 }
 
 /**

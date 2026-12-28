@@ -27,26 +27,50 @@ const REQUIRED_ON_RECEIPTS = {
   registration: "immatriculation",
 } as const;
 
-/** The details still empty, in French. */
-export function missingReceiptDetails(legal: SiteSetting["legal"]): string[] {
-  return Object.entries(REQUIRED_ON_RECEIPTS).flatMap(([field, label]) =>
-    legal?.[field as keyof typeof REQUIRED_ON_RECEIPTS]?.trim() ? [] : [label],
+/** What a company must be told about the academy it pays (Task 7.1), and what its invoice will say (Task 7.4). */
+const REQUIRED_ON_INVOICES = {
+  ...REQUIRED_ON_RECEIPTS,
+  legalForm: "forme juridique",
+  trainingDeclaration: "déclaration d’activité de formation",
+} as const;
+
+type LegalField = keyof typeof REQUIRED_ON_INVOICES;
+
+const missingDetails = (
+  required: Partial<Record<LegalField, string>>,
+  legal: SiteSetting["legal"],
+): string[] =>
+  Object.entries(required).flatMap(([field, label]) =>
+    legal?.[field as LegalField]?.trim() ? [] : [label],
   );
-}
+
+/** The details still empty, in French. */
+export const missingReceiptDetails = (legal: SiteSetting["legal"]): string[] =>
+  missingDetails(REQUIRED_ON_RECEIPTS, legal);
+export const missingInvoiceDetails = (legal: SiteSetting["legal"]): string[] =>
+  missingDetails(REQUIRED_ON_INVOICES, legal);
 
 /**
- * Why « Adhésions ouvertes » or « Dons ouverts » cannot stay ticked, or `true` (ADR-030). In production only: an issued receipt never changes,
- * so a placeholder would stay in it. The payment itself is refused too (membership `mayOpenPayments`).
+ * Why a switch that opens payments cannot stay ticked, or `true` (ADR-030). In production only: an issued receipt or invoice never
+ * changes, so a placeholder would stay in it. The payment itself is refused too (membership `mayOpenPayments`, catalog
+ * `companyOrdersOpen`).
  */
 export function checkPaymentSwitch(
-  what: "les adhésions" | "les dons",
+  what: "les adhésions" | "les dons" | "les commandes d’entreprises",
   isOn: unknown,
   legal: SiteSetting["legal"],
   deployEnv: string,
 ): true | string {
-  const missing = deployEnv === "production" && isOn === true ? missingReceiptDetails(legal) : [];
+  const [documents, missingFor] =
+    what === "les commandes d’entreprises"
+      ? ([
+          "les factures, qui ne peuvent plus changer une fois émises",
+          missingInvoiceDetails,
+        ] as const)
+      : (["les reçus, qui ne peuvent plus changer une fois émis", missingReceiptDetails] as const);
+  const missing = deployEnv === "production" && isOn === true ? missingFor(legal) : [];
   return (
     missing.length === 0 ||
-    `Avant d’ouvrir ${what}, complétez les « Informations légales » ci-dessus : ${missing.join(", ")}. Elles figurent sur les reçus, qui ne peuvent plus changer une fois émis.`
+    `Avant d’ouvrir ${what}, complétez les « Informations légales » ci-dessus : ${missing.join(", ")}. Elles figurent sur ${documents}.`
   );
 }

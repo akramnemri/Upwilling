@@ -28,3 +28,14 @@ export {
   type SessionCard,
 } from "./services/public-sessions";
 export { confirmReservation, type ConfirmResult } from "./services/seats";
+// Seats ordered by a company (Task 7.1).
+export { CompanyOrderButton } from "./components/company-order-button";
+export { CompanyOrderForm } from "./components/company-order-form";
+export { anonymizeCompanyOrders, exportCompanyOrders } from "./services/company-order-data";
+export {
+  findOrderableSession,
+  findOwnCompanyOrders,
+  type OrderableSession,
+  type OwnCompanyOrder,
+} from "./services/company-order-views";
+export { companyOrdersOpen } from "./services/company-orders";
