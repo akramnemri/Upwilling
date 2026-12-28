@@ -33,7 +33,6 @@
 |---|---|---|---|---|
 | `admin` | A / AAAA | VPS IP | Proxied + Cloudflare Access | Task 1.5 (production stack running) |
 | `hooks` | A / AAAA | VPS IP | Proxied (no Access: providers call it) | Task 1.5 |
-| `stats` | A / AAAA | VPS IP | Proxied + Cloudflare Access | Umami (Task 5.8) |
 | `careerboost` | A / AAAA | VPS IP | Proxied | **Career Boost launch (Task 5.9)** |
 | `@` (apex) | A / AAAA | VPS IP | Proxied | **Academy launch (Task 9.5)** |
 | `www` | CNAME | `upwilling.fr` | Proxied | With the apex (Caddy redirects `www` to the apex) |
@@ -67,7 +66,6 @@ cookies would reach it.
 | `careerboost` | A / AAAA | VPS IP | Proxied | Before accepting traffic |
 | `admin` | A / AAAA | VPS IP | Proxied + Cloudflare Access | Before accepting traffic |
 | `hooks` | A / AAAA | VPS IP | Proxied | Before accepting traffic |
-| `stats` | A / AAAA | VPS IP | Proxied + Cloudflare Access | Task 5.8 |
 
 Every recette host is protected (basic auth in Caddy or Cloudflare Access) and sends `X-Robots-Tag: noindex, nofollow`.
 

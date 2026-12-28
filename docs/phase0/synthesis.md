@@ -126,12 +126,13 @@ It blocks AC-03 for individuals.
 
 ### 5. Data plan
 
-- **Recommendation:** keep [ADR-010](../decisions/ADR-010-analytics-umami.md): self-hosted Umami without cookies, plus
-  events recorded by our server without personal data. Write a **one-page list of events** before Task 5.8. Keep the
-  analytics database and the Metabase dashboards for M9.
-- **Reason:** self-hosted and small, and the events must be in the code before launch or the first months are lost. The
-  source document suggested Matomo; ADR-010 replaces it and keeps it as the fallback. Whether Umami can run without a
-  consent banner is **our own assessment, to be validated**, not a confirmed fact.
+- **Recommendation:** count page views ourselves, without any visitor data
+  ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)), plus events recorded by our server without personal data.
+  Keep the analytics database and the Metabase dashboards for M9. _Updated 2026-12-28: this first said Umami, which the
+  supervisor dropped after the study for Task 5.8._
+- **Reason:** nothing more to run, and the events must be in the code before launch or the first months are lost. The
+  source document suggested Matomo, which stays the option to study if visitor statistics are wanted. That our counters
+  need no consent banner is **our own assessment, to be validated**, not a confirmed fact.
 - **Who decides:** the PO chooses the questions the data must answer and how long it is kept. A data analyst writes the
   list and builds the dashboards; the PO must name that person.
 - **Blocks:** Task 5.8, then 7.5 and M9. The source document wanted this plan before development started, so it is
@@ -157,7 +158,7 @@ It blocks AC-03 for individuals.
 | 3 | Launch dates | Career Boost, then academy; conditions, no date yet | PO + supervisor |
 | 4 | Invoicing tool | The accountant's tool, otherwise Pennylane Essentiel | PO + accountant |
 | 4b | Individuals paying online | Not at launch; request form | PO + lawyer |
-| 5 | Data plan | Umami and server events; dashboards in M9 | PO + data analyst |
+| 5 | Data plan | Own page counters and server events; dashboards in M9 | PO + data analyst |
 | 6 | Developer split | A: content and LMS; B: payments and infrastructure | Supervisor + PO |
 
 VLAB is not on this list: ADR-015 already keeps it out of this project.

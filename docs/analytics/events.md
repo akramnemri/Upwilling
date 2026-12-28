@@ -4,16 +4,16 @@ Draft of 2026-12-28, before any code. The PO chooses the questions; the data ana
 the list. **Every choice below is a provisional default, not a decision.** The wording of DA-01 to DA-09 lives in the
 source PDFs, which are not in this repository: check this list against them.
 
-Related: [ADR-010](../decisions/ADR-010-analytics-umami.md), [CNIL self-assessment](cnil-self-assessment.md),
+Related: [ADR-028](../decisions/ADR-028-analytics-own-counters.md), [CNIL self-assessment](cnil-self-assessment.md),
 [plan for Task 5.8](plan-5.8.md).
 
 ## Two separate stores
 
-- **Umami** receives page views only, from the browser.
-- **The `analytics_events` table** in the app database receives business events, written by our server.
+- **Page counters** receive page views only, from the browser: daily numbers, not one row per view.
+- **The `analytics_events` table** receives business events, written by our server.
 
-They are never joined and share no identifier. Business events do **not** go to Umami: the CNIL's self-assessment tool
-excludes measuring conversion and linking audience data with other processing.
+They are never joined and share no identifier: the CNIL's self-assessment tool excludes measuring conversion and linking
+audience data with other processing.
 
 ## Career Boost launch
 
@@ -22,7 +22,7 @@ under "Allowed properties".
 
 | Event | Sent when | From | Allowed properties | Question it answers | Task |
 |---|---|---|---|---|---|
-| `page_view` (Umami's built-in page view, no custom name) | A public page is shown. Never on `/compte/*`, `/admin`, `/dev/*` | Browser | `path` without query or hash; `referrer_domain` | Which pages are read, and which sites send visitors? | 5.8 |
+| `page_view` (adds one to a counter, not stored as an event) | A public page is shown. Never on `/compte/*`, `/admin`, `/dev/*` | Browser | `path` without query or hash; `referrer_domain`, counted separately | Which pages are read, and which sites send visitors? | 5.8 |
 | `volunteer_application_received` | The application is stored (a duplicate does not count) | Server | none | How many people apply each month? | 5.8 (form: 5.4) |
 | `contact_message_received` | The message is stored (both sites; a duplicate does not count) | Server | none | How many people write to us each month? | 5.8 (form: 5.4) |
 | `membership_checkout_started` | Our server has created the Stripe Checkout session | Server | `plan` | How many people start joining? | 5.8 (flow: 5.5) |
@@ -53,7 +53,7 @@ That makes 14 events in total. Catalogue pages are covered by `page_view`.
 
 - English, `snake_case`, `object_past_verb`: `donation_received`, not `newDonation` or `don_recu`.
 - `page_view` is the only exception.
-- 50 characters at most (Umami truncates longer names).
+- 50 characters at most.
 - A name never changes meaning. If the meaning changes, create a new name.
 - Property names are `snake_case`; values come from a fixed list in code, or are true/false. Unknown properties are
   refused by the types and removed at run time.

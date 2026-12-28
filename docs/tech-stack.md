@@ -65,7 +65,7 @@ alternatives. One page for newcomers, the PO and reviewers.
 | Cloudflare R2 | — | planned | Media, private files, off-site backups | Cheap, keeps containers stateless (ADR-008) | — |
 | Brevo | — | planned | Transactional email, sent only from the worker | Free tier at launch; Mailpit catches mail locally (ADR-012) | — |
 | Stripe (two accounts) | — | planned (M5/M7) | Payments | The company and the association are two legal entities; revenue must not mix (ADR-011) | One shared account: mixes the two entities' money |
-| Umami (self-hosted) | — | planned (Task 5.8) | Audience measurement | Cookieless, aims at the CNIL consent exemption, ~2 KB script, runs on our Postgres (ADR-010) | Matomo: heavier (~46 KB, PHP/MariaDB); fallback if the PO needs vendor CNIL papers (ADR-010) |
+| Page counters (our own code) | — | planned (Task 5.8) | Audience measurement | One number per page and day in our Postgres: no cookie, no visitor data, nothing more to run (ADR-028) | Umami: its settings alone cannot meet the CNIL criteria; Matomo: heavier, not assessed |
 | Sentry (EU) + uptime monitor | — | planned (Tasks 1.6b, 1.6c) | Error tracking and outage alerts | Free tier, EU data region, personal data scrubbed, independent from our server (ADR-013) | — |
 
 ## 6. Hosting and operations
