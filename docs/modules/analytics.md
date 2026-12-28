@@ -60,8 +60,8 @@ They are kept apart on purpose: nobody can tell which page a visitor from a give
    is ignored.
 2. The server always answers 204, counted or not. It counts only if all of this holds:
    - `Origin` is the site's own address, and the user agent is not an obvious robot;
-   - the page exists on that site: the sitemap's addresses, the legal templates and the news list (`app/public-paths.ts`),
-     never `/compte`, `/admin` or `/dev`;
+   - the page exists on that site: the sitemap's addresses, the legal templates and the news list (`app/public-paths.ts`).
+     So `/documents` counts but not each file, and `/adhesion` only while « Adhésions ouvertes » is on. Never `/compte`, `/admin` or `/dev`;
    - the site has had fewer than 300 views this minute, all visitors together;
    - « Mesure d'audience » is on, read from the database: off means off at once. Unreadable means off.
 3. A referrer is kept only if it is a public host name other than the site's own: no IP address, port, credentials or path.

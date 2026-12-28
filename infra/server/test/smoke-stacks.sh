@@ -303,6 +303,20 @@ for service in web-upwilling web-careerboost; do
   fi
 done
 recette exec -T cms rm /data/media/.read-test
+# Official documents (Task 5.7, ADR-029): written by cms, read by the association's site, absent from the academy's.
+recette exec -T cms sh -c 'echo smoke > /data/documents/.read-test'
+if [[ $(recette exec -T web-careerboost cat /data/documents/.read-test | tr -d '\r') == "smoke" ]] \
+  && ! recette exec -T web-careerboost sh -c 'touch /data/documents/.write-test' 2>/dev/null; then
+  pass "recette web-careerboost reads the documents volume and cannot write it"
+else
+  fail "recette web-careerboost: wrong access to /data/documents"
+fi
+if recette exec -T web-upwilling test -e /data/documents/.read-test; then
+  fail "recette web-upwilling sees the association's documents"
+else
+  pass "recette web-upwilling does not see the association's documents"
+fi
+recette exec -T cms rm /data/documents/.read-test
 # Readiness follows the database (Task 0.4's deferred check): stopped -> 503, back -> 200.
 recette stop postgres >/dev/null 2>&1
 expect_status 503 recette-admin.upwilling.fr /api/ready "readiness with the database stopped" "${AUTH[@]}"

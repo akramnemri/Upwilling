@@ -12,6 +12,7 @@ import { deleteOldEvents } from "../modules/analytics/services/retention";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
+import { expireMemberships } from "../modules/membership/services/expiry";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner, WORKER_QUEUES } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
@@ -107,6 +108,7 @@ async function main(): Promise<void> {
       { name: "old-form-submissions", run: deleteOldSubmissions },
       { name: "old-analytics-events", run: deleteOldEvents },
       { name: "old-page-counters", run: deleteOldPageCounters },
+      { name: "ended-memberships", run: expireMemberships },
     ],
     everyMs: MAINTENANCE_EVERY_MS,
   });

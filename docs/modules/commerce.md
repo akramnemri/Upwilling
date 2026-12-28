@@ -1,8 +1,8 @@
 # Module `commerce` — payment core and Stripe simulator (base of Task 5.5)
 
 Orders paid online through Stripe Checkout, for both sites. Code: `apps/web/src/modules/commerce`. Decisions: ADR-011
-and its update of 2026-12-28 (everything is simulated until the real accounts and the legal answers exist). Nothing on
-the public sites uses it yet: membership comes with Task 5.5, donations with 5.6, the academy's sales with M7.
+and its update of 2026-12-28 (everything is simulated until the real accounts and the legal answers exist). Used by the
+membership (`docs/modules/membership.md`, Task 5.5); donations come with 5.6, the academy's sales with M7.
 
 ## From the order to the payment
 
@@ -30,9 +30,10 @@ applied and the job stays in error in « Tâches de fond ».
 change, so an update made from an older copy can undo a payment. Use `lockOrder` then `updateLockedOrder`, inside
 `inTransaction`, and decide from the order that `lockOrder` returned.
 
-**To sell something new** (Task 5.5): call `placeOrder` and `openPaymentPage` from a server action (rate limit, kill
-switch), and give what was bought in `jobs/process-stripe-event.ts`, where the status becomes `paid`, passing `req` so
-both are saved together.
+**To sell something new:** call `placeOrder` and `openPaymentPage` from a server action (rate limit, kill switch), and
+add a handler to `processStripeEventTask([...])` in `payload.config.ts`. It is told of every change of an order's status,
+in the same transaction, order locked: pass its `req` everywhere so that both are saved together. `placeOrder` also
+takes a `req`, to save the order with what it pays for. `closePaymentPage` closes a page nobody needs any more.
 
 ## Simulated payments on your computer
 

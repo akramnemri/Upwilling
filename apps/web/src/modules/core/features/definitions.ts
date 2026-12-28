@@ -13,6 +13,7 @@ export const SITE_FEATURES = [
   "forms",
   "seatBooking",
   "audienceMeasurement",
+  "membership",
 ] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
@@ -35,6 +36,7 @@ export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   forms: true,
   seatBooking: true,
   audienceMeasurement: false,
+  membership: false,
 });
 
 type FeatureCopy = {
@@ -70,6 +72,13 @@ export const FEATURE_COPY = {
       "les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
       "d’audience par la direction.",
   },
+  membership: {
+    label: "Adhésions ouvertes (association)",
+    help:
+      "Désactivée par défaut. À activer seulement quand les formules, les montants et le paiement en ligne sont validés " +
+      "par l’association. Couper cette fonction ne touche ni aux adhésions en cours ni aux paiements déjà faits.",
+    offMessage: "Les adhésions en ligne sont momentanément fermées. Merci de réessayer plus tard.",
+  },
 } as const satisfies Readonly<Record<SiteFeature, FeatureCopy>>;
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
@@ -88,5 +97,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     forms: isOn("forms", stored),
     seatBooking: isOn("seatBooking", stored),
     audienceMeasurement: isOn("audienceMeasurement", stored),
+    membership: isOn("membership", stored),
   };
 }

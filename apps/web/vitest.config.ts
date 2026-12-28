@@ -39,6 +39,7 @@ export default defineConfig({
               "postgres://app:app-local-only@127.0.0.1:55432/app_test",
             PAYLOAD_SECRET: "integration-tests-only-not-a-real-secret",
             MEDIA_DIR: join(tmpdir(), "upwilling-integration-media"),
+            DOCUMENTS_DIR: join(tmpdir(), "upwilling-integration-documents"),
           },
           // One file at a time: each rebuilds the same test database in its beforeAll.
           fileParallelism: false,

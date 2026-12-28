@@ -34,6 +34,8 @@ export const RATE_LIMITS = {
   volunteerForm: { name: "volunteer-form:ip", limit: 10, windowMs: HOUR },
   inCompanyRequestForm: { name: "in-company-request-form:ip", limit: 10, windowMs: HOUR },
   seatReservation: { name: "seat-reservation:ip", limit: 20, windowMs: HOUR },
+  // Task 5.5: each attempt may open a payment page at Stripe.
+  membershipPayment: { name: "membership-payment:ip", limit: 20, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;

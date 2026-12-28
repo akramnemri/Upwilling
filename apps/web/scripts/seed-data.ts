@@ -15,7 +15,10 @@ import {
   SEED_BLOCKS_PAGES,
   seedBlocks,
 } from "./seed-blocks-page";
+import { SEED_BUREAU_PAGE } from "./seed-bureau-page";
 import { seedCatalog } from "./seed-catalog";
+import { seedMembershipPlans } from "./seed-membership";
+import { seedDocuments } from "./seed-documents";
 import { seedNews } from "./seed-news";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
@@ -209,6 +212,29 @@ export async function seed(payload: Payload): Promise<SeedResult> {
 
   if (await seedNews(payload, tenantIds, imageIds)) {
     created.push("news");
+  }
+
+  if (await seedMembershipPlans(payload, tenantIds.careerboost)) {
+    created.push("membership-plans");
+  }
+
+  if (await seedDocuments(payload, tenantIds.careerboost)) {
+    created.push("documents:careerboost");
+  }
+
+  const bureau = { tenant: tenantIds.careerboost, ...SEED_BUREAU_PAGE };
+  const existingBureau = await payload.count({
+    collection: "pages",
+    where: { and: [{ tenant: { equals: bureau.tenant } }, { slug: { equals: bureau.slug } }] },
+    overrideAccess: true,
+  });
+  if (existingBureau.totalDocs === 0) {
+    await payload.create({
+      collection: "pages",
+      data: { ...bureau, _status: "published" },
+      overrideAccess: true,
+    });
+    created.push("bureau:careerboost");
   }
 
   return { created };
