@@ -5,7 +5,7 @@ import type {
   PayloadRequest,
 } from "payload";
 
-import type { Media, Page, SiteSetting } from "../../../payload-types";
+import type { Media, Navigation, Page, Redirect, SiteSetting } from "../../../payload-types";
 import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
 import { cacheTag, SITE_SETTINGS_KEY, WHOLE_COLLECTION, type RevalidatedCollection } from "./tags";
 import { queueRevalidation } from "./task";
@@ -25,7 +25,10 @@ type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status"> & {
 };
 
 /** The collections of such documents. */
-type PublishedCollection = Exclude<RevalidatedCollection, "media" | "site-settings">;
+type PublishedCollection = Extract<
+  RevalidatedCollection,
+  "pages" | "trainings" | "trainer-profiles" | "news"
+>;
 
 /**
  * The site a document belongs to. A system lookup (the hook runs for whoever saved, and the tenant id comes from
@@ -211,5 +214,41 @@ export const revalidateSiteSettingsAfterChange: CollectionAfterChangeHook<SiteSe
 }) => {
   const site = await siteOf(req, doc.tenant);
   await queueUnique(req, site === null ? [] : [cacheTag(site, "site-settings", SITE_SETTINGS_KEY)]);
+  return doc;
+};
+
+/** The header and footer are on every page of the site (Task 5.2). */
+export const revalidateNavigationAfterChange: CollectionAfterChangeHook<Navigation> = async ({
+  doc,
+  req,
+}) => {
+  const site = await siteOf(req, doc.tenant);
+  await queueUnique(req, site === null ? [] : [cacheTag(site, "navigation", WHOLE_COLLECTION)]);
+  return doc;
+};
+
+/** A site keeps its redirects as one list; one moved to the other site changes both lists. */
+async function redirectTags(req: PayloadRequest, doc: Redirect | undefined): Promise<string[]> {
+  const site = await siteOf(req, doc?.tenant);
+  return site === null ? [] : [cacheTag(site, "redirects", WHOLE_COLLECTION)];
+}
+
+export const revalidateRedirectsAfterChange: CollectionAfterChangeHook<Redirect> = async ({
+  doc,
+  previousDoc,
+  req,
+}) => {
+  await queueUnique(req, [
+    ...(await redirectTags(req, previousDoc)),
+    ...(await redirectTags(req, doc)),
+  ]);
+  return doc;
+};
+
+export const revalidateRedirectsAfterDelete: CollectionAfterDeleteHook<Redirect> = async ({
+  doc,
+  req,
+}) => {
+  await queueUnique(req, await redirectTags(req, doc));
   return doc;
 };

@@ -2,12 +2,21 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
+import { buildRouteMetadata } from "../../../modules/content";
+import { requestedSite } from "../../../modules/content/server";
 import { getSiteFeatures, requireSite, turnstileKeys } from "../../../modules/core/server";
-import { siteOffersForm } from "../../../modules/forms";
+import { FORM_PATHS, siteOffersForm } from "../../../modules/forms";
 import { FormClosed, VolunteerForm } from "../../../modules/forms/server";
 import { FormPage } from "../form-page";
 
-export const metadata: Metadata = { title: "Devenir bénévole" };
+const TITLE = "Devenir bénévole";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await requestedSite();
+  return site === null
+    ? {}
+    : buildRouteMetadata(site, { title: TITLE, path: FORM_PATHS.volunteer });
+}
 
 /** Volunteer application (CB-07, Task 5.4): Career Boost only, 404 on the academy's site. */
 export default async function VolunteerPage() {
@@ -19,7 +28,7 @@ export default async function VolunteerPage() {
   return (
     <FormPage
       tenant={tenant}
-      title="Devenir bénévole"
+      title={TITLE}
       intro="Vous souhaitez donner un peu de votre temps à l’association ? Présentez-vous en quelques lignes."
     >
       {features.forms ? (

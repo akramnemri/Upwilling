@@ -45,3 +45,22 @@ No foreseen trigger.
   no Next.js draft mode: the containers that serve the public never render a draft. Anyone without the right gets the
   same "not found". Payload's live preview shows it in a frame and refreshes it after each autosave
   (`@payloadcms/live-preview-react@3.94.2`, the official component).
+
+## Update 2026-12-28 — Task 5.2: navigation, legal pages, search engines (provisional, PO unavailable)
+
+- **Navigation**: one `navigation` document per site (menu, button, footer columns), written by the site's editors. A
+  link points at a page (it follows a new address, and disappears while the page is unpublished) or at a typed address.
+  Empty parts keep default links to pages the application always has.
+- **Who publishes the site** is a group of free-text fields in `site-settings`, written by the site's managers. It feeds
+  the footer line and the legal templates; an empty field stays visible as « [À compléter : …] ».
+- **Legal pages**: `/mentions-legales`, `/confidentialite` and `/cookies` show a template (headings, settings,
+  placeholders, `noindex`) until the site publishes its own page at that address. No legal wording in the code: texts,
+  and the headings themselves, are to be validated by the PO and a lawyer.
+- **Redirects**: one list per site, applied only where the site has nothing else at the address (page > redirect > legal
+  template > 404). Permanent (308) by default. A redirect may not lead to a redirected address, which rules out loops.
+- **Canonical addresses, sitemap and sharing links** use the configured `SITE_URL_*`, never the request's Host (ADR-025).
+- **robots.txt**: recette and the admin stay out of search engines through `noindex` on every response. Their robots.txt
+  forbids nothing, on purpose: a crawler that may not open a page never sees its `noindex`. Only production announces
+  the sitemap.
+- **Sharing images**: the page's own (SEO tab), else the site's. The academy's is provisional, drawn from the placeholder
+  mark, until the PO sends the logo files.

@@ -21,7 +21,7 @@ import {
   Trainings,
   VISIBLE_SESSIONS,
 } from "./modules/catalog/payload";
-import { Media, News, Pages } from "./modules/content/payload";
+import { Media, NavigationMenus, News, Pages, Redirects } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
   isSuperAdmin,
@@ -116,6 +116,8 @@ export default buildConfig({
     FormSubmissions,
     PublicSessions,
     SeatReservations,
+    NavigationMenus,
+    Redirects,
     News,
   ],
   editor: lexicalEditor(),
@@ -188,6 +190,12 @@ export default buildConfig({
         [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
         [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
+        // Old addresses of each site, and one header and footer per site (Task 5.2).
+        [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
+        [NavigationMenus.slug]: {
+          isGlobal: true,
+          accessResultOverride: visitorAccessForNonStaff(true),
+        },
         // One settings document per site.
         [SiteSettings.slug]: {
           isGlobal: true,

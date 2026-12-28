@@ -9,10 +9,11 @@ import {
   Text,
 } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { TRAINERS_PATH } from "../../../../modules/catalog";
 import { getPublishedTrainer, requireCatalogSite } from "../../../../modules/catalog/server";
+import { buildRouteMetadata } from "../../../../modules/content";
+import { redirectOrNotFound, requestedSite } from "../../../../modules/content/server";
 import { CATALOG_PARENT, CatalogShell } from "../../formations/catalog-shell";
 import { TrainingGrid } from "../../formations/training-grid";
 
@@ -21,21 +22,23 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await requireCatalogSite();
   const trainer = await getPublishedTrainer(tenant, (await params).slug);
-  return trainer === null
+  const site = await requestedSite();
+  return trainer === null || site === null
     ? {}
-    : {
+    : buildRouteMetadata(site, {
         title: trainer.name,
         description: trainer.headline,
-        alternates: { canonical: `${TRAINERS_PATH}/${trainer.slug}` },
-      };
+        path: `${TRAINERS_PATH}/${trainer.slug}`,
+      });
 }
 
 /** A trainer's public profile (Task 6.1; AC-22): only what staff published, never a contact detail. */
 export default async function TrainerPage({ params }: Props) {
   const tenant = await requireCatalogSite();
-  const trainer = await getPublishedTrainer(tenant, (await params).slug);
+  const { slug } = await params;
+  const trainer = await getPublishedTrainer(tenant, slug);
   if (trainer === null) {
-    notFound();
+    return redirectOrNotFound(tenant, `${TRAINERS_PATH}/${slug}`);
   }
 
   return (

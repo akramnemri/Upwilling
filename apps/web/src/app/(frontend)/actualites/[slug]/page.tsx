@@ -9,10 +9,13 @@ import {
   Text,
 } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
-import { formatNewsDate, NEWS_PATH } from "../../../../modules/content";
-import { getNewsArticle } from "../../../../modules/content/server";
+import { buildRouteMetadata, formatNewsDate, NEWS_PATH } from "../../../../modules/content";
+import {
+  getNewsArticle,
+  redirectOrNotFound,
+  requestedSite,
+} from "../../../../modules/content/server";
 import { requireSite } from "../../../../modules/core/server";
 import { NewsPicture } from "../news-image";
 import { NEWS_LINK, NewsShell } from "../news-shell";
@@ -21,21 +24,24 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await getNewsArticle(await requireSite(), (await params).slug);
-  return article === null
+  const site = await requestedSite();
+  return article === null || site === null
     ? {}
-    : {
+    : buildRouteMetadata(site, {
         title: article.title,
         description: article.summary,
-        alternates: { canonical: `${NEWS_PATH}/${article.slug}` },
-      };
+        path: `${NEWS_PATH}/${article.slug}`,
+        image: article.image,
+      });
 }
 
 /** One article of the requesting site (Task 5.3; CB-05); the other site's articles never show here. */
 export default async function NewsArticlePage({ params }: Props) {
   const tenant = await requireSite();
-  const article = await getNewsArticle(tenant, (await params).slug);
+  const { slug } = await params;
+  const article = await getNewsArticle(tenant, slug);
   if (article === null) {
-    notFound();
+    return redirectOrNotFound(tenant, `${NEWS_PATH}/${slug}`);
   }
   const { date, dateTime } = formatNewsDate(article.publishedOn);
 

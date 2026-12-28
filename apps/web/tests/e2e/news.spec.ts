@@ -65,6 +65,24 @@ for (const [host, own, other, otherHost] of [
   });
 }
 
+test("an article is in its own site's sitemap, with one address and its image for sharing", async ({
+  page,
+  request,
+}) => {
+  const path = `/actualites/${SEED_HIGHLIGHTED_NEWS.careerboost.slug}`;
+  const sitemapOf = async (host: string) =>
+    (await request.get(localUrl(host, "/sitemap.xml"))).text();
+  expect(await sitemapOf(ASSOCIATION)).toContain(`<loc>${localUrl(ASSOCIATION, path)}</loc>`);
+  expect(await sitemapOf(ACADEMY)).not.toContain(path);
+
+  await page.goto(localUrl(ASSOCIATION, `${path}?utm_source=test`));
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    localUrl(ASSOCIATION, path),
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /1200x630/);
+});
+
 test("unknown pages and the other site's articles answer 404", async ({ request }) => {
   for (const [host, path] of [
     [ASSOCIATION, "/actualites?page=99"],

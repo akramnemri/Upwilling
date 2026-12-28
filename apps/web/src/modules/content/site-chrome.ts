@@ -1,16 +1,11 @@
 import type { SiteLink } from "@upwilling/design-system/react";
 
+import type { Navigation, Page } from "../../payload-types";
 import type { TenantSlug } from "../core";
+import { legalEntityLine, LEGAL_LINKS, type LegalDetails } from "./legal-pages";
+import { HOME_PAGE_SLUG } from "./page-rules";
 
-/**
- * Header and footer content of each site (Task 2.4b), until the navigation and footer globals exist
- * in the CMS (Task 5.2). French copy.
- *
- * The legal details are PO inputs (01_ARCHITECTURE.md §6: per-tenant settings). Until the PO gives
- * them, the footer shows a visible placeholder, never invented details, and this content is only
- * rendered on `/dev/site` (refused in production). Before a public page uses it, every
- * `PLACEHOLDER_*` value must be replaced.
- */
+/** Header and footer of a site, as the design-system components take them. French copy. */
 export interface SiteChromeContent {
   /** Accessible name of the logo link, e.g. "UpWilling, accueil". */
   homeLabel: string;
@@ -18,7 +13,6 @@ export interface SiteChromeContent {
   skipLinkLabel: string;
   navLabel: string;
   menuLabel: string;
-  /** Anchors of the page's sections (one-page home) or the site's main pages. */
   items: readonly SiteLink[];
   cta: SiteLink | null;
   footer: {
@@ -29,67 +23,91 @@ export interface SiteChromeContent {
   };
 }
 
-/** Shown instead of the legal entity line until the PO sends the real details. */
-export const PLACEHOLDER_LEGAL_ENTITY =
-  "[À compléter par le PO] Raison sociale, forme juridique, adresse du siège, numéro SIRET";
-
-// Pages written in Task 5.2 (legal page templates); the links point at their future paths.
-const LEGAL_LINKS: readonly SiteLink[] = [
-  { label: "Mentions légales", href: "/mentions-legales" },
-  { label: "Confidentialité", href: "/confidentialite" },
-  { label: "Cookies", href: "/cookies" },
-];
-
 const COMMON = {
   skipLinkLabel: "Aller au contenu",
   navLabel: "Navigation principale",
   menuLabel: "Menu",
 } as const;
 
-const ACADEMY_ITEMS: readonly SiteLink[] = [
-  { label: "Formations", href: "#formations" },
-  { label: "Méthode", href: "#methode" },
-  { label: "Tarifs", href: "#tarifs" },
-  { label: "Questions fréquentes", href: "#faq" },
-];
+const HOME: SiteLink = { label: "Accueil", href: "/" };
+const CONTACT: SiteLink = { label: "Nous contacter", href: "/contact" };
 
-const ASSOCIATION_ITEMS: readonly SiteLink[] = [
-  { label: "L’association", href: "#association" },
-  { label: "Nos actions", href: "#actions" },
-  { label: "Actualités", href: "#actualites" },
-  { label: "Questions fréquentes", href: "#faq" },
-];
-
-export const SITE_CHROME: Readonly<Record<TenantSlug, SiteChromeContent>> = {
+/**
+ * What a site shows until its navigation is filled in the admin (Task 5.2): only pages the application itself
+ * always has, so no link leads nowhere.
+ */
+const DEFAULT_LINKS: Readonly<
+  Record<TenantSlug, { homeLabel: string; items: readonly SiteLink[]; cta: SiteLink }>
+> = {
   upwilling: {
-    ...COMMON,
     homeLabel: "UpWilling, accueil",
-    items: ACADEMY_ITEMS,
-    cta: { label: "Demander un devis", href: "#contact" },
-    footer: {
-      columns: [
-        { title: "Le centre de formation", links: ACADEMY_ITEMS },
-        { title: "Contact", links: [{ label: "Demander un devis", href: "#contact" }] },
-      ],
-      legalNavLabel: "Informations légales",
-      legalLinks: LEGAL_LINKS,
-      // The academy line also needs the training organization's declaration number (01 §6).
-      legalEntity: `${PLACEHOLDER_LEGAL_ENTITY}, numéro de déclaration d’activité`,
-    },
+    items: [HOME, { label: "Formations", href: "/formations" }],
+    cta: CONTACT,
   },
   careerboost: {
-    ...COMMON,
     homeLabel: "UpWilling Career Boost, accueil",
-    items: ASSOCIATION_ITEMS,
-    cta: { label: "Adhérer", href: "#adherer" },
-    footer: {
-      columns: [
-        { title: "L’association", links: ASSOCIATION_ITEMS },
-        { title: "Nous rejoindre", links: [{ label: "Adhérer", href: "#adherer" }] },
-      ],
-      legalNavLabel: "Informations légales",
-      legalLinks: LEGAL_LINKS,
-      legalEntity: PLACEHOLDER_LEGAL_ENTITY,
-    },
+    items: [
+      HOME,
+      { label: "Actualités", href: "/actualites" },
+      { label: "Devenir bénévole", href: "/benevolat" },
+    ],
+    cta: CONTACT,
   },
 };
+
+type NavigationLink = {
+  label?: string | null;
+  page?: number | Page | null;
+  href?: string | null;
+};
+
+/**
+ * A link chosen in the admin, or null when there is nothing to open: an unfinished link, or a page that visitors
+ * cannot read (unpublished, deleted). The page is read with a visitor's rights, so an unpublished one stays an id.
+ */
+function toLink(link: NavigationLink | null | undefined): SiteLink | null {
+  if (!link?.label) {
+    return null;
+  }
+  if (typeof link.page === "object" && link.page !== null) {
+    const { slug } = link.page;
+    return { label: link.label, href: slug === HOME_PAGE_SLUG ? "/" : `/${slug}` };
+  }
+  return typeof link.page !== "number" && link.href ? { label: link.label, href: link.href } : null;
+}
+
+const toLinks = (links: readonly NavigationLink[] | null | undefined): SiteLink[] =>
+  (links ?? []).map(toLink).filter((link) => link !== null);
+
+/**
+ * The header and footer of `tenant` (Task 5.2): its navigation document over the defaults, part by part. An empty
+ * menu, or an empty list of footer columns, means "not filled in yet" and keeps the default one. The button belongs
+ * to the menu: with a menu of its own, a site without a button shows none.
+ */
+export function buildSiteChrome(
+  tenant: TenantSlug,
+  navigation: Pick<Navigation, "items" | "button" | "footerColumns"> | null,
+  legal: LegalDetails | null,
+): SiteChromeContent {
+  const { homeLabel, ...defaults } = DEFAULT_LINKS[tenant];
+  const hasMenu = (navigation?.items ?? []).length > 0;
+  const hasColumns = (navigation?.footerColumns ?? []).length > 0;
+
+  return {
+    ...COMMON,
+    homeLabel,
+    items: hasMenu ? toLinks(navigation?.items) : defaults.items,
+    cta: hasMenu ? toLink(navigation?.button) : defaults.cta,
+    footer: {
+      columns: hasColumns
+        ? (navigation?.footerColumns ?? [])
+            .map(({ title, links }) => ({ title, links: toLinks(links) }))
+            // A column whose pages are all unpublished would be a title over nothing.
+            .filter(({ links }) => links.length > 0)
+        : [{ title: "Le site", links: [...defaults.items, defaults.cta] }],
+      legalNavLabel: "Informations légales",
+      legalLinks: LEGAL_LINKS,
+      legalEntity: legalEntityLine(tenant, legal),
+    },
+  };
+}

@@ -14,13 +14,19 @@ import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
 import {
+  buildRouteMetadata,
   formatNewsDate,
   NEWS_PATH,
   newsHref,
   parseNewsPage,
   UNDER_CONSTRUCTION,
 } from "../../../modules/content";
-import { getHighlightedNews, getNewsPage, type NewsCard } from "../../../modules/content/server";
+import {
+  getHighlightedNews,
+  getNewsPage,
+  requestedSite,
+  type NewsCard,
+} from "../../../modules/content/server";
 import type { TenantSlug } from "../../../modules/core";
 import { otherSiteUrl, requireSite } from "../../../modules/core/server";
 import { NewsPicture } from "./news-image";
@@ -35,12 +41,16 @@ const TITLE = "Actualités";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const tenant = await requireSite();
+  const site = await requestedSite();
+  if (site === null) {
+    return {};
+  }
   const page = parseNewsPage((await searchParams).page) ?? 1;
-  return {
+  return buildRouteMetadata(site, {
     title: page > 1 ? `${TITLE} (page ${page})` : TITLE,
     description: `Les actualités de ${UNDER_CONSTRUCTION[tenant].siteName}.`,
-    alternates: { canonical: newsHref(page) },
-  };
+    path: newsHref(page),
+  });
 }
 
 /** The news of the requesting site (Task 5.3; CB-05), featured first, page number in the address. */

@@ -17,18 +17,24 @@ export const PAGE_SLUG_MAX_LENGTH = 80;
  */
 export const HOME_PAGE_SLUG = "accueil";
 
-/**
- * Addresses taken by the application itself, on both sites: a route folder wins over a page on every host, so a page
- * there could be published but never displayed. Every folder directly under `src/app` and `public/` must be listed
- * (page-rules.test.ts checks it).
- */
-const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+// Never pages, whatever follows in the address.
+const APPLICATION_FOLDERS: ReadonlySet<string> = new Set([
+  "_next",
   "admin",
   "api",
   "apercu",
   "brands",
   "compte",
   "dev",
+]);
+
+/**
+ * Addresses taken by the application itself, on both sites: a route folder wins over a page on every host, so a page
+ * there could be published but never displayed. Every folder directly under `src/app` and `public/` must be listed
+ * (page-rules.test.ts checks it).
+ */
+const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  ...APPLICATION_FOLDERS,
   // News list (Task 5.3), forms (Task 5.4), training catalogue (Task 6.1).
   "actualites",
   "benevolat",
@@ -36,6 +42,11 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "formateurs",
   "formations",
 ]);
+
+export const isReservedSlug = (slug: string): boolean => RESERVED_SLUGS.has(slug);
+
+/** Folders where every address belongs to the application, not only the folder's own (redirect-rules.ts). */
+export const isApplicationFolder = (name: string): boolean => APPLICATION_FOLDERS.has(name);
 
 /**
  * Why `slug` cannot be a page's address, in French for the editor, or null when it can. Short: the admin shows it in

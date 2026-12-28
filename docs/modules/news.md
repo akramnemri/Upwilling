@@ -11,6 +11,9 @@ also serve the academy's blog (Task 6.4). Public pages, on both sites: `/actuali
 - **Image:** optional, from the article's own site only (as in the page builder). Cropped to 1200 × 630 on cards, whole on
   the article.
 
+- **Menu, search engines, sharing** (Task 5.2): `/actualites` is in the association's default menu, not in the academy's.
+  The sitemap lists the articles of its site. A shared article shows its own image. An old address follows « Redirections ».
+
 ## Who can do what
 
 |                                            | Visitor, public account, trainer | Editor of the site | Manager of the site | Super admin |

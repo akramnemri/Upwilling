@@ -1,7 +1,7 @@
 import { Container, Heading, Section, Stack } from "@upwilling/design-system/react";
 import type { ReactNode } from "react";
 
-import { SiteLayout } from "../../../modules/content";
+import { SiteLayout } from "../../../modules/content/server";
 import type { TenantSlug } from "../../../modules/core";
 
 /** The frame of every account page (Task 3.4b): the site's header and footer, a narrow column, one title. */

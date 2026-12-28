@@ -5,22 +5,20 @@ import { notFound, redirect } from "next/navigation";
 import { getEnv } from "../../lib/env";
 import {
   buildPageMetadata,
-  SiteLayout,
   UNDER_CONSTRUCTION,
   UnderConstructionPage,
 } from "../../modules/content";
-import { getHomePage, PageContent } from "../../modules/content/server";
+import { getHomePage, PageContent, requestedSite, SiteLayout } from "../../modules/content/server";
 import { resolveHost } from "../../modules/core";
 import { getSiteFeatures } from "../../modules/core/server";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const rawHost = (await headers()).get("host");
-  const { DEPLOY_ENV: deployEnv } = getEnv();
-  const target = resolveHost(rawHost, deployEnv);
-  const page = target?.kind === "site" ? await getHomePage(target.tenant) : null;
-  return target?.kind === "site" && page !== null
-    ? buildPageMetadata(page, { target, rawHost, deployEnv })
-    : {};
+  const site = await requestedSite();
+  if (site === null) {
+    return {};
+  }
+  const page = await getHomePage(site.target.tenant);
+  return page === null ? { alternates: { canonical: "/" } } : buildPageMetadata(page, site);
 }
 
 // Public sites: the home page published in the admin (Task 5.1), or the branded "under construction" page

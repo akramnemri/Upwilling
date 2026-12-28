@@ -7,17 +7,12 @@ import type { ReactNode } from "react";
 
 import { getEnv } from "../../lib/env";
 import { brandForHost, buildSiteMetadata } from "../../modules/content";
+import { requestedSite } from "../../modules/content/server";
 import { resolveHost } from "../../modules/core";
 import styles from "./layout.module.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const rawHost = (await headers()).get("host");
-  const { DEPLOY_ENV } = getEnv();
-  return buildSiteMetadata({
-    target: resolveHost(rawHost, DEPLOY_ENV),
-    rawHost,
-    deployEnv: DEPLOY_ENV,
-  });
+  return buildSiteMetadata(await requestedSite());
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

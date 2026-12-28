@@ -3,9 +3,14 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { TENANT_SLUGS, type HostTarget } from "../core";
+import { TENANT_SLUGS, type HostTarget, type TenantSlug } from "../core";
 import { isIndexable } from "./indexing";
-import { buildSiteMetadata, siteOrigin } from "./site-metadata";
+import {
+  buildRouteMetadata,
+  buildSiteMetadata,
+  siteOrigin,
+  type SiteRequest,
+} from "./site-metadata";
 import { UNDER_CONSTRUCTION } from "./under-construction";
 
 const UPWILLING: HostTarget = { kind: "site", tenant: "upwilling" };
@@ -33,76 +38,77 @@ describe("isIndexable", () => {
   });
 });
 
+const request = (tenant: TenantSlug, indexable = false): SiteRequest => ({
+  target: { kind: "site", tenant },
+  origin: `https://${tenant}.example.test`,
+  indexable,
+});
+
 describe("buildSiteMetadata", () => {
   it("uses the brand of the host for title, description and Open Graph", () => {
-    const metadata = buildSiteMetadata({
-      target: CAREERBOOST,
-      rawHost: "careerboost.localhost:3000",
-      deployEnv: "local",
-    });
+    const metadata = buildSiteMetadata(request("careerboost"));
     expect(metadata.title).toBe("UpWilling Career Boost — Association");
     expect(metadata.description).toBe(UNDER_CONSTRUCTION.careerboost.description);
     expect(metadata.openGraph).toMatchObject({
       type: "website",
       locale: "fr_FR",
       siteName: "UpWilling Career Boost",
+      images: [{ url: "/brands/careerboost/og.png" }],
     });
-    expect(metadata.metadataBase?.toString()).toBe("http://careerboost.localhost:3000/");
+    expect(metadata.metadataBase?.toString()).toBe("https://careerboost.example.test/");
   });
 
   it("never mixes brands: the academy host gets the academy title", () => {
-    const metadata = buildSiteMetadata({
-      target: UPWILLING,
-      rawHost: "upwilling.localhost:3000",
-      deployEnv: "local",
-    });
+    const metadata = buildSiteMetadata(request("upwilling"));
     expect(metadata.title).toBe("UpWilling — Centre de formation");
     expect(JSON.stringify(metadata)).not.toContain("Career Boost");
   });
 
-  it("is noindex outside production and indexable in production", () => {
-    const local = buildSiteMetadata({
-      target: UPWILLING,
-      rawHost: "upwilling.localhost",
-      deployEnv: "local",
+  it("follows the request's indexing rule, and never indexes a host without a site", () => {
+    expect(buildSiteMetadata(request("upwilling")).robots).toEqual({ index: false, follow: false });
+    expect(buildSiteMetadata(request("upwilling", true)).robots).toEqual({
+      index: true,
+      follow: true,
     });
-    const recette = buildSiteMetadata({
-      target: UPWILLING,
-      rawHost: "upwilling.fr",
-      deployEnv: "recette",
-    });
-    const production = buildSiteMetadata({
-      target: UPWILLING,
-      rawHost: "upwilling.fr",
-      deployEnv: "production",
-    });
-    expect(local.robots).toEqual({ index: false, follow: false });
-    expect(recette.robots).toEqual({ index: false, follow: false });
-    expect(production.robots).toEqual({ index: true, follow: true });
+    expect(buildSiteMetadata(null).robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe("buildRouteMetadata", () => {
+  const page = { title: "Contact", path: "/contact" };
+
+  it("names the page and gives its one official address", () => {
+    const metadata = buildRouteMetadata(request("upwilling", true), page);
+    expect(metadata.title).toBe("Contact — UpWilling");
+    expect(metadata.alternates).toEqual({ canonical: "/contact" });
+    expect(metadata.openGraph).toMatchObject({ title: metadata.title, url: "/contact" });
+    expect(metadata.robots).toEqual({ index: true, follow: true });
   });
 
-  it("keeps the admin host out of search engines, even in production", () => {
-    const metadata = buildSiteMetadata({
-      target: ADMIN,
-      rawHost: "admin.upwilling.fr",
-      deployEnv: "production",
-    });
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+  it("can keep one page out of search engines, never put one in", () => {
+    const off = { index: false, follow: false };
+    expect(
+      buildRouteMetadata(request("upwilling", true), { ...page, indexed: false }).robots,
+    ).toEqual(off);
+    expect(buildRouteMetadata(request("upwilling"), { ...page, indexed: true }).robots).toEqual(
+      off,
+    );
   });
 });
 
 describe("siteOrigin", () => {
-  it("keeps the port locally and uses HTTPS without port elsewhere", () => {
-    expect(siteOrigin("upwilling.localhost:3100", "local")).toBe("http://upwilling.localhost:3100");
-    expect(siteOrigin("upwilling.localhost", "local")).toBe("http://upwilling.localhost");
-    expect(siteOrigin("careerboost.upwilling.fr", "production")).toBe(
-      "https://careerboost.upwilling.fr",
-    );
+  it("keeps the address in use locally, with its port", () => {
+    const local = (rawHost: string | null) =>
+      siteOrigin(rawHost, "local", () => "https://configured.example.test");
+    expect(local("upwilling.localhost:3100")).toBe("http://upwilling.localhost:3100");
+    expect(local("upwilling.localhost")).toBe("http://upwilling.localhost");
+    expect(local(null)).toBeNull();
+    expect(local("evil.example/path")).toBeNull();
   });
 
-  it("returns null for a host that is not a plain hostname", () => {
-    expect(siteOrigin(null, "local")).toBeNull();
-    expect(siteOrigin("evil.example/path", "production")).toBeNull();
+  it("uses the configured address elsewhere, whatever the Host says", () => {
+    const configured = "https://recette.example.test:8443";
+    expect(siteOrigin("careerboost.upwilling.fr", "recette", () => configured)).toBe(configured);
   });
 });
 
@@ -111,7 +117,7 @@ describe("UNDER_CONSTRUCTION content", () => {
     const content = UNDER_CONSTRUCTION[tenant];
 
     it(`${tenant}: every referenced file exists in public/`, () => {
-      const files = [content.icon.src, content.appleIcon, content.logo?.src, content.ogImage?.src];
+      const files = [content.icon.src, content.appleIcon, content.logo?.src, content.ogImage.src];
       for (const file of files.filter((value) => value !== null && value !== undefined)) {
         expect(existsSync(join(PUBLIC_DIR, file)), file).toBe(true);
       }

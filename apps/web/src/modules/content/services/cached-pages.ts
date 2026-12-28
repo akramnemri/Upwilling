@@ -2,14 +2,34 @@ import { unstable_cache } from "next/cache";
 
 import type { Page } from "../../../payload-types";
 import { cacheTag, WHOLE_COLLECTION, type TenantSlug } from "../../core";
-import { PAGE_SLUG_PATTERN } from "../page-rules";
-import { findPublishedPage, findPublishedPageSlugs } from "./pages";
+import { HOME_PAGE_SLUG, PAGE_SLUG_PATTERN } from "../page-rules";
+import { findPublishedPage, listPublishedPages } from "./pages";
 
 /**
  * Safety net (plan D4): cached page data is read again from the database at most an hour later, even if a
  * revalidation from the worker never arrived.
  */
 export const PUBLISHED_PAGE_TTL_SECONDS = 3600;
+
+const publishedPages = (tenant: TenantSlug) =>
+  unstable_cache(() => listPublishedPages(tenant), ["content:published-pages", tenant], {
+    tags: [cacheTag(tenant, "pages", WHOLE_COLLECTION)],
+    revalidate: PUBLISHED_PAGE_TTL_SECONDS,
+  })();
+
+/** The site's own pages for its sitemap (Task 5.2). `/` always answers, with or without a published home page. */
+export async function listSitemapPages(
+  tenant: TenantSlug,
+): Promise<{ path: string; updatedAt?: string }[]> {
+  const pages = await publishedPages(tenant);
+  const home = pages.find(({ slug }) => slug === HOME_PAGE_SLUG);
+  return [
+    { path: "/", ...(home === undefined ? {} : { updatedAt: home.updatedAt }) },
+    ...pages
+      .filter((page) => page !== home)
+      .map(({ slug, updatedAt }) => ({ path: `/${slug}`, updatedAt })),
+  ];
+}
 
 /**
  * Cached reads of published pages for the web containers (01_ARCHITECTURE.md §5.4, Task 3.5b). Next.js' data
@@ -25,15 +45,8 @@ export async function getPublishedPage(tenant: TenantSlug, slug: string): Promis
   if (!PAGE_SLUG_PATTERN.test(slug)) {
     return null;
   }
-  const slugs = await unstable_cache(
-    () => findPublishedPageSlugs(tenant),
-    ["content:published-page-slugs", tenant],
-    {
-      tags: [cacheTag(tenant, "pages", WHOLE_COLLECTION)],
-      revalidate: PUBLISHED_PAGE_TTL_SECONDS,
-    },
-  )();
-  if (!slugs.includes(slug)) {
+  const pages = await publishedPages(tenant);
+  if (!pages.some((page) => page.slug === slug)) {
     return null;
   }
   return unstable_cache(

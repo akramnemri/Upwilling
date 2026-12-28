@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 
 import { cacheTag, TENANT_SLUGS, WHOLE_COLLECTION, type TenantSlug } from "../../core";
 import { PUBLISHED_PAGE_TTL_SECONDS } from "./cached-pages";
+import { NEWS_PATH } from "../news";
 import {
   findNewsHighlightedBy,
   findPublishedNews,
@@ -32,6 +33,12 @@ const media = (tenant: TenantSlug) => cacheTag(tenant, "media", WHOLE_COLLECTION
 
 const newsSlugs = (tenant: TenantSlug) =>
   cached(() => findPublishedNewsSlugs(tenant), ["content:news-slugs", tenant], [allNews(tenant)]);
+
+/** Every news address of a site, for its sitemap (Task 5.2). None while there is no article. */
+export async function listNewsPaths(tenant: TenantSlug): Promise<string[]> {
+  const slugs = await newsSlugs(tenant);
+  return slugs.length === 0 ? [] : [NEWS_PATH, ...slugs.map((slug) => `${NEWS_PATH}/${slug}`)];
+}
 
 export type NewsPage = { readonly articles: readonly NewsCard[]; readonly totalPages: number };
 
