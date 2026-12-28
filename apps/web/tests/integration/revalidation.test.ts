@@ -277,6 +277,81 @@ describe("editorial changes queue revalidations (cms container)", () => {
     ]);
   });
 
+  // Payload hands the hook the pending draft as "previous": the page visitors see must be refreshed all the same.
+  it("a published page with a pending draft is refreshed when unpublished, renamed or deleted", async () => {
+    const asStaff = { overrideAccess: false, user: staff.upwilling } as const;
+    const publishedWithDraft = async (slug: string, draft: { title: string; slug?: string }) => {
+      const { id } = await payload.create({
+        collection: "pages",
+        data: { title: slug, slug, tenant: tenantId.upwilling, _status: "published" },
+        ...asStaff,
+      });
+      await payload.update({ collection: "pages", id, data: draft, draft: true, ...asStaff });
+      await clearQueue();
+      return id;
+    };
+    const refreshed = (...slugs: string[]) => [
+      { site: "upwilling", tags: ["*", ...slugs].map((slug) => `upwilling:pages:${slug}`) },
+    ];
+
+    const id = await publishedWithDraft("retiree", { title: "Suite" });
+    await payload.update({ collection: "pages", id, data: { _status: "draft" }, ...asStaff });
+    expect(await queuedRevalidations()).toEqual(refreshed("retiree"));
+    await clearQueue();
+    // Off the site now: what follows concerns no visitor.
+    await payload.update({
+      collection: "pages",
+      id,
+      data: { title: "Encore" },
+      draft: true,
+      ...asStaff,
+    });
+    expect(await queuedRevalidations()).toEqual([]);
+
+    const renamed = await publishedWithDraft("adresse-a", { title: "B", slug: "adresse-b" });
+    await payload.update({
+      collection: "pages",
+      id: renamed,
+      data: { _status: "published" },
+      ...asStaff,
+    });
+    expect(await queuedRevalidations()).toEqual(refreshed("adresse-a", "adresse-b"));
+
+    const deleted = await publishedWithDraft("supprimee", { title: "Suite" });
+    await payload.delete({ collection: "pages", id: deleted, ...asStaff });
+    expect(await queuedRevalidations()).toEqual(refreshed("supprimee"));
+  });
+
+  it("trainings follow the same rule: a draft queues nothing, unpublishing does", async () => {
+    const asStaff = { overrideAccess: false, user: staff.upwilling } as const;
+    const training = (
+      await payload.find({
+        collection: "trainings",
+        where: { _status: { equals: "published" } },
+        depth: 0,
+        limit: 1,
+        overrideAccess: true,
+      })
+    ).docs[0];
+    const id = training?.id ?? Number.NaN;
+    await payload.update({
+      collection: "trainings",
+      id,
+      data: { title: "En préparation" },
+      draft: true,
+      ...asStaff,
+    });
+    expect(await queuedRevalidations()).toEqual([]);
+    const unpublished = [
+      {
+        site: "upwilling",
+        tags: ["upwilling:trainings:*", `upwilling:trainings:${training?.slug}`],
+      },
+    ];
+    await payload.update({ collection: "trainings", id, data: { _status: "draft" }, ...asStaff });
+    expect(await queuedRevalidations()).toEqual(unpublished);
+  });
+
   it("a change to a site's settings queues that site's settings tag", async () => {
     const settings = await payload.find({
       collection: "site-settings",

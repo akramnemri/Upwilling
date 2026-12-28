@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 
 import { TENANT_SLUGS, type HostTarget, type TenantSlug } from "../core";
 import { isIndexable } from "./indexing";
-import { buildRouteMetadata, buildSiteMetadata, siteOrigin, type SiteRequest } from "./site-metadata";
+import {
+  buildRouteMetadata,
+  buildSiteMetadata,
+  siteOrigin,
+  type SiteRequest,
+} from "./site-metadata";
 import { UNDER_CONSTRUCTION } from "./under-construction";
 
 const UPWILLING: HostTarget = { kind: "site", tenant: "upwilling" };
@@ -82,30 +87,28 @@ describe("buildRouteMetadata", () => {
 
   it("can keep one page out of search engines, never put one in", () => {
     const off = { index: false, follow: false };
-    expect(buildRouteMetadata(request("upwilling", true), { ...page, indexed: false }).robots).toEqual(off);
-    expect(buildRouteMetadata(request("upwilling"), { ...page, indexed: true }).robots).toEqual(off);
+    expect(
+      buildRouteMetadata(request("upwilling", true), { ...page, indexed: false }).robots,
+    ).toEqual(off);
+    expect(buildRouteMetadata(request("upwilling"), { ...page, indexed: true }).robots).toEqual(
+      off,
+    );
   });
 });
 
 describe("siteOrigin", () => {
   it("keeps the address in use locally, with its port", () => {
-    const local = { DEPLOY_ENV: "local" } as const;
-    expect(siteOrigin("upwilling", "upwilling.localhost:3100", local)).toBe(
-      "http://upwilling.localhost:3100",
-    );
-    expect(siteOrigin("upwilling", "upwilling.localhost", local)).toBe("http://upwilling.localhost");
-    expect(siteOrigin("upwilling", null, local)).toBeNull();
-    expect(siteOrigin("upwilling", "evil.example/path", local)).toBeNull();
+    const local = (rawHost: string | null) =>
+      siteOrigin(rawHost, "local", () => "https://configured.example.test");
+    expect(local("upwilling.localhost:3100")).toBe("http://upwilling.localhost:3100");
+    expect(local("upwilling.localhost")).toBe("http://upwilling.localhost");
+    expect(local(null)).toBeNull();
+    expect(local("evil.example/path")).toBeNull();
   });
 
   it("uses the configured address elsewhere, whatever the Host says", () => {
-    const env = {
-      DEPLOY_ENV: "recette",
-      SITE_URL_CAREERBOOST: "https://recette.example.test:8443",
-    } as const;
-    expect(siteOrigin("careerboost", "careerboost.upwilling.fr", env)).toBe(
-      "https://recette.example.test:8443",
-    );
+    const configured = "https://recette.example.test:8443";
+    expect(siteOrigin("careerboost.upwilling.fr", "recette", () => configured)).toBe(configured);
   });
 });
 

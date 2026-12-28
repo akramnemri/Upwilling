@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import type { Env } from "../../lib/env";
-import { normalizeHost, siteUrl, type HostTarget, type TenantSlug } from "../core";
+import { normalizeHost, type HostTarget } from "../core";
 import { UNDER_CONSTRUCTION } from "./under-construction";
 
 export const NO_INDEX = { index: false, follow: false } as const;
@@ -100,16 +100,15 @@ export function buildRouteMetadata(
 
 /**
  * The public address of a site. Deployed sites: the configured one, never the request's Host, which the proxy may
- * have rewritten (ADR-025, core `siteUrl`). Locally: the address in use, with its port. Null when it is not a plain
- * hostname.
+ * have rewritten (ADR-025). Locally: the address in use, with its port. Null when it is not a plain hostname.
  */
 export function siteOrigin(
-  tenant: TenantSlug,
   rawHost: string | null,
-  env: Pick<Env, "DEPLOY_ENV" | "SITE_URL_UPWILLING" | "SITE_URL_CAREERBOOST">,
+  deployEnv: Env["DEPLOY_ENV"],
+  configured: () => string,
 ): string | null {
-  if (env.DEPLOY_ENV !== "local") {
-    return siteUrl(tenant, env);
+  if (deployEnv !== "local") {
+    return configured();
   }
   const host = normalizeHost(rawHost);
   if (host === null || rawHost === null) {

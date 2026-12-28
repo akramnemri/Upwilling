@@ -7,14 +7,18 @@
  * Next.js imports, so the collection config, the pages and the tests can all use it.
  */
 
-export const SITE_FEATURES = ["signUp", "demoSection"] as const;
+export const SITE_FEATURES = ["signUp", "demoSection", "forms"] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
 
 export type SiteFeatures = Readonly<Record<SiteFeature, boolean>>;
 
 /** Every feature on: the value used when a site's settings cannot be read (fail-open). */
-export const ALL_FEATURES_ON: SiteFeatures = Object.freeze({ signUp: true, demoSection: true });
+export const ALL_FEATURES_ON: SiteFeatures = Object.freeze({
+  signUp: true,
+  demoSection: true,
+  forms: true,
+});
 
 /** Admin labels and what visitors read when the feature is off (copy to be validated by the PO). */
 export const FEATURE_COPY: Readonly<Record<SiteFeature, { label: string; offMessage: string }>> = {
@@ -26,6 +30,10 @@ export const FEATURE_COPY: Readonly<Record<SiteFeature, { label: string; offMess
     label: "Démonstration : bloc « Contact » de la page d’accueil",
     offMessage: "Cette rubrique est momentanément indisponible.",
   },
+  forms: {
+    label: "Formulaires ouverts (contact, candidature bénévole)",
+    offMessage: "Ce formulaire est momentanément fermé. Merci de réessayer plus tard.",
+  },
 };
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
@@ -36,5 +44,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
   return {
     signUp: stored?.signUp !== false,
     demoSection: stored?.demoSection !== false,
+    forms: stored?.forms !== false,
   };
 }

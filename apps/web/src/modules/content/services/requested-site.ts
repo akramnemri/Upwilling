@@ -3,6 +3,7 @@ import { cache } from "react";
 
 import { getEnv } from "../../../lib/env";
 import { resolveHost } from "../../core";
+import { siteUrl } from "../../core/server";
 import { isIndexable } from "../indexing";
 import { siteOrigin, type SiteRequest } from "../site-metadata";
 
@@ -15,7 +16,7 @@ export const requestedSite = cache(
     return target?.kind === "site"
       ? {
           target,
-          origin: siteOrigin(target.tenant, rawHost, env),
+          origin: siteOrigin(rawHost, env.DEPLOY_ENV, () => siteUrl(target.tenant, env)),
           indexable: isIndexable(target, env.DEPLOY_ENV),
         }
       : null;

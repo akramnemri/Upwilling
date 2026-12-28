@@ -15,6 +15,7 @@ import {
   SEED_BLOCKS_PAGES,
   seedBlocks,
 } from "./seed-blocks-page";
+import { seedCatalog } from "./seed-catalog";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
 // They all share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
@@ -66,7 +67,10 @@ export const SEED_PAGES = {
 } as const;
 
 /** An old address of the association's site (Task 5.2). */
-export const SEED_REDIRECT = { from: "/ancien-site/qui-sommes-nous", to: `/${SEED_PAGE_SLUG}` } as const;
+export const SEED_REDIRECT = {
+  from: "/ancien-site/qui-sommes-nous",
+  to: `/${SEED_PAGE_SLUG}`,
+} as const;
 
 const SITE_SETTINGS = {
   upwilling: { siteName: "UpWilling Académie", contactEmail: "contact.upwilling@example.test" },
@@ -179,6 +183,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       });
       created.push(`blocks-page:${tenant}`);
     }
+  }
+
+  if (await seedCatalog(payload, tenantIds.upwilling)) {
+    created.push("catalogue");
   }
 
   const redirect = { tenant: tenantIds.careerboost, ...SEED_REDIRECT };

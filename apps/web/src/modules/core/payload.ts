@@ -5,7 +5,10 @@ export { Tenants } from "./collections/tenants";
 export { Users } from "./collections/users";
 export { refuseSecondDocument } from "./collections/one-per-site";
 export {
-  rememberPublicPage,
+  rememberLiveBeforeChange,
+  rememberLivePageBeforeChange,
+  revalidateAfterChange,
+  revalidateAfterDelete,
   revalidateMediaAfterChange,
   revalidateMediaAfterDelete,
   revalidateNavigationAfterChange,

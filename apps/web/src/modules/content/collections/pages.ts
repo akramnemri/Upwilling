@@ -2,7 +2,7 @@ import type { CollectionConfig } from "payload";
 
 import { contentStaff, hiddenFromNonStaff, publishedOrContentStaff, siteRole } from "../../core";
 import {
-  rememberPublicPage,
+  rememberLivePageBeforeChange,
   revalidatePageAfterChange,
   revalidatePageAfterDelete,
 } from "../../core/payload";
@@ -55,7 +55,7 @@ export const Pages: CollectionConfig = {
   },
   // The sites cache published pages (Task 3.5b): each visible change refreshes them through the worker.
   hooks: {
-    beforeChange: [refuseDuplicateAddress, rememberPublicPage],
+    beforeChange: [refuseDuplicateAddress, rememberLivePageBeforeChange],
     afterChange: [revalidatePageAfterChange],
     afterDelete: [revalidatePageAfterDelete],
   },

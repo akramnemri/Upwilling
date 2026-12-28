@@ -11,6 +11,8 @@ export const REVALIDATED_COLLECTIONS = [
   "pages",
   "media",
   "site-settings",
+  "trainings",
+  "trainer-profiles",
   "navigation",
   "redirects",
 ] as const;

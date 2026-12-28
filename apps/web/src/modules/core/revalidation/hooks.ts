@@ -7,7 +7,7 @@ import type {
 
 import type { Media, Navigation, Page, Redirect, SiteSetting } from "../../../payload-types";
 import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
-import { cacheTag, SITE_SETTINGS_KEY, WHOLE_COLLECTION } from "./tags";
+import { cacheTag, SITE_SETTINGS_KEY, WHOLE_COLLECTION, type RevalidatedCollection } from "./tags";
 import { queueRevalidation } from "./task";
 
 /**
@@ -17,6 +17,15 @@ import { queueRevalidation } from "./task";
  */
 
 type TenantRef = Page["tenant"];
+
+/** A document with drafts and its own address on a site: a page, a training, a trainer profile. */
+type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status">;
+
+/** The collections of such documents. */
+type PublishedCollection = Extract<
+  RevalidatedCollection,
+  "pages" | "trainings" | "trainer-profiles"
+>;
 
 /**
  * The site a document belongs to. A system lookup (the hook runs for whoever saved, and the tenant id comes from
@@ -44,15 +53,19 @@ async function siteOf(req: PayloadRequest, tenant: TenantRef): Promise<TenantSlu
     : null;
 }
 
-/** Tags of a page as visitors may have seen it: none for a page that is not published. */
-async function publishedPageTags(req: PayloadRequest, doc: Page | undefined): Promise<string[]> {
+/** Tags of a document as visitors may have seen it: none for one that is not published. */
+async function publishedTags(
+  req: PayloadRequest,
+  collection: PublishedCollection,
+  doc: PublishedDoc | undefined,
+): Promise<string[]> {
   if (doc?._status !== "published") {
     return [];
   }
   const site = await siteOf(req, doc.tenant);
   return site === null
     ? []
-    : [cacheTag(site, "pages", doc.slug), cacheTag(site, "pages", WHOLE_COLLECTION)];
+    : [cacheTag(site, collection, doc.slug), cacheTag(site, collection, WHOLE_COLLECTION)];
 }
 
 async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
@@ -62,64 +75,84 @@ async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
 }
 
 /**
- * The page as visitors see it at this point of the request, or undefined when they do not. Not the hooks' own
- * `previousDoc`: that is the latest version, which is a draft as soon as someone prepares a change (Task 5.1).
- * Read as the system, inside the request's transaction.
+ * The document as visitors see it at this point of the request, or undefined when they do not. Not the hooks' own
+ * `previousDoc`: that is the latest version, which is a draft as soon as someone prepares a change. Read as the
+ * system, inside the request's transaction.
  */
-async function publicPage(req: PayloadRequest, id: Page["id"]): Promise<Page | undefined> {
-  const page = await req.payload.findByID({
-    collection: "pages",
-    id,
+async function liveDocument(
+  req: PayloadRequest,
+  collection: PublishedCollection,
+  id: PublishedDoc["id"],
+): Promise<PublishedDoc | undefined> {
+  const { docs } = await req.payload.find({
+    collection,
+    where: { id: { equals: id } },
     draft: false,
     depth: 0,
+    limit: 1,
     overrideAccess: true,
-    disableErrors: true,
     req,
   });
-  return page?._status === "published" ? page : undefined;
+  const doc = docs[0];
+  return doc?._status === "published" ? doc : undefined;
 }
 
-const beforeSaveKey = (id: Page["id"]) => `revalidation:page-before-save:${id}`;
+const liveKey = (collection: PublishedCollection, id: PublishedDoc["id"]): string =>
+  `revalidation:live:${collection}:${id}`;
 
-/** Before the save: keeps what visitors see, for `revalidatePageAfterChange`. */
-export const rememberPublicPage: CollectionBeforeChangeHook<Page> = async ({
-  data,
-  operation,
-  originalDoc,
-  req,
-}) => {
-  if (operation === "update" && originalDoc !== undefined) {
-    // Read first, then store: Payload replaces `req.context` during the read.
-    const page = await publicPage(req, originalDoc.id);
-    req.context[beforeSaveKey(originalDoc.id)] = page;
-  }
-  return data;
-};
+/** Before the save: keeps what visitors see, for `revalidateAfterChange` on the same collection. */
+export function rememberLiveBeforeChange(
+  collection: PublishedCollection,
+): CollectionBeforeChangeHook<PublishedDoc> {
+  return async ({ data, operation, originalDoc, req }) => {
+    if (operation === "update" && originalDoc !== undefined) {
+      // Read first, then store: Payload replaces `req.context` during the read.
+      const live = await liveDocument(req, collection, originalDoc.id);
+      req.context[liveKey(collection, originalDoc.id)] = live;
+    }
+    return data;
+  };
+}
 
 /**
- * A page published, changed, renamed, moved or unpublished: both what visitors saw before and what they will
- * see now are refreshed. Saving a draft concerns no visitor, whether the page is published or not: autosave does
- * it every few seconds.
+ * A document published, changed, renamed, moved or unpublished: both what visitors saw before and what they will
+ * see now are refreshed. Saving a draft concerns no visitor, whether the document is published or not: autosave does
+ * it every few seconds. Goes with `rememberLiveBeforeChange` on the same collection.
  */
-export const revalidatePageAfterChange: CollectionAfterChangeHook<Page> = async ({ doc, req }) => {
-  const before = req.context[beforeSaveKey(doc.id)] as Page | undefined;
-  if (doc._status !== "published") {
-    if (before !== undefined && (await publicPage(req, doc.id)) === undefined) {
-      await queueUnique(req, await publishedPageTags(req, before));
+export function revalidateAfterChange(
+  collection: PublishedCollection,
+): CollectionAfterChangeHook<PublishedDoc> {
+  return async ({ doc, req }) => {
+    const key = liveKey(collection, doc.id);
+    const before = req.context[key] as PublishedDoc | undefined;
+    delete req.context[key];
+    if (doc._status !== "published") {
+      if (before !== undefined && (await liveDocument(req, collection, doc.id)) === undefined) {
+        await queueUnique(req, await publishedTags(req, collection, before));
+      }
+      return doc;
     }
+    await queueUnique(req, [
+      ...(await publishedTags(req, collection, before)),
+      ...(await publishedTags(req, collection, doc)),
+    ]);
     return doc;
-  }
-  await queueUnique(req, [
-    ...(await publishedPageTags(req, before)),
-    ...(await publishedPageTags(req, doc)),
-  ]);
-  return doc;
-};
+  };
+}
 
-export const revalidatePageAfterDelete: CollectionAfterDeleteHook<Page> = async ({ doc, req }) => {
-  await queueUnique(req, await publishedPageTags(req, doc));
-  return doc;
-};
+/** Payload passes the document as visitors saw it, even with a draft pending. */
+export function revalidateAfterDelete(
+  collection: PublishedCollection,
+): CollectionAfterDeleteHook<PublishedDoc> {
+  return async ({ doc, req }) => {
+    await queueUnique(req, await publishedTags(req, collection, doc));
+    return doc;
+  };
+}
+
+export const rememberLivePageBeforeChange = rememberLiveBeforeChange("pages");
+export const revalidatePageAfterChange = revalidateAfterChange("pages");
+export const revalidatePageAfterDelete = revalidateAfterDelete("pages");
 
 /** Every page of a site carries its site's media tag (content `getPublishedPage`), since any may show the file. */
 async function mediaTags(req: PayloadRequest, doc: Media | undefined): Promise<string[]> {

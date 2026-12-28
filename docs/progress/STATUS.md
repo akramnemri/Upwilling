@@ -1,12 +1,22 @@
 # STATUS
 
-Updated: 2026-12-10 by Claude (session 15 — M3 follow-up merged and tested; **server move** prepared: ADR-027,
-runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, branch `chore/dev-server-move`.)
+Updated: 2026-12-28 by Claude (session 16 — server move **postponed**, M4 started: Essai 5 done, report in this PR;
+Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
 
 ## Handoff for the next session (read first)
+- **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
+  parallel; quality over speed. The PO is unavailable: take the best reversible default, prefer free, simple and
+  professional options, and record it as provisional. This lifts, for now, the rule "no M5+ before the decision session".
+  **The supervisor still merges every PR.**
+- **Parallel feature PRs each carry a migration** (5.1, 5.4, 6.1): merge one at a time; after each merge the others
+  update from `develop` and regenerate theirs.
+- Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
+  (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
+  names share cookies whatever the port: logging in on one logs the others out.
 - **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
-- **Before M4, recette moves to the client's development server** (supervisor, 2026-12-10; ADR-027): a machine the
-  client administers, reachable only through the client's Tailscale (shared into the supervisor's tailnet), x86_64,
+- **M4 started before the server move** (supervisor, 2026-12-28). The move of recette to the client's development server
+  (ADR-027) is **postponed**: the machine is not available. Everything is ready, nothing has run there; **recette stays on
+  the laptop**. The machine: administered by the client, reachable only through the client's Tailscale, x86_64,
   Ubuntu 26.04, 14 GiB RAM. **Recette only**, synthetic data only; production waits for a rented VPS and the domain.
   The supervisor runs `docs/runbooks/dev-server.md`; the agent never connects to it. The laptop stays as the
   standby: its deploy agent stops only after the runbook's §10 checklist passes (supervisor). The domain is still
@@ -66,23 +76,13 @@ runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, bran
   once the domain is available.
 
 ## Current position
-- Milestone: **M3 — Payload core & multi-tenancy (Essai 4)** **closed** 2026-12-10 (supervisor). **M4** (spikes) is
-  next, not started. **M2** waits only for the PO design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `9f1ee8b` (2026-12-10, M3 follow-up), deployed on recette (laptop). See "Last completed tasks".
-- Task: **Server move — prepare recette on the client's development server** (supervisor "go, defaults"
-  2026-12-10) — state: **implemented, PR open** (branch `chore/dev-server-move`); files and runbooks only, nothing
-  run on any server. Defaults taken: recette only; Funnel kept, same names; data moved by a restore of a laptop
-  backup (seed as fallback), same age key pair; backups local on the server (no off-site yet).
-  - ADR-027 (accepted): supersedes ADR-021, amends ADR-020, ADR-025, ADR-026. Runbook `docs/runbooks/dev-server.md`
-    (owner prerequisites, first look, provisioning, `/srv/upwilling` = mirror of `C:\upwilling-server`, `.env`
-    files, agent, backups, restore, cutover with undo, "all working" checklist, everyday operations).
-  - `provision.sh --shared-host --operator <login>`: only `docker` (installs when missing, never touches an existing
-    Docker) and `layout` (`/srv/upwilling` 750 for the operator, `funnel/caddy` + `funnel/tailscale` 755,
-    `backups/` uid 999 700); other steps refused. `verify.sh --shared-host` (no sudo): Docker, docker group,
-    modes, `.env` 600, free disk, no UpWilling port on a public interface; owner's settings printed only.
-  - Tests: `test-in-container.sh 26.04 --shared` (refusals, dry run, real run, idempotent second run, SSH config
-    untouched, no user created, operator uses Docker, another login cannot read `/srv/upwilling`, `verify.sh`);
-    shellcheck on every script.
+- Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
+  design review (all its tasks merged). M1 closed 2026-11-06.
+- `develop` = `d3475c7` (2026-12-10, server-move preparation, PR #55), CI green.
+- Task: **4.1 — [SPIKE] Minimal LMS (Essai 5)** — state: **report PR open** (`chore/essai-5-report`), manual test to do.
+  Code on `spike/essai-5-lms`, never merged, kept until M8 (draft PR #56, CI only). Report: `docs/phase0/essai-5.md`.
+- In parallel sessions, each reporting in its own PR: **4.2** payments spike (Essai 6), **5.1** page builder, **5.4** forms,
+  **6.1** catalogue.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -253,6 +253,8 @@ runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, bran
   `users.roles` (`superAdmin`/`staff`/`trainer`, none = public) + per-site `editor`/`manager`, helpers in
   `core/access/` (`roles.ts`, `rules.ts`), migration `20261203_130255_roles` (existing accounts → super admin),
   full role matrix in `tenancy.test.ts`; content collections hidden from non-staff in the admin. Details: ADR-006 update.
+- Server move, preparation — merged 2026-12-10 (PR #55, `d3475c7`): ADR-027, runbook `docs/runbooks/dev-server.md`,
+  `provision.sh` / `verify.sh --shared-host`, tested in a container only. The move itself is postponed.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -541,6 +543,8 @@ runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, bran
   before `docker builder prune` (it removes other projects' build cache too).
 
 ## Waiting on human / PO
+- Supervisor: manual test of Essai 5, with a timed "create a lesson without help" (steps in the task report).
+- PO: one real lesson file for the Markdown import, and the provisional choices listed in `docs/phase0/essai-5.md`.
 - PO (M2 design review, Task 2.5): the generated role colors, which changed the brand pages slightly in Task 2.1a
   (academy green `#2E7D34` → `#1E832B`, association blue `#0070D8` → `#006BCF`, body text `#16233A` → `#1C2128`,
   muted text `#4B5563` → `#636E7F`); confirm the brand colors with the vector logo files (TR-01b).
@@ -559,9 +563,9 @@ runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, bran
 - PO: public contact address for each site (organization mailbox, e.g. a `contact@` address); academy logo files
   (SVG, + favicon); vector source of the Career Boost logo; validation of the French copy in
   `apps/web/src/modules/content/under-construction.ts`. **Before go-live** the two `contactEmail: null` must be filled.
-- Client / machine owner (ADR-027): bring the development server back online in Tailscale and **disable its key
+- **Postponed (2026-12-28)** — Client / machine owner (ADR-027): bring the development server back online in Tailscale and **disable its key
   expiry** (on 2026-12-10 the console showed it offline, key expired); say whether the supervisor has `sudo` there.
-- Supervisor (ADR-027): run `docs/runbooks/dev-server.md` §1–§9 after the PR is merged, sending the agent the
+- Supervisor (ADR-027): run `docs/runbooks/dev-server.md` §1–§9 once the machine is available, sending the agent the
   outputs of §2 and §3 (`verify.sh --shared-host`); then §10's checklist before stopping the laptop's agent.
 - Human (later, when the domain exists): apply the Cloudflare zone settings (`docs/runbooks/cloudflare-dns.md` §1);
   records come with Tasks 1.4/1.5/5.9/9.5. Confirm or amend ADR-020.
@@ -591,13 +595,10 @@ runbook `dev-server.md`, `provision.sh`/`verify.sh --shared-host`; PR open, bran
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. **Server-move PR** (`chore/dev-server-move`): CI green, supervisor review, merge to `develop`.
-2. Machine owner: the server back online in Tailscale with key expiry disabled; `sudo` answered (see "Waiting on
-   human"). Then the supervisor runs `docs/runbooks/dev-server.md` §1–§9 and sends the agent the outputs of §2 and
-   §3. The agent reviews them, fixes any script or runbook problem through a PR, and records each step here.
-3. After §10's checklist (at least three days of normal use): the supervisor stops the laptop's deploy agent; STATUS
-   records the date. Then M4 (Task 4.1 LMS spike, Task 4.2 payments spike) after the supervisor's go. Do not start
-   it before.
+1. Supervisor: review and merge the Essai 5 report PR; run its manual test on `spike/essai-5-lms`.
+2. Supervisor: review the PRs of the parallel sessions (4.2 report, 5.1, 5.4, 6.1), merging feature PRs one at a time.
+3. Then Task 4.3 (synthesis): the PO's decisions are recorded as provisional until the PO is available. The server move
+   (`docs/runbooks/dev-server.md`) resumes when the machine is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses), feedback and decisions written into
    `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the supervisor closes M2 (or opens follow-up

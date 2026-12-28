@@ -53,4 +53,15 @@ describe("email templates", () => {
     expect(email.subject).toBe("Vous avez déjà un compte — UpWilling Académie");
     expect(email.text).toContain("Me connecter : http://upwilling.localhost:3000/compte/connexion");
   });
+
+  it("tells the team a form was sent, with its number and nothing about the visitor", () => {
+    const contact = renderEmail("contactReceived", { siteName: "Career Boost", reference: "42" });
+    expect(contact.subject).toBe("Nouvelle demande de contact n° 42 — Career Boost");
+    expect(contact.text).toContain("« Messages reçus »");
+    const volunteer = renderEmail("volunteerReceived", {
+      siteName: "Career Boost",
+      reference: "7",
+    });
+    expect(volunteer.subject).toBe("Nouvelle candidature bénévole n° 7 — Career Boost");
+  });
 });
