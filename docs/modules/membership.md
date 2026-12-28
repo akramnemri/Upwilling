@@ -29,6 +29,7 @@ The receipt (PDF and email) is a separate, later PR.
 
 **Period:** whole days in Paris, from the payment. 12 months from 28 December 2026 ends on 27 December 2027 included;
 from 29 February, on 28 February. **Renewal:** possible in the last 30 days, never automatic, follows on without a gap.
+It extends the membership that ends last (`lastToEnd`), which may be a renewal that has not started yet.
 
 ## Two payments for one membership
 
@@ -49,8 +50,13 @@ own limits: one pending membership per person, one active first membership, one 
 
 ## The end
 
-A membership whose last day has passed is treated as ended wherever it is read. `expireMemberships` records it, so that
-the managers' list says so too.
+A membership whose last day has passed is treated as ended wherever it is read. The worker records it once a day
+(`expireMemberships`), so that the managers' list says so too: a stopped worker never extends a membership.
+
+## Not counted yet
+
+`membership_checkout_started` and `membership_activated` ([events.md](../analytics/events.md)) are not recorded. A new event
+name needs a migration, and their `plan` property needs a fixed list of keys, while managers create the plans freely.
 
 ## Who can do what
 

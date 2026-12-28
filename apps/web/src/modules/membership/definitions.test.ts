@@ -4,6 +4,11 @@ import { canMove, canRenew, placeFor } from "./definitions";
 
 const paidAt = new Date("2027-06-01T10:00:00Z");
 const endsAt = new Date("2027-06-20T22:00:00Z");
+/** Membership 1 ends at `endsAt`; 2 follows it, 3 follows 2. */
+const period = (id: number) => ({
+  id,
+  endsAt: new Date(endsAt.getTime() + (id - 1) * 30 * 86_400_000),
+});
 
 describe("placeFor: what a payment gives", () => {
   it("activates from the payment when nothing is active, even a late renewal", () => {
@@ -19,13 +24,20 @@ describe("placeFor: what a payment gives", () => {
     });
   });
 
+  it.each([[[1, 2]], [[2, 1]]])("extends a renewal that has not started yet: %j active", (ids) => {
+    expect(placeFor({ renewalOf: 2 }, ids.map(period), paidAt)).toEqual({
+      kind: "activate",
+      startsAt: period(2).endsAt,
+    });
+  });
+
   it.each([
     ["a first membership while another is active", null, [1]],
     ["the renewal of something else", 7, [1]],
     ["a second renewal of the same membership", 1, [1, 2]],
+    ["a second renewal of a renewal", 2, [1, 2, 3]],
   ])("is to refund: %s", (_name, renewalOf, active) => {
-    const periods = active.map((id) => ({ id, endsAt }));
-    expect(placeFor({ renewalOf }, periods, paidAt)).toEqual({ kind: "refund" });
+    expect(placeFor({ renewalOf }, active.map(period), paidAt)).toEqual({ kind: "refund" });
   });
 });
 

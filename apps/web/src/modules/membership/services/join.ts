@@ -13,7 +13,7 @@ import {
   type CommerceSite,
 } from "../../commerce/server";
 import { ACTIVE_PLANS } from "../access";
-import { canRenew, formatDuration, PAYMENT_PAGE_MS } from "../definitions";
+import { canRenew, formatDuration, lastToEnd, PAYMENT_PAGE_MS } from "../definitions";
 import {
   findMemberships,
   idOf,
@@ -113,8 +113,7 @@ export async function startMembership(
   const prepared = await inTransaction(payload, async (req) => {
     await lockMember(req, memberId);
     const { active } = await settleMemberships(req, site.tenantId, memberId, now);
-    // The one that ends last: the others are followed by it.
-    const latest = active.toSorted((a, b) => b.endsAt.getTime() - a.endsAt.getTime())[0];
+    const latest = lastToEnd(active);
     if (latest !== undefined && !canRenew(latest.endsAt, now)) {
       return refused("alreadyMember");
     }

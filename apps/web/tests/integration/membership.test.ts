@@ -527,6 +527,48 @@ describe("renewal and end", () => {
     expect((await states()).sort()).toEqual(["active", "active", "toRefund"]);
   });
 
+  it("a one-month renewal can be renewed before it starts, once", async () => {
+    const monthly = await payload.create({
+      collection: "membership-plans",
+      data: {
+        name: "Mensuel (test)",
+        amountCents: 500,
+        durationMonths: 1,
+        position: 9,
+        active: true,
+        tenant: tenantId.careerboost,
+      },
+      overrideAccess: true,
+    });
+    try {
+      const planId = monthly.id;
+      await pay(await open({ planId }));
+      // The first one's last day: its renewal ends within the thirty days.
+      await setPeriod(await nth(0), inDays(-29), inDays(0.5));
+      await pay(await open({ planId }));
+      const second = await nth(1);
+      await setPeriod(second, inDays(0.5), inDays(29));
+
+      await open({ planId });
+      await open({ planId: plan(1).id }, undefined, cannotClose());
+      await apply(await nth(2), "completed");
+      expect(await states()).toEqual(["active", "active", "active", "cancelled"]);
+      const third = await nth(2);
+      expect(third.renewalOf).toBe(second.id);
+      expect(third.startsAt).toBe((await nth(1)).endsAt);
+      // The other page, still open, renews the same membership.
+      await apply(await nth(3), "completed");
+      expect(await states()).toEqual(["active", "active", "active", "toRefund"]);
+    } finally {
+      await payload.update({
+        collection: "membership-plans",
+        id: monthly.id,
+        data: { active: false },
+        overrideAccess: true,
+      });
+    }
+  });
+
   it("a renewal paid after the end starts at the payment", async () => {
     await memberEndingIn(5);
     await open();
