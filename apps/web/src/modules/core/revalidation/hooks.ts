@@ -18,13 +18,16 @@ import { queueRevalidation } from "./task";
 
 type TenantRef = Page["tenant"];
 
-/** A document with drafts and its own address on a site: a page, a training, a trainer profile. */
-type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status">;
+/** A document with drafts and its own address on a site: a page, a training, a trainer profile, a news item. */
+type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status"> & {
+  /** News only (Task 5.3): the other site lists it too. */
+  highlightOnOtherSite?: boolean | null;
+};
 
 /** The collections of such documents. */
 type PublishedCollection = Extract<
   RevalidatedCollection,
-  "pages" | "trainings" | "trainer-profiles"
+  "pages" | "trainings" | "trainer-profiles" | "news"
 >;
 
 /**
@@ -63,9 +66,16 @@ async function publishedTags(
     return [];
   }
   const site = await siteOf(req, doc.tenant);
-  return site === null
-    ? []
-    : [cacheTag(site, collection, doc.slug), cacheTag(site, collection, WHOLE_COLLECTION)];
+  if (site === null) {
+    return [];
+  }
+  // The other site has its own container and cache: its list is refreshed when it shows this document.
+  const listingSites =
+    doc.highlightOnOtherSite === true ? TENANT_SLUGS : ([site] satisfies TenantSlug[]);
+  return [
+    cacheTag(site, collection, doc.slug),
+    ...listingSites.map((listing) => cacheTag(listing, collection, WHOLE_COLLECTION)),
+  ];
 }
 
 async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
@@ -154,10 +164,20 @@ export const rememberLivePageBeforeChange = rememberLiveBeforeChange("pages");
 export const revalidatePageAfterChange = revalidateAfterChange("pages");
 export const revalidatePageAfterDelete = revalidateAfterDelete("pages");
 
-/** Every page of a site carries its site's media tag (content `getPublishedPage`), since any may show the file. */
+/**
+ * Every page of a site carries its site's media tag (content `getPublishedPage`), since any may show the file. The
+ * other site shows some of its news with their images (Task 5.3), so its news lists are refreshed too.
+ */
 async function mediaTags(req: PayloadRequest, doc: Media | undefined): Promise<string[]> {
   const site = await siteOf(req, doc?.tenant);
-  return site === null ? [] : [cacheTag(site, "media", WHOLE_COLLECTION)];
+  return site === null
+    ? []
+    : [
+        cacheTag(site, "media", WHOLE_COLLECTION),
+        ...TENANT_SLUGS.filter((other) => other !== site).map((other) =>
+          cacheTag(other, "news", WHOLE_COLLECTION),
+        ),
+      ];
 }
 
 /**

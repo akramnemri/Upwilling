@@ -11,7 +11,8 @@ import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogu
 import * as migration_20261228_003938_page_builder from "./20261228_003938_page_builder";
 import * as migration_20261228_012801_public_sessions from "./20261228_012801_public_sessions";
 import * as migration_20261228_014112_navigation_redirects from "./20261228_014112_navigation_redirects";
-import * as migration_20261228_020533_company_requests from "./20261228_020533_company_requests";
+import * as migration_20261228_020503_news from "./20261228_020503_news";
+import * as migration_20261228_144855_company_requests from "./20261228_144855_company_requests";
 
 export const migrations = [
   {
@@ -80,8 +81,13 @@ export const migrations = [
     name: "20261228_014112_navigation_redirects",
   },
   {
-    up: migration_20261228_020533_company_requests.up,
-    down: migration_20261228_020533_company_requests.down,
-    name: "20261228_020533_company_requests",
+    up: migration_20261228_020503_news.up,
+    down: migration_20261228_020503_news.down,
+    name: "20261228_020503_news",
+  },
+  {
+    up: migration_20261228_144855_company_requests.up,
+    down: migration_20261228_144855_company_requests.down,
+    name: "20261228_144855_company_requests",
   },
 ];

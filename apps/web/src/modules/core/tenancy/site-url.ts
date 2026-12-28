@@ -23,6 +23,19 @@ export function siteUrl(
 }
 
 /**
+ * Public address (origin) of the site this container does NOT serve, for links from one site to the other
+ * (Task 5.3). Null when a deployed container was not told: the caller then shows no link.
+ */
+export function otherSiteUrl(
+  other: TenantSlug,
+  env: Pick<Env, "DEPLOY_ENV" | "OTHER_SITE_URL">,
+): string | null {
+  return (
+    env.OTHER_SITE_URL ?? (env.DEPLOY_ENV === "local" ? `http://${other}.localhost:3000` : null)
+  );
+}
+
+/**
  * Public address (origin) of the admin, for the link in a password reset asked from the admin (Task 3.4c). Same
  * rules as `siteUrl`: from the environment, never from Host; locally http://admin.localhost:3000.
  */
