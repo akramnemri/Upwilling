@@ -63,5 +63,10 @@ describe("email templates", () => {
       reference: "7",
     });
     expect(volunteer.subject).toBe("Nouvelle candidature bénévole n° 7 — Career Boost");
+    const company = renderEmail("inCompanyRequestReceived", {
+      siteName: "UpWilling Académie",
+      reference: "8",
+    });
+    expect(company.subject).toBe("Nouvelle demande de formation intra n° 8 — UpWilling Académie");
   });
 });

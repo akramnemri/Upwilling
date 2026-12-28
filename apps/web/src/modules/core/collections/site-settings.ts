@@ -23,6 +23,16 @@ const legalField = <T extends "text" | "textarea">(
 ) =>
   ({ name, label, type, admin: { description } }) as T extends "text" ? TextField : TextareaField;
 
+/** Visitors follow this link: a web address, never a script or an unencrypted page. */
+export function isAppointmentUrl(value: unknown): true | string {
+  if (value === null || value === undefined || value === "") {
+    return true;
+  }
+  return typeof value === "string" && URL.canParse(value) && new URL(value).protocol === "https:"
+    ? true
+    : "Saisissez une adresse complète qui commence par https://, ou laissez ce champ vide.";
+}
+
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
  * `isGlobal`). Only public values belong here; secrets are environment variables, never stored in the database.
@@ -63,6 +73,18 @@ export const SiteSettings: CollectionConfig = {
       name: "contactEmail",
       label: "Adresse de contact",
       type: "email",
+    },
+    {
+      // AC-17: a plain link to whatever booking tool the academy uses, no agenda integration.
+      name: "appointmentUrl",
+      label: "Lien de prise de rendez-vous",
+      type: "text",
+      validate: isAppointmentUrl,
+      admin: {
+        description:
+          "Site de l'académie uniquement, facultatif. Adresse complète (https://…) de votre page de réservation ; " +
+          "la page « Nous contacter » affiche alors « Prendre rendez-vous ».",
+      },
     },
     {
       // Shown in the footer and on the legal page templates (content legal-pages.ts). Free text: the exact wording

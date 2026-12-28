@@ -17,6 +17,9 @@ const EMPTY: FormValues = {
   subject: "",
   interests: [],
   availability: "",
+  company: "",
+  participants: "",
+  training: "",
   message: "",
 };
 
@@ -31,12 +34,14 @@ interface PublicFormProps {
   submitLabel: string;
   sentTitle: string;
   sentMessage: string;
+  /** What the form already holds when it opens. */
+  initialValues?: Partial<FormValues>;
   /** The fields after name and email. */
   children: (values: FormValues, errors: FieldErrors) => ReactNode;
 }
 
 /**
- * The frame shared by the public forms (Task 5.4): name and email, the form's own fields, the privacy notice, the
+ * The frame shared by the public forms (Tasks 5.4, 6.3): name and email, the form's own fields, the privacy notice, the
  * anti-bot check, then the answer. After each answer the focus moves to it, so a keyboard or screen reader user
  * lands on the confirmation or on the list of fields to correct.
  */
@@ -47,6 +52,7 @@ export function PublicForm({
   submitLabel,
   sentTitle,
   sentMessage,
+  initialValues,
   children,
 }: Readonly<PublicFormProps>) {
   const [state, formAction] = useActionState<FormState, FormData>(action, { status: "idle" });
@@ -69,7 +75,7 @@ export function PublicForm({
   }
 
   const errors = state.status === "error" ? state.errors : {};
-  const values = state.status === "error" ? state.values : EMPTY;
+  const values = state.status === "error" ? state.values : { ...EMPTY, ...initialValues };
   const toCorrect = fieldLabels.filter(([name]) => errors[name] !== undefined);
 
   return (

@@ -17,7 +17,7 @@ export type SendEmailInput = {
   template: EmailTemplate;
   site: TenantSlug;
   url?: string | undefined;
-  /** Number of the message in the admin (`contactReceived`, `volunteerReceived`). */
+  /** Number of the message in the admin (the `…Received` templates). */
   reference?: string | undefined;
 };
 
