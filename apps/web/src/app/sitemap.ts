@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { listCatalogPaths } from "../modules/catalog/server";
-import { listSitemapPages, requestedSite } from "../modules/content/server";
+import { listNewsPaths, listSitemapPages, requestedSite } from "../modules/content/server";
 import { FORM_PATHS, siteOffersForm, type FormKind } from "../modules/forms";
 
 type Entry = { path: string; updatedAt?: string };
@@ -17,13 +17,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   const { origin } = site;
   const { tenant } = site.target;
-  const [pages, catalog] = await Promise.all([listSitemapPages(tenant), listCatalogPaths(tenant)]);
+  const [pages, news, catalog] = await Promise.all([
+    listSitemapPages(tenant),
+    listNewsPaths(tenant),
+    listCatalogPaths(tenant),
+  ]);
   const forms = (Object.keys(FORM_PATHS) as FormKind[]).filter((kind) =>
     siteOffersForm(tenant, kind),
   );
   const entries: Entry[] = [
     ...pages,
-    ...catalog.map((path) => ({ path })),
+    ...[...news, ...catalog].map((path) => ({ path })),
     ...forms.map((kind) => ({ path: FORM_PATHS[kind] })),
   ];
   return entries.map(({ path, updatedAt }) => ({

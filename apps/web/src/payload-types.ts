@@ -79,6 +79,7 @@ export interface Config {
     'seat-reservations': SeatReservation;
     navigation: Navigation;
     redirects: Redirect;
+    news: News;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -99,6 +100,7 @@ export interface Config {
     'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1226,6 +1228,59 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * Actualités du site sélectionné. Une actualité n’est visible sur le site qu’une fois publiée.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Fin de l’adresse de la page, après « /actualites/ », par exemple « assemblee-generale-2027 ». Évitez de la changer après la publication : les anciens liens ne marcheraient plus.
+   */
+  slug: string;
+  /**
+   * Une ou deux phrases, affichées dans la liste (300 caractères au plus).
+   */
+  summary: string;
+  /**
+   * Facultatif. En haut de l’actualité, et sur sa carte dans la liste, où elle est recadrée. Idéalement 1200 × 630 pixels.
+   */
+  image?: (number | null) | Media;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Les plus récentes d’abord. Une date future ne retarde pas la publication : l’actualité est visible dès que vous la publiez.
+   */
+  publishedOn: string;
+  /**
+   * Placée en tête de la liste, avant les autres, tant que la case est cochée.
+   */
+  featured?: boolean | null;
+  /**
+   * L’autre site affiche le titre, le résumé et l’image, avec un lien vers l’actualité sur ce site. Réservé aux responsables.
+   */
+  highlightOnOtherSite?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1390,6 +1445,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1987,6 +2046,24 @@ export interface RedirectsSelect<T extends boolean = true> {
   permanent?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  summary?: T;
+  image?: T;
+  content?: T;
+  publishedOn?: T;
+  featured?: T;
+  highlightOnOtherSite?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

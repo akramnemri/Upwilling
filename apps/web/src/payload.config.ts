@@ -21,7 +21,14 @@ import {
   Trainings,
   VISIBLE_SESSIONS,
 } from "./modules/catalog/payload";
-import { Media, NavigationMenus, Pages, Redirects } from "./modules/content/payload";
+import {
+  Media,
+  NavigationMenus,
+  News,
+  Pages,
+  Redirects,
+  safeLinkFeature,
+} from "./modules/content/payload";
 import {
   hasAccessToAllSites,
   isSuperAdmin,
@@ -118,8 +125,15 @@ export default buildConfig({
     SeatReservations,
     NavigationMenus,
     Redirects,
+    News,
   ],
-  editor: lexicalEditor(),
+  // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
+  editor: lexicalEditor({
+    features: ({ defaultFeatures }) => [
+      ...defaultFeatures.filter(({ key }) => key !== "link"),
+      safeLinkFeature(),
+    ],
+  }),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
   // Brevo's relay in production). Elsewhere Payload has no adapter and prints any email to the log; account
   // emails never go that way: they are queued and sent by the worker.
@@ -202,6 +216,8 @@ export default buildConfig({
         },
         // Personal data (Task 5.4): a message never moves to the other site, a separate data controller.
         [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
+        // Staff of one site never see the other's drafts, highlighted or not (Task 5.3).
+        [News.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

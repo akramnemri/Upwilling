@@ -5,6 +5,7 @@ export { SiteFrame } from "./components/SiteFrame";
 export { UnderConstructionPage } from "./components/UnderConstructionPage";
 export { isIndexable, NO_INDEX_VALUE, X_ROBOTS_TAG_HEADER } from "./indexing";
 export { isLegalPageSlug, legalTemplate } from "./legal-pages";
+export { formatNewsDate, NEWS_PATH, newsHref, parseNewsPage } from "./news";
 export { buildPageMetadata } from "./page-metadata";
 export { HOME_PAGE_SLUG } from "./page-rules";
 export { buildSiteChrome, type SiteChromeContent } from "./site-chrome";
