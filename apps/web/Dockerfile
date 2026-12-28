@@ -64,7 +64,7 @@ RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
 RUN mkdir -p /data/media && chown node:node /data/media
 # Official documents, private ones included (DOCUMENTS_DIR, ADR-029, Task 5.7): same, in a volume of their own.
 RUN mkdir -p /data/documents && chown node:node /data/documents
-# Private files of the online courses (COURSE_FILES_DIR, ADR-032, Task 8.1): same.
+# Private files of the online courses (COURSE_FILES_DIR, ADR-033, Task 8.1): same.
 RUN mkdir -p /data/course-files && chown node:node /data/course-files
 
 # The commit this image was built from, set by the publish workflow (Task 1.5) and served by /api/version.

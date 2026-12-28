@@ -59,6 +59,4 @@ export const trainersSaveDrafts: CollectionBeforeOperationHook = async ({
 
 /** Modules and lessons: everyone, managers included. */
 export const partsSaveDrafts: CollectionBeforeOperationHook = ({ args, operation, req }) =>
-  req.user === null || isPublishingCourse(req.context)
-    ? args
-    : forceDraft({ args, operation });
+  req.user === null || isPublishingCourse(req.context) ? args : forceDraft({ args, operation });

@@ -8,7 +8,11 @@ afterEach(() => {
 });
 
 /** A fresh module each time: the environment is read once per process. */
-async function settingsWith(mediaDir: string, documentsDir: string, courseFilesDir = "course-files") {
+async function settingsWith(
+  mediaDir: string,
+  documentsDir: string,
+  courseFilesDir = "course-files",
+) {
   vi.resetModules();
   vi.stubEnv("DATABASE_URL", "postgres://app@127.0.0.1:1/none");
   vi.stubEnv("PAYLOAD_SECRET", "unit-tests-only-not-a-real-secret-000000");
@@ -42,7 +46,7 @@ describe("the documents folder", () => {
   });
 });
 
-// Private files of the academy (Task 8.1, ADR-032).
+// Private files of the academy (Task 8.1, ADR-033).
 describe("the course files folder", () => {
   it("may be next to the other folders", async () => {
     await expect(settingsWith("media", "documents", "course-files")).resolves.toMatchObject({

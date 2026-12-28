@@ -12,7 +12,7 @@ export const titleField: TextField = {
 };
 
 /**
- * A plain number, not Payload's drag-and-drop order (ADR-032): that one computes the new place from the live versions,
+ * A plain number, not Payload's drag-and-drop order (ADR-033): that one computes the new place from the live versions,
  * while the order prepared here is a draft until the course is published.
  */
 export function positionField(place: string): NumberField {
@@ -24,7 +24,8 @@ export function positionField(place: string): NumberField {
     admin: {
       position: "sidebar",
       step: 1,
-      description: "Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.",
+      description:
+        "Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.",
     },
     hooks: {
       // A copy goes last, like anything new.

@@ -99,7 +99,7 @@ services:
       MEDIA_DIR: /data/media
       # Official documents, private ones included (Task 5.7, ADR-029).
       DOCUMENTS_DIR: /data/documents
-      # Private files of the online courses (Task 8.1, ADR-032): no site reads them yet.
+      # Private files of the online courses (Task 8.1, ADR-033): no site reads them yet.
       COURSE_FILES_DIR: /data/course-files
     depends_on:
       postgres:
@@ -224,7 +224,7 @@ volumes:
   media: {}
   # Official documents (synthetic only) until the private bucket exists (ADR-029). Not backed up either.
   documents: {}
-  # Private files of the online courses (synthetic only), same rules (ADR-032).
+  # Private files of the online courses (synthetic only), same rules (ADR-033).
   course-files: {}
   # Recette's caught emails (Task 3.4a). Disposable.
   mailpit-data: {}

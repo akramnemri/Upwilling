@@ -2,7 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { SEED_COURSES, SEED_OUTLINE } from "../../scripts/seed-courses";
-import { SEED_OTHER_TRAINER, SEED_STAFF, SEED_STAFF_PASSWORD, SEED_TRAINER } from "../../scripts/seed-data";
+import {
+  SEED_OTHER_TRAINER,
+  SEED_STAFF,
+  SEED_STAFF_PASSWORD,
+  SEED_TRAINER,
+} from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
 
 // Online courses (Task 8.1) on the seeded test database: the admin preview of a lesson, and nothing on the sites.
@@ -23,7 +28,10 @@ async function logIn(page: Page, { email }: { email: string }) {
 }
 
 /** The preview address of the seeded lesson, found as its trainer. */
-async function previewPath(page: Page, session: Awaited<ReturnType<typeof logIn>>): Promise<string> {
+async function previewPath(
+  page: Page,
+  session: Awaited<ReturnType<typeof logIn>>,
+): Promise<string> {
   const query = new URLSearchParams({ "where[title][equals]": LESSON, depth: "0", draft: "true" });
   const response = await page.request.get(localUrl(ADMIN, `/api/lessons?${query}`), session);
   const { docs } = (await response.json()) as { docs: { id: number }[] };

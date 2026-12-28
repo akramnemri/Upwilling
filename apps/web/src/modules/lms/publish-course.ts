@@ -69,7 +69,9 @@ function incompletePart(
   }
   const kind = collection === "modules" ? "Le module" : "La leçon";
   // The editor adds a summary in English (« block node failed to validate: … ») to the French message of each field.
-  const byField = error.data.errors.filter(({ message }) => !message.includes("failed to validate"));
+  const byField = error.data.errors.filter(
+    ({ message }) => !message.includes("failed to validate"),
+  );
   const problems = (byField.length > 0 ? byField : error.data.errors).map(
     ({ label, message, path }) => `${typeof label === "string" ? label : path} : ${message}`,
   );

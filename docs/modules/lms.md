@@ -2,7 +2,7 @@
 
 The `lms` module holds the academy's online courses: « Formation en ligne » in the admin. A course is linked to a training
 of the catalogue and contains modules, which contain lessons. **Nothing is on the public site yet.** Decisions:
-[ADR-032](../decisions/ADR-032-online-courses-structure.md).
+[ADR-033](../decisions/ADR-033-online-courses-structure.md).
 
 ## Write a course
 
@@ -53,4 +53,7 @@ course. The level shown on that row gives a trainer no right on the site's pages
   until the block is removed or given another file.
 - Texts are localized (ADR-014). Publish from the French version: the publication checks the language on screen.
 - A manager sees the number of the trainer's account, not the name: only super admins read accounts.
+- Videos are links, not players. To embed them later, two things are needed: the reader's consent before the provider is
+  contacted, and the provider's player address in `frame-src` of the Content-Security-Policy
+  (`apps/web/src/lib/http/content-security-policy.ts`), which otherwise blocks the frame.
 - No tables, no code colours, no maximum on the number of modules or lessons.

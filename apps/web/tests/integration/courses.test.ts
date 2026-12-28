@@ -111,7 +111,12 @@ const newLesson = (title: string, module: number, name: Who = "trainer", data = 
   });
 
 const publish = (course: number, name: Who = "manager") =>
-  payload.update({ collection: "courses", id: course, data: { _status: "published" }, ...as(name) });
+  payload.update({
+    collection: "courses",
+    id: course,
+    data: { _status: "published" },
+    ...as(name),
+  });
 
 beforeAll(async () => {
   payload = await getPayload({ config });

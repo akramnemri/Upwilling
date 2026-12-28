@@ -1,4 +1,4 @@
-# ADR-032 — Online courses: published as a whole, trainers on drafts only, private files
+# ADR-033 — Online courses: published as a whole, trainers on drafts only, private files
 
 - Status: Accepted (provisional choices listed below: PO to confirm)
 - Date: 2026-12-28

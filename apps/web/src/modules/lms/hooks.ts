@@ -97,7 +97,11 @@ async function requireCourse(req: PayloadRequest, courseId: number | undefined):
 }
 
 /** Modules and files: in a course the person may write. The course never changes afterwards (field access). */
-export const inWritableCourse: CollectionBeforeValidateHook = async ({ data, originalDoc, req }) => {
+export const inWritableCourse: CollectionBeforeValidateHook = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
   await requireCourse(req, savedOrStored("course", data, originalDoc));
   return data;
 };

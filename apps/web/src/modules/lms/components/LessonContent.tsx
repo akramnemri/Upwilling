@@ -40,7 +40,9 @@ function readable(file: number | CourseFile | null | undefined, hrefOf: CourseFi
 }
 
 const converters =
-  (hrefOf: CourseFileHref): JSXConvertersFunction<DefaultNodeTypes | SerializedBlockNode<LessonBlock>> =>
+  (
+    hrefOf: CourseFileHref,
+  ): JSXConvertersFunction<DefaultNodeTypes | SerializedBlockNode<LessonBlock>> =>
   ({ defaultConverters }) => ({
     ...defaultConverters,
     blocks: {
@@ -84,7 +86,9 @@ const converters =
               height={image.height ?? undefined}
               className="h-auto max-w-full rounded-md"
             />
-            {caption ? <figcaption className="text-sm text-text-muted">{caption}</figcaption> : null}
+            {caption ? (
+              <figcaption className="text-sm text-text-muted">{caption}</figcaption>
+            ) : null}
           </figure>
         );
       },

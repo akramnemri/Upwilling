@@ -167,7 +167,7 @@ export default buildConfig({
     Courses,
     Modules,
     Lessons,
-    // Private too, and apart from the association's documents (ADR-032).
+    // Private too, and apart from the association's documents (ADR-033).
     { ...CourseFiles, upload: { ...courseFilesUpload, staticDir: settings.courseFilesDir } },
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).

@@ -317,7 +317,7 @@ else
   pass "recette web-upwilling does not see the association's documents"
 fi
 recette exec -T cms rm /data/documents/.read-test
-# Course files (Task 8.1, ADR-032): written by cms, absent from both sites.
+# Course files (Task 8.1, ADR-033): written by cms, absent from both sites.
 if recette exec -T cms sh -c 'echo smoke > /data/course-files/.read-test'; then
   pass "recette cms writes the course files volume"
 else

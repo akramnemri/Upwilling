@@ -37,7 +37,7 @@ export type PayloadSettings = {
   mediaDir: string;
   /** Where the official documents are written, private ones included (ADR-029). Never inside `mediaDir`. */
   documentsDir: string;
-  /** Where the private files of the courses are written (ADR-032). Apart from both folders above. */
+  /** Where the private files of the courses are written (ADR-033). Apart from both folders above. */
   courseFilesDir: string;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
