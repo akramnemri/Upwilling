@@ -2,7 +2,7 @@ import { Alert, Container, Heading, Section, Text } from "@upwilling/design-syst
 
 import type { LegalTemplate } from "../legal-pages";
 
-/** A legal page that nobody has written yet (Task 5.2): what it will contain, with its gaps in plain sight. */
+/** A legal or regulatory page that nobody has written yet (Task 5.2): what it will contain, with its gaps in plain sight. */
 export function LegalTemplatePage({ template }: Readonly<{ template: LegalTemplate }>) {
   return (
     <Section spacing="lg" aria-labelledby="titre-page">

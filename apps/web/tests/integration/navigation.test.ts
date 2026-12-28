@@ -8,7 +8,8 @@ import {
   SEED_TRAINER,
   seed,
 } from "../../scripts/seed-data";
-import { findRedirects, findSiteFrame } from "../../src/modules/content/server";
+import { findPublishedPage, findRedirects, findSiteFrame } from "../../src/modules/content/server";
+import { listPublishedPages } from "../../src/modules/content/services/pages";
 import config from "../../src/payload.config";
 
 // Navigation, footer, legal details and redirects against the real database (Task 5.2). Every write acts for a
@@ -193,6 +194,33 @@ it("shows the legal details of the site's own settings in its footer", async () 
   const { chrome } = await findSiteFrame("upwilling");
   expect(chrome.footer.legalEntity).toContain("Société Exemple (test) · [À compléter");
   expect((await findSiteFrame("careerboost")).chrome.footer.legalEntity).not.toContain("Exemple");
+});
+
+it("lets the academy's editors replace a regulatory template, on their site only (AC-15)", async () => {
+  const slug = "indicateurs-de-resultats";
+  const addresses = async (site: Site) =>
+    (await listPublishedPages(site)).map((published) => published.slug);
+  // The sitemap is built from this list: a template nobody replaced is not in it.
+  expect(await addresses("upwilling")).not.toContain(slug);
+
+  const { id } = await payload.create({
+    collection: "pages",
+    data: { title: "Page synthétique", slug, tenant: tenantId.upwilling, _status: "draft" },
+    draft: true,
+    ...as(staff.upwilling),
+  });
+  expect(await findPublishedPage("upwilling", slug)).toBeNull();
+
+  await payload.update({
+    collection: "pages",
+    id,
+    data: { _status: "published" },
+    ...as(staff.upwilling),
+  });
+  expect((await findPublishedPage("upwilling", slug))?.title).toBe("Page synthétique");
+  expect(await addresses("upwilling")).toContain(slug);
+  expect(await findPublishedPage("careerboost", slug)).toBeNull();
+  expect(await addresses("careerboost")).not.toContain(slug);
 });
 
 describe("redirects", () => {

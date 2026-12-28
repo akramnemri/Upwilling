@@ -2,7 +2,8 @@ import type { SiteLink } from "@upwilling/design-system/react";
 
 import type { Navigation, Page } from "../../payload-types";
 import type { TenantSlug } from "../core";
-import { legalEntityLine, LEGAL_LINKS, type LegalDetails } from "./legal-pages";
+import { legalEntityLine, legalLinks, type LegalDetails } from "./legal-pages";
+import { NEWS_PATH } from "./news";
 import { HOME_PAGE_SLUG } from "./page-rules";
 
 /** Header and footer of a site, as the design-system components take them. French copy. */
@@ -30,6 +31,8 @@ const COMMON = {
 } as const;
 
 const HOME: SiteLink = { label: "Accueil", href: "/" };
+/** The association's news (CB-05) and the academy's blog (AC-14): same collection, same address on each site. */
+const NEWS: SiteLink = { label: "Actualités", href: NEWS_PATH };
 const CONTACT: SiteLink = { label: "Nous contacter", href: "/contact" };
 
 /**
@@ -41,16 +44,12 @@ const DEFAULT_LINKS: Readonly<
 > = {
   upwilling: {
     homeLabel: "UpWilling, accueil",
-    items: [HOME, { label: "Formations", href: "/formations" }],
+    items: [HOME, { label: "Formations", href: "/formations" }, NEWS],
     cta: CONTACT,
   },
   careerboost: {
     homeLabel: "UpWilling Career Boost, accueil",
-    items: [
-      HOME,
-      { label: "Actualités", href: "/actualites" },
-      { label: "Devenir bénévole", href: "/benevolat" },
-    ],
+    items: [HOME, NEWS, { label: "Devenir bénévole", href: "/benevolat" }],
     cta: CONTACT,
   },
 };
@@ -106,7 +105,7 @@ export function buildSiteChrome(
             .filter(({ links }) => links.length > 0)
         : [{ title: "Le site", links: [...defaults.items, defaults.cta] }],
       legalNavLabel: "Informations légales",
-      legalLinks: LEGAL_LINKS,
+      legalLinks: legalLinks(tenant),
       legalEntity: legalEntityLine(tenant, legal),
     },
   };

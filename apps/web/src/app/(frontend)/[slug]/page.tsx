@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (page !== null) {
     return buildPageMetadata(page, site);
   }
-  return isLegalPageSlug(slug)
+  return isLegalPageSlug(site.target.tenant, slug)
     ? buildRouteMetadata(site, {
         title: legalTemplate(slug, site.target.tenant, null).title,
         path: `/${slug}`,
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * What the requesting site has at this address (the other site's content never shows here): its published page (Task
- * 3.2), else a redirect, else the template of a legal page nobody has written yet (Task 5.2).
+ * 3.2), else a redirect, else the template of a legal page nobody has written yet (Tasks 5.2 and 6.4).
  */
 export default async function CmsPage({ params }: { params: Params }) {
   const { slug } = await params;
@@ -68,7 +68,7 @@ export default async function CmsPage({ params }: { params: Params }) {
     );
   }
   await followRedirect(tenant, `/${slug}`);
-  if (!isLegalPageSlug(slug)) {
+  if (!isLegalPageSlug(tenant, slug)) {
     notFound();
   }
   const { legal } = await getSiteFrame(tenant);
