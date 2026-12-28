@@ -296,9 +296,9 @@ VLAB is excluded from this Essai (out of scope).
 - Manual: upload public and private documents; try the private file URL while logged out.
 
 ### Task 5.8 — Analytics (DA-01, DA-06)
-- Umami container per ADR-010 (prod + recette), first-party script proxy, CNIL-exempt configuration; `analytics` module wrapper;
+- Own daily page counters per ADR-028 (no Umami), off by default, with a rounded report in the admin; `analytics` module;
   server-side domain events for membership, donation, volunteer application; `docs/analytics/events.md` and `cnil-self-assessment.md` drafts for the data analyst and PO.
-- Manual: visit pages and see them in Umami; complete a test membership and see the server-side event (no personal data in it).
+- Manual: visit pages and see the counts in the admin; complete a test membership and see the server-side event (no personal data in it).
 
 ### Task 5.9 — Launch hardening & go-live [HUMAN]
 - Lighthouse and axe on key pages; security headers review; backup + restore check; regression gate on recette; content entry completed by the PO side;
