@@ -39,10 +39,24 @@ Needed only for the feature named. Its switch stays off until then, and the site
 ## 2. Prepare, some days before (nothing is public)
 
 1. **[A]** Freeze: only fixes are merged into `develop`. Write the CHANGELOG entry.
-2. **[H]** Create `/srv/upwilling-prod/.env` from `infra/server/.env.production.example`: new secrets, never recette's.
+2. **[H]** Create `/srv/upwilling/production/.env` from `infra/server/.env.production.example`: new secrets, never recette's.
    The four `R2_*` values and `MEDIA_PUBLIC_URL` come from « Images » below.
-3. **[H]** Start the edge, then the production backup container (`BACKUP_STACK=production`). The deploy agent never migrates
-   production without it: set `BACKUP_CONTAINER_PRODUCTION`, and add `production` to `DEPLOY_STACKS`.
+3. **[H]** Start, in this order, as `deploy` (files and edge networks: `compose-stacks.md` §2 to §5). The agent never migrates
+   production without a running backup container, and that one needs the network the database brings:
+
+   ```bash
+   cd /srv/upwilling/edge && docker compose -f compose.edge.yaml up -d --wait
+   cd /srv/upwilling/production && APP_IMAGE=not-used-yet docker compose -f compose.production.yaml up -d --wait postgres
+   cd /srv/upwilling/backup && docker compose -f compose.backup.yaml up -d --build --wait
+   ```
+
+   `backup/.env` holds `BACKUP_STACK=production`, `BACKUP_NETWORK=upwilling-prod_default`, the public key and the off-site
+   destination (`backup-restore.md` §7). `agent/.env` holds `DEPLOY_STACKS=recette production` (or `production` alone) and
+   `BACKUP_CONTAINER_PRODUCTION=upwilling-backup-backup-1`. Then:
+
+   ```bash
+   cd /srv/upwilling/agent && docker compose -f compose.deploy-agent.yaml up -d
+   ```
 4. **[H]** Merge the promotion pull request `develop → main`, then approve the production deployment on GitHub. **[A]** never does.
 5. **[H]** Wait for `deployed <commit>` in the agent's log, then, as `deploy`:
 
