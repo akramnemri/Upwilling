@@ -1,9 +1,11 @@
+import { REST_PATCH } from "@payloadcms/next/routes";
 import {
   createLocalReq,
   getPayload,
   restoreVersionOperation,
   type CollectionSlug,
   type Payload,
+  type Where,
 } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -14,6 +16,7 @@ import {
   SEED_OTHER_TRAINER,
   SEED_PUBLIC,
   SEED_STAFF,
+  SEED_STAFF_PASSWORD,
   SEED_TRAINER,
   seed,
 } from "../../scripts/seed-data";
@@ -146,7 +149,7 @@ beforeAll(async () => {
     [mine, SEED_COURSES.published],
     [theirs, SEED_COURSES.draft],
   ] as const) {
-    const first = async (collection: CollectionSlug, where: object) =>
+    const first = async (collection: CollectionSlug, where: Where) =>
       Number(
         (await payload.find({ collection, where, sort: "id", limit: 1, ...system })).docs[0]?.id,
       );
@@ -376,6 +379,59 @@ describe("a trainer", () => {
     expect((await latest.lesson()).title).toBe("En ligne");
   });
 
+  it("changes nothing online through the REST API's publication flags, one document or many", async () => {
+    const { token } = await payload.login({
+      collection: "users",
+      data: { email: SEED_TRAINER.email, password: SEED_STAFF_PASSWORD },
+    });
+    const patch = (segments: string[], query: Record<string, string>, title: string) => {
+      const body = JSON.stringify({ title });
+      const url = `http://admin.localhost:3000/api/${segments.join("/")}?${new URLSearchParams(query)}`;
+      return REST_PATCH(config)(
+        new Request(url, {
+          method: "PATCH",
+          body,
+          headers: {
+            Authorization: `JWT ${token}`,
+            "Content-Type": "application/json",
+            "Content-Length": String(Buffer.byteLength(body)),
+          },
+        }),
+        { params: Promise.resolve({ slug: segments }) },
+      );
+    };
+    const before = { course: await live.course(), lesson: await live.lesson() };
+    expect(before.course._status).toBe("published");
+    expect(before.lesson._status).toBe("published");
+
+    for (const [collection, id] of [
+      ["courses", mine.course],
+      ["lessons", mine.lesson],
+    ] as const) {
+      // The request is a real, accepted one: without any flag it saves a draft.
+      const plain = await patch([collection, String(id)], {}, "Par l’API");
+      expect(plain.status, collection).toBe(200);
+      const saved = await payload.findByID({ collection, id, draft: true, ...system });
+      expect(saved).toMatchObject({ title: "Par l’API", _status: "draft" });
+
+      for (const flag of [
+        { publishSpecificLocale: "fr" },
+        { publishAllLocales: "true" },
+        { unpublishAllLocales: "true" },
+      ]) {
+        for (const draft of [{}, { draft: "false" }, { draft: "true" }]) {
+          const query = { ...flag, ...draft };
+          const label = `${collection} ${JSON.stringify(query)}`;
+          const many = { ...query, "where[id][equals]": String(id) };
+          expect((await patch([collection, String(id)], query, label)).status, label).not.toBe(401);
+          expect((await patch([collection], many, label)).status, label).not.toBe(401);
+          expect(await live.course(), label).toEqual(before.course);
+          expect(await live.lesson(), label).toEqual(before.lesson);
+        }
+      }
+    }
+  });
+
   it("restores an old version as a draft only", async () => {
     const before = await live.course();
     const { docs } = await payload.findVersions({
@@ -387,7 +443,7 @@ describe("a trainer", () => {
     });
     const id = docs[0]?.id ?? 0;
     await expect(
-      payload.restoreVersion({ collection: "courses", id, ...as("trainer") }),
+      payload.restoreVersion({ collection: "courses", id: String(id), ...as("trainer") }),
     ).rejects.toThrow(RESTORE_AS_DRAFT_MESSAGE);
     expect(await live.course()).toEqual(before);
     await restoreAsDraft("courses", id, "trainer");
@@ -532,7 +588,7 @@ describe("a manager", () => {
     });
     const id = docs[0]?.id ?? 0;
     await expect(
-      payload.restoreVersion({ collection: "lessons", id, ...as("manager") }),
+      payload.restoreVersion({ collection: "lessons", id: String(id), ...as("manager") }),
     ).rejects.toThrow(RESTORE_AS_DRAFT_MESSAGE);
     await restoreAsDraft("lessons", id, "manager");
     expect(await live.lesson()).toEqual(before);
@@ -564,7 +620,8 @@ describe("a manager", () => {
     await payload.update({
       collection: "courses",
       id: course,
-      data: { training: null },
+      // Not allowed by the types: a draft may still be saved without it.
+      data: { training: null as unknown as number },
       draft: true,
       ...as("manager"),
     });

@@ -50,44 +50,49 @@ describe("readiness database check (Task 3.1b)", () => {
 });
 
 describe("seed", () => {
-  it("creates its records once, and changes nothing when run again", async () => {
-    expect((await seed(payload)).created).toEqual([
-      "admin",
-      "staff:upwilling",
-      "staff:careerboost",
-      "trainer",
-      "other-trainer",
-      "public",
-      "settings:upwilling",
-      "page:upwilling",
-      "image:upwilling",
-      "blocks-page:upwilling",
-      "settings:careerboost",
-      "page:careerboost",
-      "image:careerboost",
-      "blocks-page:careerboost",
-      "catalogue",
-      "redirect:careerboost",
-      "news",
-      "membership-plans",
-      "documents:careerboost",
-      "bureau:careerboost",
-      "courses",
-    ]);
-    expect((await seed(payload)).created).toEqual([]);
+  // Twice the usual limit: the whole seed, images included, runs here.
+  it(
+    "creates its records once, and changes nothing when run again",
+    { timeout: 60_000 },
+    async () => {
+      expect((await seed(payload)).created).toEqual([
+        "admin",
+        "staff:upwilling",
+        "staff:careerboost",
+        "trainer",
+        "other-trainer",
+        "public",
+        "settings:upwilling",
+        "page:upwilling",
+        "image:upwilling",
+        "blocks-page:upwilling",
+        "settings:careerboost",
+        "page:careerboost",
+        "image:careerboost",
+        "blocks-page:careerboost",
+        "catalogue",
+        "redirect:careerboost",
+        "news",
+        "membership-plans",
+        "documents:careerboost",
+        "bureau:careerboost",
+        "courses",
+      ]);
+      expect((await seed(payload)).created).toEqual([]);
 
-    const admins = await payload.count({
-      collection: "users",
-      where: { email: { equals: SEED_ADMIN.email } },
-      overrideAccess: true,
-    });
-    expect(admins.totalDocs).toBe(1);
-    const mediaDir = getEnv().MEDIA_DIR;
-    expect(mediaDir).toBeDefined();
-    expect(await readdir(mediaDir ?? "")).toEqual(
-      expect.arrayContaining(["seed-demo-upwilling.png", "seed-demo-careerboost.png"]),
-    );
-  });
+      const admins = await payload.count({
+        collection: "users",
+        where: { email: { equals: SEED_ADMIN.email } },
+        overrideAccess: true,
+      });
+      expect(admins.totalDocs).toBe(1);
+      const mediaDir = getEnv().MEDIA_DIR;
+      expect(mediaDir).toBeDefined();
+      expect(await readdir(mediaDir ?? "")).toEqual(
+        expect.arrayContaining(["seed-demo-upwilling.png", "seed-demo-careerboost.png"]),
+      );
+    },
+  );
 });
 
 describe("access control (deny by default)", () => {

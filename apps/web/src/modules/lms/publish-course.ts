@@ -63,7 +63,7 @@ function incompletePart(
   error: unknown,
   collection: "modules" | "lessons",
   title: string | null | undefined,
-): APIError | null {
+): Error | null {
   if (!(error instanceof ValidationError)) {
     return null;
   }

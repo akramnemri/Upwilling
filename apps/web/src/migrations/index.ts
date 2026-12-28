@@ -1,147 +1,147 @@
-import * as migration_20261125_185819_initial from './20261125_185819_initial';
-import * as migration_20261202_152704_tenants_pages_settings from './20261202_152704_tenants_pages_settings';
-import * as migration_20261203_130255_roles from './20261203_130255_roles';
-import * as migration_20261207_174747_email_jobs from './20261207_174747_email_jobs';
-import * as migration_20261207_231951_accounts from './20261207_231951_accounts';
-import * as migration_20261208_160000_rate_limits from './20261208_160000_rate_limits';
-import * as migration_20261210_152620_revalidate_job from './20261210_152620_revalidate_job';
-import * as migration_20261210_162953_site_features from './20261210_162953_site_features';
-import * as migration_20261227_233206_form_submissions from './20261227_233206_form_submissions';
-import * as migration_20261228_002221_catalogue from './20261228_002221_catalogue';
-import * as migration_20261228_003938_page_builder from './20261228_003938_page_builder';
-import * as migration_20261228_012801_public_sessions from './20261228_012801_public_sessions';
-import * as migration_20261228_014112_navigation_redirects from './20261228_014112_navigation_redirects';
-import * as migration_20261228_020503_news from './20261228_020503_news';
-import * as migration_20261228_144855_company_requests from './20261228_144855_company_requests';
-import * as migration_20261228_150103_commerce_core from './20261228_150103_commerce_core';
-import * as migration_20261228_153625_analytics_events from './20261228_153625_analytics_events';
-import * as migration_20261228_160337_official_documents from './20261228_160337_official_documents';
-import * as migration_20261228_163518_membership from './20261228_163518_membership';
-import * as migration_20261228_170000_page_counters from './20261228_170000_page_counters';
-import * as migration_20261228_180708_receipts from './20261228_180708_receipts';
-import * as migration_20261228_185934_donations from './20261228_185934_donations';
-import * as migration_20261228_194527_donation_receipts from './20261228_194527_donation_receipts';
-import * as migration_20261228_202236_online_courses from './20261228_202236_online_courses';
+import * as migration_20261125_185819_initial from "./20261125_185819_initial";
+import * as migration_20261202_152704_tenants_pages_settings from "./20261202_152704_tenants_pages_settings";
+import * as migration_20261203_130255_roles from "./20261203_130255_roles";
+import * as migration_20261207_174747_email_jobs from "./20261207_174747_email_jobs";
+import * as migration_20261207_231951_accounts from "./20261207_231951_accounts";
+import * as migration_20261208_160000_rate_limits from "./20261208_160000_rate_limits";
+import * as migration_20261210_152620_revalidate_job from "./20261210_152620_revalidate_job";
+import * as migration_20261210_162953_site_features from "./20261210_162953_site_features";
+import * as migration_20261227_233206_form_submissions from "./20261227_233206_form_submissions";
+import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogue";
+import * as migration_20261228_003938_page_builder from "./20261228_003938_page_builder";
+import * as migration_20261228_012801_public_sessions from "./20261228_012801_public_sessions";
+import * as migration_20261228_014112_navigation_redirects from "./20261228_014112_navigation_redirects";
+import * as migration_20261228_020503_news from "./20261228_020503_news";
+import * as migration_20261228_144855_company_requests from "./20261228_144855_company_requests";
+import * as migration_20261228_150103_commerce_core from "./20261228_150103_commerce_core";
+import * as migration_20261228_153625_analytics_events from "./20261228_153625_analytics_events";
+import * as migration_20261228_160337_official_documents from "./20261228_160337_official_documents";
+import * as migration_20261228_163518_membership from "./20261228_163518_membership";
+import * as migration_20261228_170000_page_counters from "./20261228_170000_page_counters";
+import * as migration_20261228_180708_receipts from "./20261228_180708_receipts";
+import * as migration_20261228_185934_donations from "./20261228_185934_donations";
+import * as migration_20261228_194527_donation_receipts from "./20261228_194527_donation_receipts";
+import * as migration_20261228_202236_online_courses from "./20261228_202236_online_courses";
 
 export const migrations = [
   {
     up: migration_20261125_185819_initial.up,
     down: migration_20261125_185819_initial.down,
-    name: '20261125_185819_initial',
+    name: "20261125_185819_initial",
   },
   {
     up: migration_20261202_152704_tenants_pages_settings.up,
     down: migration_20261202_152704_tenants_pages_settings.down,
-    name: '20261202_152704_tenants_pages_settings',
+    name: "20261202_152704_tenants_pages_settings",
   },
   {
     up: migration_20261203_130255_roles.up,
     down: migration_20261203_130255_roles.down,
-    name: '20261203_130255_roles',
+    name: "20261203_130255_roles",
   },
   {
     up: migration_20261207_174747_email_jobs.up,
     down: migration_20261207_174747_email_jobs.down,
-    name: '20261207_174747_email_jobs',
+    name: "20261207_174747_email_jobs",
   },
   {
     up: migration_20261207_231951_accounts.up,
     down: migration_20261207_231951_accounts.down,
-    name: '20261207_231951_accounts',
+    name: "20261207_231951_accounts",
   },
   {
     up: migration_20261208_160000_rate_limits.up,
     down: migration_20261208_160000_rate_limits.down,
-    name: '20261208_160000_rate_limits',
+    name: "20261208_160000_rate_limits",
   },
   {
     up: migration_20261210_152620_revalidate_job.up,
     down: migration_20261210_152620_revalidate_job.down,
-    name: '20261210_152620_revalidate_job',
+    name: "20261210_152620_revalidate_job",
   },
   {
     up: migration_20261210_162953_site_features.up,
     down: migration_20261210_162953_site_features.down,
-    name: '20261210_162953_site_features',
+    name: "20261210_162953_site_features",
   },
   {
     up: migration_20261227_233206_form_submissions.up,
     down: migration_20261227_233206_form_submissions.down,
-    name: '20261227_233206_form_submissions',
+    name: "20261227_233206_form_submissions",
   },
   {
     up: migration_20261228_002221_catalogue.up,
     down: migration_20261228_002221_catalogue.down,
-    name: '20261228_002221_catalogue',
+    name: "20261228_002221_catalogue",
   },
   {
     up: migration_20261228_003938_page_builder.up,
     down: migration_20261228_003938_page_builder.down,
-    name: '20261228_003938_page_builder',
+    name: "20261228_003938_page_builder",
   },
   {
     up: migration_20261228_012801_public_sessions.up,
     down: migration_20261228_012801_public_sessions.down,
-    name: '20261228_012801_public_sessions',
+    name: "20261228_012801_public_sessions",
   },
   {
     up: migration_20261228_014112_navigation_redirects.up,
     down: migration_20261228_014112_navigation_redirects.down,
-    name: '20261228_014112_navigation_redirects',
+    name: "20261228_014112_navigation_redirects",
   },
   {
     up: migration_20261228_020503_news.up,
     down: migration_20261228_020503_news.down,
-    name: '20261228_020503_news',
+    name: "20261228_020503_news",
   },
   {
     up: migration_20261228_144855_company_requests.up,
     down: migration_20261228_144855_company_requests.down,
-    name: '20261228_144855_company_requests',
+    name: "20261228_144855_company_requests",
   },
   {
     up: migration_20261228_150103_commerce_core.up,
     down: migration_20261228_150103_commerce_core.down,
-    name: '20261228_150103_commerce_core',
+    name: "20261228_150103_commerce_core",
   },
   {
     up: migration_20261228_153625_analytics_events.up,
     down: migration_20261228_153625_analytics_events.down,
-    name: '20261228_153625_analytics_events',
+    name: "20261228_153625_analytics_events",
   },
   {
     up: migration_20261228_160337_official_documents.up,
     down: migration_20261228_160337_official_documents.down,
-    name: '20261228_160337_official_documents',
+    name: "20261228_160337_official_documents",
   },
   {
     up: migration_20261228_163518_membership.up,
     down: migration_20261228_163518_membership.down,
-    name: '20261228_163518_membership',
+    name: "20261228_163518_membership",
   },
   {
     up: migration_20261228_170000_page_counters.up,
     down: migration_20261228_170000_page_counters.down,
-    name: '20261228_170000_page_counters',
+    name: "20261228_170000_page_counters",
   },
   {
     up: migration_20261228_180708_receipts.up,
     down: migration_20261228_180708_receipts.down,
-    name: '20261228_180708_receipts',
+    name: "20261228_180708_receipts",
   },
   {
     up: migration_20261228_185934_donations.up,
     down: migration_20261228_185934_donations.down,
-    name: '20261228_185934_donations',
+    name: "20261228_185934_donations",
   },
   {
     up: migration_20261228_194527_donation_receipts.up,
     down: migration_20261228_194527_donation_receipts.down,
-    name: '20261228_194527_donation_receipts',
+    name: "20261228_194527_donation_receipts",
   },
   {
     up: migration_20261228_202236_online_courses.up,
     down: migration_20261228_202236_online_courses.down,
-    name: '20261228_202236_online_courses'
+    name: "20261228_202236_online_courses",
   },
 ];

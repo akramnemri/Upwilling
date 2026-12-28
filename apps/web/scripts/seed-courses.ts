@@ -158,12 +158,16 @@ async function createCourse(
     limit: 1,
     overrideAccess: true,
   });
+  const trainingId = training.docs[0]?.id;
+  if (trainingId === undefined) {
+    throw new Error(`Seed: the training ${slug} must exist before its course.`);
+  }
   const course = await payload.create({
     collection: "courses",
     data: {
       title,
       summary: "Cours inventé pour la démonstration.",
-      training: training.docs[0]?.id ?? null,
+      training: trainingId,
       trainer,
       tenant,
     },

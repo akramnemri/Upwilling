@@ -96,7 +96,7 @@ export const Courses: CollectionConfig = {
       filterOptions: { roles: { contains: "trainer" } },
       // Payload would look the account up with the rights of whoever publishes: managers may not read accounts, so
       // they could not publish. Another kind of account gains nothing here: the access rules ask for the trainer role.
-      validate: () => true,
+      validate: (): true => true,
       // Only a super admin reads the list of accounts (core `users`); a trainer's own courses are filled in for them.
       access: { create: superAdminField, update: superAdminField },
       admin: {

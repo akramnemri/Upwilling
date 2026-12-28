@@ -36,7 +36,10 @@ export const RESTORE_AS_DRAFT_MESSAGE =
 
 type OperationArgs = Parameters<CollectionBeforeOperationHook>[0];
 
-function forceDraft({ args, operation }: Pick<OperationArgs, "args" | "operation">): unknown {
+function forceDraft({
+  args,
+  operation,
+}: Pick<OperationArgs, "args" | "operation">): OperationArgs["args"] {
   if (operation === "create" || operation === "update") {
     return { ...args, draft: true };
   }
