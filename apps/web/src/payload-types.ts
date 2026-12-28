@@ -80,6 +80,7 @@ export interface Config {
     navigation: Navigation;
     redirects: Redirect;
     news: News;
+    documents: Document;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -101,6 +102,7 @@ export interface Config {
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1292,6 +1294,38 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Documents de l’association, en PDF (10 Mo au maximum). Un document reste privé tant que « Visible sur le site » n’est pas coché.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Tel qu’affiché dans la liste, par exemple « Statuts 2027 ».
+   */
+  title: string;
+  category: 'statutes' | 'generalMeetings' | 'activityReports' | 'financialReports' | 'other';
+  /**
+   * Affichée dans la liste, où les plus récents viennent d’abord.
+   */
+  documentDate: string;
+  /**
+   * Coché : tout le monde peut lire et télécharger ce document. Décoché : il disparaît du site aussitôt, mais les copies déjà téléchargées restent chez ceux qui les ont.
+   */
+  isPublic: boolean;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1460,6 +1494,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'news';
         value: number | News;
+      } | null)
+    | ({
+        relationTo: 'documents';
+        value: number | Document;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2080,6 +2118,26 @@ export interface NewsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  category?: T;
+  documentDate?: T;
+  isPublic?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

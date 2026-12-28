@@ -35,10 +35,11 @@ const APPLICATION_FOLDERS: ReadonlySet<string> = new Set([
  */
 const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   ...APPLICATION_FOLDERS,
-  // News list (Task 5.3), forms (Tasks 5.4, 6.3), training catalogue (Task 6.1).
+  // News list (Task 5.3), forms (Tasks 5.4, 6.3), official documents (Task 5.7), training catalogue (Task 6.1).
   "actualites",
   "benevolat",
   "contact",
+  "documents",
   "formateurs",
   "formation-entreprise",
   "formations",
