@@ -11,6 +11,8 @@ describe("scrubSensitiveText", () => {
     ["api key variants", "api_key=k1 apiKey=k2 api-key=k3", "k1"],
     ["bearer token", "Authorization header was Bearer eyJhbGciOi.payload.sig", "eyJhbGciOi"],
     ["URL credentials", "connect failed: postgres://app:S3cr3t@db.internal:5432/app", "S3cr3t"],
+    ["Stripe key", "Invalid API Key provided: rk_live_key_1", "key_1"],
+    ["Stripe webhook secret", "checked with whsec_Synthetic2", "Synthetic2"],
     ["email", "no account for someone@example.test", "someone@example.test"],
   ])("removes %s", (_label, text, secret) => {
     const scrubbed = scrubSensitiveText(text);

@@ -22,6 +22,12 @@ import {
   VISIBLE_SESSIONS,
 } from "./modules/catalog/payload";
 import {
+  CommerceSettings,
+  Orders,
+  processStripeEventTask,
+  StripeEvents,
+} from "./modules/commerce/payload";
+import {
   Media,
   NavigationMenus,
   News,
@@ -126,6 +132,9 @@ export default buildConfig({
     NavigationMenus,
     Redirects,
     News,
+    Orders,
+    StripeEvents,
+    CommerceSettings,
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -162,7 +171,7 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask, seatNotificationTask],
+    tasks: [sendEmailTask, revalidateTask, seatNotificationTask, processStripeEventTask],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -218,6 +227,10 @@ export default buildConfig({
         [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
         // Staff of one site never see the other's drafts, highlighted or not (Task 5.3).
         [News.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        // Payments (ADR-011): each site is its own legal entity.
+        [Orders.slug]: {},
+        [StripeEvents.slug]: {},
+        [CommerceSettings.slug]: { isGlobal: true },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

@@ -1,0 +1,36 @@
+# Stripe — verified requirements
+
+Checked 2026-12-28 against Stripe's docs (sources: `docs/phase0/essai-6.md`). Two separate accounts, one per legal entity
+(ADR-011). **Nothing here has run against the real Stripe yet**: there is no account; see `docs/modules/commerce.md` for
+the simulator.
+
+| Topic             | Verified                                                             |
+| ----------------- | -------------------------------------------------------------------- |
+| Package           | `stripe` 23.4.0, which sets the API version (`2026-12-16.endive`)    |
+| Payment page      | Checkout, hosted. No card data on our servers                        |
+| Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance         |
+| Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order |
+| Repeated calls    | `Idempotency-Key`, kept at least 24 hours                            |
+| Our limits        | 5 s timeout, 2 retries, every write with an idempotency key          |
+
+## Variables
+
+| Variable                                                                 | Container              | Value                                          |
+| ------------------------------------------------------------------------ | ---------------------- | ---------------------------------------------- |
+| `STRIPE_SECRET_KEY__UPWILLING`, `STRIPE_SECRET_KEY__CAREERBOOST`         | that site's `web` only | `sk_test_…`; `sk_live_…` in production only    |
+| `STRIPE_WEBHOOK_SECRET__UPWILLING`, `STRIPE_WEBHOOK_SECRET__CAREERBOOST` | `cms`                  | `whsec_…` of that account's endpoint           |
+| `STRIPE_API_URL`                                                         | local only             | the simulator's address; refused in production |
+
+A missing variable closes payments for that site (503) and nothing else.
+
+## Plugging in a real account (human)
+
+1. Create the account, in the legal entity's name. Test mode works before activation.
+2. Set the test keys, remove `STRIPE_API_URL`.
+3. Locally: `stripe listen --forward-to http://hooks.localhost:3000/api/webhooks/stripe/<site>` with the Stripe CLI, and
+   its `whsec_…` as the webhook secret.
+4. On a server: one webhook endpoint per account, `https://<hooks host>/api/webhooks/stripe/<site>`, with the four
+   `checkout.session` events: `completed`, `async_payment_succeeded`, `async_payment_failed`, `expired`.
+5. Check with Stripe's test cards what the simulator cannot: accepted, refused, 3-D Secure, a delayed method, the page in
+   French, an event sent again from the Dashboard.
+6. Production: live keys, legal settings validated, then one small real payment, refunded.
