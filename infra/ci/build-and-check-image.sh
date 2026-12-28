@@ -36,3 +36,16 @@ else
   docker logs --tail 30 "$container"
   exit 1
 fi
+
+echo "== Checking that the image can draw a receipt (ADR-030)"
+# Fonts and data files sit next to the bundle, on a read-only file system as in production.
+receipt=$(mktemp)
+if docker run --rm --read-only --network none --entrypoint node "$image" /app/apps/web/dist/receipt-check.mjs >"$receipt" &&
+  [[ $(head -c 5 "$receipt") == "%PDF-" && $(wc -c <"$receipt") -gt 5000 ]]; then
+  echo "  ok    a PDF of $(wc -c <"$receipt") bytes"
+  rm -f "$receipt"
+else
+  echo "  FAIL  no usable PDF"
+  rm -f "$receipt"
+  exit 1
+fi

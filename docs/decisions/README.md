@@ -35,3 +35,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [027](ADR-027-test-phase-hosting-dev-server.md) | Test phase on the client's development server (recette only) | Accepted (supersedes 021; amends 020, 025, 026) |
 | [028](ADR-028-analytics-own-counters.md) | Own daily page counters instead of Umami | Accepted (supersedes 010 for audience measurement; PO validates the CNIL self-assessment) |
 | [029](ADR-029-official-documents-storage.md) | Official documents: private folder, checked downloads, no cache | Accepted for local and recette; production waits for the private bucket (amends 008) |
+| [030](ADR-030-membership-receipts-pdfkit.md) | Membership receipts: pdfkit, frozen in the database | Accepted (numbering, wording, retention: PO to confirm) |
