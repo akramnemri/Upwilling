@@ -15,7 +15,7 @@ describe("runWorkerLoop", () => {
         if (iterations === 3) {
           controller.abort();
         }
-        return Promise.resolve();
+        return Promise.resolve(false);
       },
     });
 
@@ -32,7 +32,7 @@ describe("runWorkerLoop", () => {
       intervalMs: 1,
       runIteration: () => {
         iterations += 1;
-        return Promise.resolve();
+        return Promise.resolve(false);
       },
     });
 
@@ -49,7 +49,7 @@ describe("runWorkerLoop", () => {
       intervalMs: 60_000,
       runIteration: () => {
         iterations += 1;
-        return Promise.resolve();
+        return Promise.resolve(false);
       },
     });
     setTimeout(() => controller.abort(), 20);
@@ -71,10 +71,31 @@ describe("runWorkerLoop", () => {
         controller.abort();
         await new Promise((resolve) => setTimeout(resolve, 10));
         events.push("end");
+        return true;
       },
     });
 
     expect(events).toEqual(["start", "end"]);
+  });
+
+  it("starts the next iteration at once while work is left, then waits again", async () => {
+    const controller = new AbortController();
+    let iterations = 0;
+    const startedAt = Date.now();
+
+    const loop = runWorkerLoop({
+      signal: controller.signal,
+      intervalMs: 60_000,
+      runIteration: () => {
+        iterations += 1;
+        return Promise.resolve(iterations < 4);
+      },
+    });
+    setTimeout(() => controller.abort(), 50);
+    await loop;
+
+    expect(iterations).toBe(4);
+    expect(Date.now() - startedAt).toBeLessThan(5_000);
   });
 
   it("ends with the error of a failing iteration", async () => {

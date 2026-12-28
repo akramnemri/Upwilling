@@ -12,7 +12,8 @@ the public sites uses it yet: membership comes with Task 5.5, donations with 5.6
 3. The customer pays on Stripe's page. The page they come back to proves nothing and changes nothing.
 4. Stripe calls `/api/webhooks/stripe/<site>` on the **hooks host** (the admin host refuses it). The signature is
    checked with that site's secret; the event and its job are stored in one transaction; the answer is 200.
-5. The worker applies the event to the order, holding the order's lock.
+5. The worker applies the event to the order, holding the order's lock. Payment events have their own queue
+   (`jobs/queue.ts`), which the worker runs before emails and page refreshes (ADR-007, update of 2026-12-28).
 
 | Event                                                       | Order                   |
 | ----------------------------------------------------------- | ----------------------- |
