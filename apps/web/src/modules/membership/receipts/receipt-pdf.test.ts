@@ -1,7 +1,13 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 
-import { membershipSubject, receiptContent, receiptNumber, receiptYear, type ReceiptFacts } from "./receipt-content";
+import {
+  membershipSubject,
+  receiptContent,
+  receiptNumber,
+  receiptYear,
+  type ReceiptFacts,
+} from "./receipt-content";
 import { renderReceiptPdf } from "./receipt-pdf";
 
 const issuedAt = new Date("2026-12-28T10:00:00Z");

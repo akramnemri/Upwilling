@@ -32,13 +32,18 @@ const FALLBACK_SITE_NAMES: Record<TenantSlug, string> = {
  * overrideAccess is needed to read across sites, and nothing from the job input reaches a query except the
  * site slug, which the input schema limits to the known sites.
  */
-async function siteNameFor(payload: Payload, site: TenantSlug): Promise<string> {
+async function siteNameFor(
+  payload: Payload,
+  site: TenantSlug,
+  req: PayloadRequest | undefined,
+): Promise<string> {
   const settings = await payload.find({
     collection: "site-settings",
     where: { "tenant.slug": { equals: site } },
     depth: 0,
     limit: 1,
     overrideAccess: true,
+    ...(req === undefined ? {} : { req }),
   });
   return settings.docs[0]?.siteName ?? FALLBACK_SITE_NAMES[site];
 }
@@ -53,14 +58,17 @@ export async function sendSiteEmail(
     to,
     content,
     attachments = [],
+    req,
   }: {
     site: TenantSlug;
     to: string;
     content: (siteName: string) => EmailContent;
     attachments?: EmailAttachment[];
+    /** From inside a transaction: without it, enough emails at once would each wait for another's connection, forever. */
+    req?: PayloadRequest;
   },
 ): Promise<void> {
-  const siteName = await siteNameFor(payload, site);
+  const siteName = await siteNameFor(payload, site, req);
   const email = renderContent(content(siteName), siteName);
   await payload.sendEmail({
     // Each site sends under its own name (01_ARCHITECTURE.md §6), from the one configured address.

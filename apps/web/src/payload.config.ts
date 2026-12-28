@@ -155,7 +155,7 @@ export default buildConfig({
     MembershipPlans,
     Memberships,
     Receipts,
-      AnalyticsEvents,
+    AnalyticsEvents,
     // Private unless published: a folder of their own, never the public media one (ADR-029).
     { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
   ],
@@ -203,7 +203,7 @@ export default buildConfig({
       issueReceiptTask,
       receiptEmailTask,
       refundNoticeTask,
-        ],
+    ],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {

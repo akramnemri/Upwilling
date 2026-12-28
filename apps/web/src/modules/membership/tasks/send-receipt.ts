@@ -44,6 +44,7 @@ async function sendReceipt(payload: Payload, receiptId: number): Promise<boolean
       return false;
     }
     await sendSiteEmail(payload, {
+      req,
       site: MEMBERSHIP_SITE,
       to,
       content: (siteName) =>

@@ -1,4 +1,4 @@
-# ADR-030 — Membership receipts: pdfkit, frozen in the database
+# ADR-030 — Receipts: pdfkit, frozen in the database
 
 - Status: Accepted (technical choices). Numbering, wording, retention and the production rule are provisional: PO to confirm
 - Date: 2026-12-28
@@ -13,7 +13,7 @@ The private bucket of ADR-008 does not exist.
 
 ## Decision
 
-1. **pdfkit 0.21.0** (MIT, plain JavaScript, released November 2026). The worker alone loads it, on first use.
+1. **pdfkit 0.21.0** (MIT, plain JavaScript, released November 2026). Loaded on first use, by the worker.
 2. **Nunito Regular and Bold as TTF files** (OFL, from `@expo-google-fonts/nunito` 0.4.2), embedded in each PDF. pdfkit fails on
    the site's WOFF2 variable font. Ligatures are off: « fiscal » was read back as « fscal ».
 3. **Three files next to the bundle**: the two fonts, and `data.trie`, which pdfkit's font library opens at start.
@@ -21,9 +21,11 @@ The private bucket of ADR-008 does not exist.
 4. **Tagged PDF** with a title and a language, following pdfkit's PDF/UA instructions. Not checked with a validator yet.
 5. **The PDF is stored in PostgreSQL** (about 15 KB, base64) with its text. It is backed up with the payment it proves, and later
    changes to the plan, the settings, the fonts or pdfkit cannot alter it.
-6. **Numbers `CB-2026-0001`**, from 1 each year in Paris. The next number is read and used under one lock, in the transaction
+6. **One receipt per order, not per membership**, with a `kind`: donations (Task 5.6) will use the same table. PostgreSQL
+   itself refuses a second one.
+7. **Numbers `CB-2026-0001`**, from 1 each year in Paris, one series for every kind. The next number is read and used under one lock, in the transaction
    that saves the receipt: a failure gives it back, so there is no gap and no double.
-7. **In production, no payment is opened until the association's name, address and registration are filled in**: a
+8. **In production, no payment is opened until the association's name, address and registration are filled in**: a
    placeholder would be frozen in the receipt. Elsewhere the placeholders stay visible.
 
 ## Alternatives

@@ -13,7 +13,8 @@ import { applyOrderToMembership } from "../../src/modules/membership/services/or
 import { findMembershipOverview } from "../../src/modules/membership/services/overview";
 import { issueReceipt, queueMissingReceipts } from "../../src/modules/membership/services/receipts";
 import config from "../../src/payload.config";
-import type { Membership, MembershipReceipt } from "../../src/payload-types";
+import type * as ReceiptPdf from "../../src/modules/membership/receipts/receipt-pdf";
+import type { Membership, Receipt } from "../../src/payload-types";
 import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
 
 // Receipts (Task 5.5 PR B, ADR-030) against a real database. Stripe is a stand-in here: paying is covered by
@@ -29,7 +30,7 @@ vi.mock("../../src/modules/core/accounts/session", () => ({
 vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: vi.fn() }));
 const drawing = vi.hoisted(() => ({ fails: false }));
 vi.mock("../../src/modules/membership/receipts/receipt-pdf", async (original) => {
-  const real = await original<typeof import("../../src/modules/membership/receipts/receipt-pdf")>();
+  const real = await original<typeof ReceiptPdf>();
   return {
     renderReceiptPdf: (...args: Parameters<typeof real.renderReceiptPdf>) =>
       drawing.fails ? Promise.reject(new Error("no font")) : real.renderReceiptPdf(...args),
@@ -135,9 +136,9 @@ async function paid(user = member): Promise<Membership> {
   });
 }
 
-async function receipts(): Promise<MembershipReceipt[]> {
+async function receipts(): Promise<Receipt[]> {
   const { docs } = await payload.find({
-    collection: "membership-receipts",
+    collection: "receipts",
     sort: "id",
     depth: 0,
     pagination: false,
@@ -146,8 +147,20 @@ async function receipts(): Promise<MembershipReceipt[]> {
   });
   return docs;
 }
-async function receiptOf(membership: Membership): Promise<MembershipReceipt> {
-  const found = (await receipts()).find((doc) => doc.membership === membership.id);
+async function orderIdOf({ orderReference }: Membership): Promise<number> {
+  const { docs } = await payload.find({
+    collection: "orders",
+    where: { reference: { equals: orderReference } },
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs[0]?.id ?? 0;
+}
+const issue = async (membership: Membership, now?: Date) =>
+  issueReceipt(payload, await orderIdOf(membership), now);
+async function receiptOf(membership: Membership): Promise<Receipt> {
+  const orderId = await orderIdOf(membership);
+  const found = (await receipts()).find((doc) => doc.order === orderId);
   if (found === undefined) {
     throw new Error("no receipt");
   }
@@ -161,7 +174,7 @@ const runJobs = async () => {
 const jobs = async () => {
   const { docs } = await payload.find({
     collection: "payload-jobs",
-    where: { taskSlug: { in: ["issueMembershipReceipt", "membershipEmail"] } },
+    where: { taskSlug: { in: ["issueReceipt", "receiptEmail", "refundNotice"] } },
     sort: "id",
     depth: 0,
     pagination: false,
@@ -169,12 +182,23 @@ const jobs = async () => {
   });
   return docs.map(({ taskSlug, input }) => ({ taskSlug, input }));
 };
+/** What the daily step queues for one membership: the others of the file have lost their receipts to the clean-up. */
+const missing = async (membership: Membership, now: Date) => {
+  await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+  await queueMissingReceipts(payload, now);
+  const orderId = await orderIdOf(membership);
+  const receiptId = (await receipts()).find(({ order }) => order === orderId)?.id;
+  return (await jobs()).filter(({ input }) => {
+    const ids = input as { orderId?: number; receiptId?: number };
+    return ids.orderId === orderId || (receiptId !== undefined && ids.receiptId === receiptId);
+  });
+};
 const execute = (query: ReturnType<typeof sql>) =>
   (
     payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }
   ).drizzle.execute(query);
 
-async function textOf(receipt: MembershipReceipt): Promise<string> {
+async function textOf(receipt: Receipt): Promise<string> {
   const pdf = await getDocument({ data: new Uint8Array(Buffer.from(receipt.pdf, "base64")) })
     .promise;
   const { items } = await (await pdf.getPage(1)).getTextContent();
@@ -224,7 +248,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
-  await payload.delete({ collection: "membership-receipts", where: {}, overrideAccess: true });
+  await payload.delete({ collection: "receipts", where: {}, overrideAccess: true });
   drawing.fails = false;
   request.host = "careerboost.localhost:3000";
   emails = [];
@@ -279,42 +303,60 @@ describe("issuing", () => {
   it("jobs hold numbers only", async () => {
     const membership = await paid();
     expect(await jobs()).toEqual([
-      { taskSlug: "issueMembershipReceipt", input: { membershipId: membership.id } },
+      { taskSlug: "issueReceipt", input: { orderId: await orderIdOf(membership) } },
     ]);
-    await payload.jobs.run({ limit: 1 });
+    await payload.jobs.run({ limit: 50 });
     expect(await jobs()).toContainEqual({
-      taskSlug: "membershipEmail",
-      input: { membershipId: membership.id, message: "receipt" },
+      taskSlug: "receiptEmail",
+      input: { receiptId: (await receiptOf(membership)).id },
     });
   });
 
   it("running twice, or at the same moment, gives one receipt", async () => {
-    const { id } = await paid();
-    const issued = await Promise.all([issueReceipt(payload, id), issueReceipt(payload, id)]);
+    const membership = await paid();
+    const issued = await Promise.all([issue(membership), issue(membership)]);
     expect(issued.filter(Boolean)).toHaveLength(1);
-    expect(await issueReceipt(payload, id)).toBe(false);
+    expect(await issue(membership)).toBe(false);
     expect(await receipts()).toHaveLength(1);
   });
 
-  it("several at the same moment: neither gap nor double", async () => {
+  it("more at the same moment than database connections: neither gap nor double", async () => {
     const paidOnes: Membership[] = [];
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 12; index += 1) {
       paidOnes.push(await paid(await newMember()));
     }
-    await Promise.all(paidOnes.map(({ id }) => issueReceipt(payload, id)));
+    await Promise.all(paidOnes.map((membership) => issue(membership)));
     const sequences = (await receipts()).map(({ sequence }) => sequence);
-    expect(sequences.toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+    expect(sequences.toSorted((a, b) => a - b)).toEqual(paidOnes.map((_, index) => index + 1));
+  }, 90_000);
+
+  it("the database itself refuses a second receipt for an order, and a number used twice", async () => {
+    const membership = await paid();
+    await issue(membership);
+    const copy = (columns: ReturnType<typeof sql>) =>
+      execute(sql`INSERT INTO "receipts"
+        ("tenant_id", "number", "kind", "payer_name", "issued_at", "order_id", "year", "sequence", "content", "pdf")
+        SELECT ${columns}, "content", "pdf" FROM "receipts"`);
+    await expect(
+      copy(sql`"tenant_id", 'X-1', "kind", "payer_name", "issued_at", "order_id", "year", 99`),
+    ).rejects.toMatchObject({ cause: { constraint: "receipts_order_idx" } });
+    const other = await orderIdOf(await paid(await newMember()));
+    await expect(
+      copy(
+        sql`"tenant_id", 'X-2', "kind", "payer_name", "issued_at", ${other}::int, "year", "sequence"`,
+      ),
+    ).rejects.toMatchObject({ cause: { constraint: "receipts_tenant_year_sequence_idx" } });
   });
 
   it("a failure gives its number back", async () => {
     const first = await paid();
     const second = await paid(await newMember());
     drawing.fails = true;
-    await expect(issueReceipt(payload, first.id)).rejects.toThrow("no font");
+    await expect(issue(first)).rejects.toThrow("no font");
     expect(await receipts()).toEqual([]);
     drawing.fails = false;
-    await issueReceipt(payload, second.id);
-    await issueReceipt(payload, first.id);
+    await issue(second);
+    await issue(first);
     expect((await receiptOf(second)).sequence).toBe(1);
     expect((await receiptOf(first)).sequence).toBe(2);
   });
@@ -323,7 +365,7 @@ describe("issuing", () => {
     const people = [await paid(), await paid(await newMember()), await paid(await newMember())];
     const moments = ["2026-12-31T22:59:00Z", "2026-12-31T23:01:00Z", "2027-01-05T10:00:00Z"];
     for (const [index, membership] of people.entries()) {
-      await issueReceipt(payload, membership.id, new Date(moments[index] ?? ""));
+      await issue(membership, new Date(moments[index] ?? ""));
     }
     expect((await receipts()).map(({ number }) => number)).toEqual([
       "CB-2026-0001",
@@ -334,7 +376,7 @@ describe("issuing", () => {
 
   it("nothing entered or changed later alters it", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     const before = await receiptOf(membership);
     await setLegal({ entityName: "Autre nom", address: "Ailleurs" });
     await payload.update({
@@ -349,14 +391,14 @@ describe("issuing", () => {
       data: { description: "Autre texte" },
       overrideAccess: true,
     });
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     expect(await receiptOf(membership)).toEqual(before);
   });
 
   it("shows an empty legal detail as a placeholder", async () => {
     await setLegal({ ...LEGAL, address: null });
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     expect(await textOf(await receiptOf(membership))).toContain("[À compléter : adresse du siège]");
   });
 });
@@ -379,16 +421,60 @@ describe("the email", () => {
   });
 
   it("queued twice, it leaves once", async () => {
-    const { id } = await paid();
-    await issueReceipt(payload, id);
+    const membership = await paid();
+    await issue(membership);
+    const { id } = await receiptOf(membership);
     for (let index = 0; index < 3; index += 1) {
       await payload.jobs.queue({
-        task: "membershipEmail",
-        input: { membershipId: id, message: "receipt" },
+        task: "receiptEmail",
+        input: { receiptId: id },
       });
     }
     await runJobs();
     expect(emails).toHaveLength(1);
+  });
+});
+
+describe("many at once", () => {
+  it("more emails than database connections: all leave", async () => {
+    const membership = await paid();
+    await issue(membership);
+    const { content, pdf, year } = await receiptOf(membership);
+    await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+    for (let index = 2; index <= 13; index += 1) {
+      const other = await payload.create({
+        collection: "orders",
+        data: {
+          tenant: tenantId.careerboost,
+          reference: `CB-MANY-${String(index)}`,
+          status: "paid",
+          items: [{ label: "Adhésion", quantity: 1, unitPriceCents: 1000 }],
+          totalCents: 1000,
+          currency: "eur",
+          customerEmail: member.email,
+        },
+        overrideAccess: true,
+      });
+      const { id: receiptId } = await payload.create({
+        collection: "receipts",
+        data: {
+          tenant: tenantId.careerboost,
+          number: `CB-MANY-${String(index)}`,
+          year,
+          sequence: index,
+          kind: "membership",
+          order: other.id,
+          payerName: "Éléonore Exemple",
+          issuedAt: new Date().toISOString(),
+          content,
+          pdf,
+        },
+        overrideAccess: true,
+      });
+      await payload.jobs.queue({ task: "receiptEmail", input: { receiptId } });
+    }
+    await payload.jobs.run({ limit: 50 });
+    expect(emails).toHaveLength(12);
   });
 });
 
@@ -404,45 +490,40 @@ describe("a payment to refund", () => {
     await confirm(second);
     await confirm(first);
     await runJobs();
-    expect((await receipts()).map(({ membership }) => membership)).toEqual([second.id]);
+    expect((await receipts()).map(({ order }) => order)).toEqual([await orderIdOf(second)]);
     const refund = emails.filter(({ subject }) => subject?.includes("à rembourser"));
     expect(refund).toHaveLength(1);
     expect(refund[0]?.to).toBe(member.email);
     expect(refund[0]?.text).toContain(first.orderReference);
     expect(refund[0]?.attachments).toBeUndefined();
     // Not even if somebody asks for one, and the daily step leaves it out.
-    expect(await issueReceipt(payload, first.id)).toBe(false);
-    expect(await queueMissingReceipts(payload, new Date(Date.now() + 2 * DAY_MS))).toBe(0);
+    expect(await issue(first)).toBe(false);
+    expect(await missing(first, new Date(Date.now() + 2 * DAY_MS))).toEqual([]);
   });
 });
 
 describe("the daily step", () => {
   const tomorrow = () => new Date(Date.now() + DAY_MS);
 
-  /** Only this test's own membership: the others of the file have lost their receipts to the clean-up. */
-  const missing = async (membership: Membership, now: Date) => {
-    await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
-    await queueMissingReceipts(payload, now);
-    return (await jobs()).filter(
-      ({ input }) => (input as { membershipId: number }).membershipId === membership.id,
-    );
-  };
-
   it("queues a missing receipt again, but not one that was just paid", async () => {
     const membership = await paid();
     expect(await missing(membership, new Date())).toEqual([]);
-    expect(await missing(membership, tomorrow())).toMatchObject([
-      { taskSlug: "issueMembershipReceipt" },
-    ]);
+    expect(await missing(membership, tomorrow())).toMatchObject([{ taskSlug: "issueReceipt" }]);
   });
 
   it("queues an email that never left, for a week; never one that did", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
-    expect(await missing(membership, tomorrow())).toMatchObject([{ taskSlug: "membershipEmail" }]);
+    await issue(membership);
+    expect(await missing(membership, tomorrow())).toMatchObject([{ taskSlug: "receiptEmail" }]);
     expect(await missing(membership, new Date(Date.now() + 8 * DAY_MS))).toEqual([]);
-    await missing(membership, tomorrow());
+    const [job] = await missing(membership, tomorrow());
+    await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+    await payload.jobs.queue({
+      task: "receiptEmail",
+      input: job?.input as { receiptId: number },
+    });
     await runJobs();
+    expect(emails).toHaveLength(1);
     expect(await missing(membership, tomorrow())).toEqual([]);
   });
 });
@@ -457,7 +538,7 @@ describe("downloading", () => {
 
   it("the member, the association's managers and super admins; 404 for anybody and anything else", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     const receipt = await receiptOf(membership);
     for (const user of [member, staff.manager, staff.admin]) {
       const response = await download(user, receipt.id);
@@ -481,7 +562,7 @@ describe("downloading", () => {
 
   it("does not exist on the academy's site", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     request.host = "upwilling.localhost:3000";
     await expect(download(member, (await receiptOf(membership)).id)).rejects.toMatchObject({
       digest: expect.stringContaining("404") as string,
@@ -490,10 +571,10 @@ describe("downloading", () => {
 
   it("the API never gives the file, and nobody writes a receipt", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     const { id } = await receiptOf(membership);
     for (const user of [member, staff.manager, staff.admin]) {
-      const as = { collection: "membership-receipts", user, overrideAccess: false } as const;
+      const as = { collection: "receipts", user, overrideAccess: false } as const;
       const seen = await payload.find({ ...as, where: { id: { equals: id } }, depth: 0 });
       expect(seen.docs).toHaveLength(1);
       expect(seen.docs[0]).not.toHaveProperty("pdf");
@@ -504,7 +585,7 @@ describe("downloading", () => {
 
   it("the account lists its receipt; the export gives its number", async () => {
     const membership = await paid();
-    await issueReceipt(payload, membership.id);
+    await issue(membership);
     const { id, number } = await receiptOf(membership);
     const overview = await findMembershipOverview(payload, tenantId.careerboost, member);
     expect(overview.memberships[0]?.receipt).toEqual({ id, number });
