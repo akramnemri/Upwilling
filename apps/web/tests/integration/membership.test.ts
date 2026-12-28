@@ -12,6 +12,7 @@ import {
   processStripeEvent,
   type OrderStatusHandler,
 } from "../../src/modules/commerce/jobs/process-stripe-event";
+import { PAYMENTS_QUEUE } from "../../src/modules/commerce/jobs/queue";
 import { handleStripeWebhook } from "../../src/modules/commerce/server/stripe-webhook";
 import { closePaymentPage } from "../../src/modules/commerce/services/checkout";
 import { stripeFor } from "../../src/modules/commerce/services/stripe-client";
@@ -35,7 +36,7 @@ const request = { host: "careerboost.localhost:3000" };
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ host: request.host })),
 }));
-const acting = vi.hoisted(() => ({ user: null }));
+const acting = vi.hoisted((): { user: unknown } => ({ user: null }));
 vi.mock("../../src/modules/core/accounts/session", () => ({
   currentUser: () => Promise.resolve(acting.user),
 }));
@@ -109,7 +110,7 @@ async function choose(url: string, action: string): Promise<Response> {
   await simulator.settled();
   return response;
 }
-const runJobs = () => payload.jobs.run({ limit: 100 });
+const runJobs = () => payload.jobs.run({ queue: PAYMENTS_QUEUE, limit: 100 });
 async function pay(url: string): Promise<void> {
   await choose(url, "pay");
   await runJobs();

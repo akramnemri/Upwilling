@@ -4,14 +4,15 @@ Checked 2026-12-28 against Stripe's docs (sources: `docs/phase0/essai-6.md`). Tw
 (ADR-011). **Nothing here has run against the real Stripe yet**: there is no account; see `docs/modules/commerce.md` for
 the simulator.
 
-| Topic             | Verified                                                             |
-| ----------------- | -------------------------------------------------------------------- |
-| Package           | `stripe` 23.4.0, which sets the API version (`2026-12-16.endive`)    |
-| Payment page      | Checkout, hosted. No card data on our servers                        |
-| Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance         |
-| Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order |
-| Repeated calls    | `Idempotency-Key`, kept at least 24 hours                            |
-| Our limits        | 5 s timeout, 2 retries, every write with an idempotency key          |
+| Topic             | Verified                                                              |
+| ----------------- | --------------------------------------------------------------------- |
+| Package           | `stripe` 23.4.0, which sets the API version (`2026-12-16.endive`)     |
+| Payment page      | Checkout, hosted. No card data on our servers                         |
+| Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance          |
+| Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order  |
+| Closing a page    | `sessions.expire`, open pages only; any other is refused (2026-12-28) |
+| Repeated calls    | `Idempotency-Key`, kept at least 24 hours                             |
+| Our limits        | 5 s timeout, 2 retries, every write with an idempotency key           |
 
 ## Variables
 
@@ -34,3 +35,6 @@ A missing variable closes payments for that site (503) and nothing else.
 5. Check with Stripe's test cards what the simulator cannot: accepted, refused, 3-D Secure, a delayed method, the page in
    French, an event sent again from the Dashboard.
 6. Production: live keys, legal settings validated, then one small real payment, refunded.
+7. Closing a page: Stripe's docs do not say which error a paid page gives, nor clearly that closing one by hand sends
+   `expired`. The code reads the page's status after any error, and the membership does not wait for the event; check
+   that the order ends « Abandonnée ».
