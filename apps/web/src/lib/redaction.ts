@@ -9,6 +9,8 @@ const TEXT_PATTERNS: readonly [RegExp, string][] = [
     `$1$2${REDACTED}`,
   ],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]+/g, `Bearer ${REDACTED}`],
+  // Stripe secret keys and webhook secrets
+  [/\b((?:sk|rk)_(?:test|live)|whsec)_\w+/g, `$1_${REDACTED}`],
   // Credentials inside URLs: scheme://user:password@host
   [/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/:@]+:[^\s/@]+@/gi, `$1${REDACTED}@`],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, REDACTED],

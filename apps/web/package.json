@@ -22,6 +22,8 @@
     "migrate:status": "payload migrate:status",
     "seed": "payload run scripts/seed.ts",
     "email:test": "payload run scripts/email-test.ts",
+    "payment:test": "payload run scripts/payment-test.ts",
+    "stripe:simulator": "node --env-file=.env.local scripts/stripe-simulator.ts",
     "worker": "node scripts/bundle-entries.mjs && node --env-file=.env.local --enable-source-maps dist/worker.mjs"
   },
   "dependencies": {
@@ -42,6 +44,7 @@
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "sharp": "0.35.5",
+    "stripe": "23.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

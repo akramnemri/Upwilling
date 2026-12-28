@@ -12,6 +12,12 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import {
+  CommerceSettings,
+  Orders,
+  processStripeEventTask,
+  StripeEvents,
+} from "./modules/commerce/payload";
 import { Media, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -103,6 +109,9 @@ export default buildConfig({
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
     FormSubmissions,
+    Orders,
+    StripeEvents,
+    CommerceSettings,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -133,7 +142,7 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask],
+    tasks: [sendEmailTask, revalidateTask, processStripeEventTask],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -171,6 +180,10 @@ export default buildConfig({
         },
         // Personal data (Task 5.4): a message never moves to the other site, a separate data controller.
         [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
+        // Payments (ADR-011): each site is its own legal entity.
+        [Orders.slug]: {},
+        [StripeEvents.slug]: {},
+        [CommerceSettings.slug]: { isGlobal: true },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

@@ -371,3 +371,51 @@ describe("parseEnv — Turnstile (Task 3.4e)", () => {
     ).toThrow(/TURNSTILE_SITE_KEY is invalid/);
   });
 });
+
+describe("Stripe (ADR-011)", () => {
+  const PRODUCTION_WORKER = { ...WORKER, DEPLOY_ENV: "production" };
+
+  it("accepts test keys and the simulator outside production", () => {
+    const env = parseEnv({
+      DEPLOY_ENV: "local",
+      STRIPE_API_URL: "http://127.0.0.1:3112",
+      STRIPE_SECRET_KEY__UPWILLING: "sk_test_sim_upwilling",
+      STRIPE_WEBHOOK_SECRET__UPWILLING: "whsec_sim_upwilling",
+    });
+    expect(env.STRIPE_API_URL).toBe("http://127.0.0.1:3112");
+    expect(env.STRIPE_SECRET_KEY__CAREERBOOST).toBeUndefined();
+  });
+
+  it("refuses the simulator and test keys in production", () => {
+    expect(() =>
+      parseEnv({ ...PRODUCTION_WORKER, STRIPE_API_URL: "http://127.0.0.1:3112" }),
+    ).toThrow(/STRIPE_API_URL is invalid: the Stripe simulator/);
+    for (const key of ["sk_test_synthetic", "rk_test_synthetic", "sk_test_live_synthetic"]) {
+      expect(() => parseEnv({ ...PRODUCTION_WORKER, STRIPE_SECRET_KEY__CAREERBOOST: key })).toThrow(
+        /STRIPE_SECRET_KEY__CAREERBOOST is invalid: Stripe test keys/,
+      );
+    }
+    expect(() =>
+      parseEnv({ ...PRODUCTION_WORKER, STRIPE_SECRET_KEY__CAREERBOOST: "sk_live_synthetic" }),
+    ).not.toThrow();
+  });
+
+  it("refuses live keys everywhere else, without repeating them", () => {
+    for (const deployEnv of ["local", "recette"]) {
+      const parse = () =>
+        parseEnv({
+          ...WORKER,
+          DEPLOY_ENV: deployEnv,
+          STRIPE_SECRET_KEY__UPWILLING: "sk_live_synthetic",
+        });
+      expect(parse).toThrow(/STRIPE_SECRET_KEY__UPWILLING is invalid: Stripe live keys/);
+      expect(parse).not.toThrow(/sk_live/);
+    }
+  });
+
+  it("refuses a value pasted into the wrong variable", () => {
+    expect(() =>
+      parseEnv({ DEPLOY_ENV: "local", STRIPE_WEBHOOK_SECRET__UPWILLING: "sk_test_synthetic" }),
+    ).toThrow(/STRIPE_WEBHOOK_SECRET__UPWILLING is invalid/);
+  });
+});
