@@ -199,6 +199,19 @@ for _ in $(seq 1 15); do
 done
 if [[ $releases -le 2 ]]; then pass "old releases pruned ($releases kept)"; else fail "$releases releases kept (expected at most 2)"; fi
 
+echo "== The current release is started again after its containers were removed (restore of a database, ADR-034)"
+agent stop agent >/dev/null 2>&1
+docker compose -p "$PROJECT" rm --stop --force web-upwilling web-careerboost cms worker >/dev/null 2>&1
+if [[ -z $(running_version) ]]; then pass "the applications are gone"; else fail "the applications still run"; fi
+if output=$(agent run --rm -T agent start-again recette 2>&1) && [[ $output == *"started $V1 again"* ]]; then
+  pass "start-again reports success"
+else
+  fail "start-again failed: $output"
+fi
+expect_running "$V1"
+if output=$(agent run --rm -T agent start-again nothing 2>&1); then fail "an unknown stack was accepted"; else pass "an unknown stack is refused"; fi
+agent up -d --wait --wait-timeout 60
+
 echo "== Agent container"
 if [[ $(agent exec -T agent sh -c 'touch /agent/x 2>/dev/null && echo writable || echo read-only' | tr -d '\r') == "read-only" ]]; then
   pass "agent cannot modify its script"

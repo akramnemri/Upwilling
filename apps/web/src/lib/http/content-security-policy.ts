@@ -58,12 +58,7 @@ export function contentSecurityPolicy(request: CspRequest): string {
     ],
     // React and next/image write style attributes, which a nonce cannot cover.
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": [
-      "'self'",
-      "data:",
-      "blob:",
-      ...(mediaOrigin === undefined ? [] : [mediaOrigin]),
-    ],
+    "img-src": ["'self'", "data:", "blob:", ...(mediaOrigin === undefined ? [] : [mediaOrigin])],
     "frame-src": [TURNSTILE],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],

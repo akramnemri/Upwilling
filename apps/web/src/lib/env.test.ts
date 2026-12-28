@@ -208,8 +208,9 @@ describe("parseEnv — Payload and R2 (Tasks 3.1a, 3.1b)", () => {
 
 describe("parseEnv — public address of the media (Task 5.9)", () => {
   const web = {
-    ...cms,
     APP_ROLE: "web",
+    DATABASE_URL: "postgres://app@postgres:5432/app",
+    PAYLOAD_SECRET: "synthetic-secret-of-at-least-32-characters",
     SITE: "careerboost",
     DEPLOY_ENV: "recette",
     SITE_URL_CAREERBOOST: "https://recette-careerboost.upwilling.fr",

@@ -2,7 +2,7 @@
 
 - Who: the supervisor, on the machine that serves as the server. Decision: ADR-026.
 - What: every database of one stack is dumped once a day, encrypted, and kept 35 days. Any backup can be restored
-  into **recette**, and only recette.
+  into **recette**, and only recette. Production has its own, separate procedure: `restore-production.md` (ADR-034).
 - Files: `infra/server/compose.backup.yaml`, `infra/server/backup/`, `infra/server/.env.backup.example`.
   Test: `infra/server/test/smoke-backup.sh`.
 - **Test phase:** backups stay in a folder on this machine. That proves the process, but they would not survive
@@ -73,7 +73,8 @@ Commands in `C:\upwilling-server\backup`. Below, `<key>` stands for
 
 ## 4. Restore into recette
 
-**This replaces recette's database.** Production can never be the target: the server has to say it is recette.
+**This replaces recette's database.** Production can never be the target: the server has to say it is recette. To restore
+production: `restore-production.md`.
 
 ```powershell
 cd C:\upwilling-server\backup
