@@ -39,7 +39,8 @@ const refuseDuplicateOrLoop: CollectionBeforeChangeHook<Redirect> = async ({
         and: [
           { tenant: { equals: tenantId } },
           { from: { equals: path } },
-          ...(originalDoc === undefined ? [] : [{ id: { not_equals: originalDoc.id } }]),
+          // When creating, Payload passes an empty original document.
+          ...(originalDoc?.id === undefined ? [] : [{ id: { not_equals: originalDoc.id } }]),
         ],
       },
       overrideAccess: true,

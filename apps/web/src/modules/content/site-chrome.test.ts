@@ -8,17 +8,20 @@ const DATES = { createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00
 const page = (slug: string): Page => ({ id: 1, title: "Page", slug, ...DATES });
 
 describe("site header and footer", () => {
-  it.each(TENANT_SLUGS)("%s: links to real addresses until its navigation is filled in", (tenant) => {
-    const chrome = buildSiteChrome(tenant, null, null);
-    const links = [
-      ...chrome.items,
-      chrome.cta,
-      ...chrome.footer.columns.flatMap((column) => column.links),
-    ];
-    expect(links.length).toBeGreaterThan(2);
-    expect(links.filter((link) => !link?.href.startsWith("/"))).toEqual([]);
-    expect(buildSiteChrome(tenant, { items: [], footerColumns: [] }, null)).toEqual(chrome);
-  });
+  it.each(TENANT_SLUGS)(
+    "%s: links to real addresses until its navigation is filled in",
+    (tenant) => {
+      const chrome = buildSiteChrome(tenant, null, null);
+      const links = [
+        ...chrome.items,
+        chrome.cta,
+        ...chrome.footer.columns.flatMap((column) => column.links),
+      ];
+      expect(links.length).toBeGreaterThan(2);
+      expect(links.filter((link) => !link?.href.startsWith("/"))).toEqual([]);
+      expect(buildSiteChrome(tenant, { items: [], footerColumns: [] }, null)).toEqual(chrome);
+    },
+  );
 
   it("follows the chosen page, and `/` for the home page", () => {
     const { items } = buildSiteChrome(

@@ -1,7 +1,13 @@
 import { getPayload, type Payload, type TypedUser } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { SEED_PAGE_SLUG, SEED_REDIRECT, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
+import {
+  SEED_PAGE_SLUG,
+  SEED_REDIRECT,
+  SEED_STAFF,
+  SEED_TRAINER,
+  seed,
+} from "../../scripts/seed-data";
 import { findRedirects, findSiteFrame } from "../../src/modules/content/server";
 import config from "../../src/payload.config";
 
@@ -56,7 +62,9 @@ beforeAll(async () => {
     staff[site] = await actingUser(SEED_STAFF[site].email);
     const pages = await payload.find({
       collection: "pages",
-      where: { and: [{ tenant: { equals: tenantId[site] } }, { slug: { equals: SEED_PAGE_SLUG } }] },
+      where: {
+        and: [{ tenant: { equals: tenantId[site] } }, { slug: { equals: SEED_PAGE_SLUG } }],
+      },
       depth: 0,
       overrideAccess: true,
     });
@@ -115,7 +123,12 @@ describe("navigation", () => {
   it("is closed to the other site's staff and to trainers", async () => {
     for (const user of [staff.upwilling, trainer]) {
       await expect(
-        payload.update({ collection: "navigation", id: navigationId, data: { items: [] }, ...as(user) }),
+        payload.update({
+          collection: "navigation",
+          id: navigationId,
+          data: { items: [] },
+          ...as(user),
+        }),
       ).rejects.toThrow();
     }
     await expect(
@@ -205,14 +218,17 @@ describe("redirects", () => {
   });
 
   it("refuses duplicates, loops and the application's own addresses", async () => {
-    for (const [from, to] of [
-      ["/ancienne-page", "/contact"],
-      ["/a-propos", "/ancienne-page"],
-      ["/meme", "/Meme#haut"],
-      ["/admin/x", "/a-propos"],
-      ["/autre", "javascript:alert(1)"],
+    // The editor's own messages, not the database's.
+    for (const [from, to, message] of [
+      ["/ancienne-page", "/contact", "a déjà une redirection"],
+      ["/a-propos", "/ancienne-page", "elle-même redirigée"],
+      ["/meme", "/Meme#haut", "la même que l'ancienne"],
+      ["/admin/x", "/a-propos", "utilisée par le site"],
+      ["/autre", "javascript:alert(1)", "adresse « https"],
     ] as const) {
-      await expect(create("careerboost", from, to), from).rejects.toThrow();
+      await expect(create("careerboost", from, to), from).rejects.toMatchObject({
+        data: { errors: [{ message: expect.stringContaining(message) as string }] },
+      });
     }
   });
 
@@ -223,7 +239,11 @@ describe("redirects", () => {
   });
 
   it("lets an editor correct a redirect, and only a manager delete one", async () => {
-    const { docs } = await payload.find({ collection: "redirects", overrideAccess: true, depth: 0 });
+    const { docs } = await payload.find({
+      collection: "redirects",
+      overrideAccess: true,
+      depth: 0,
+    });
     const of = (site: Site) => docs.find((doc) => doc.tenant === tenantId[site])?.id ?? Number.NaN;
     await payload.update({
       collection: "redirects",

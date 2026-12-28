@@ -12,7 +12,9 @@ describe("legal pages", () => {
   it("invents nothing: without settings, every line is a placeholder", () => {
     for (const tenant of TENANT_SLUGS) {
       for (const slug of LEGAL_PAGE_SLUGS) {
-        const lines = legalTemplate(slug, tenant, null).sections.flatMap((section) => section.lines);
+        const lines = legalTemplate(slug, tenant, null).sections.flatMap(
+          (section) => section.lines,
+        );
         expect(lines.filter((line) => !/^\[À compléter : .+\]$/.test(line))).toEqual([]);
       }
     }
