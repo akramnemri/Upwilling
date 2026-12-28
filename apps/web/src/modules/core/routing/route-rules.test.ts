@@ -41,7 +41,18 @@ describe("resolveRoute — production role/host matrix", () => {
     ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/webhooks/stripe", "not_found"],
     ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api", "not_found"],
     ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/dev/test-error", "not_found"],
+    // Uploaded files are public; the media records and the previews of drafts are not (Task 5.1).
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/media/file/photo.webp", "allow"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/media", "not_found"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/media/1", "not_found"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/media/file", "not_found"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/api/media/file/../1", "not_found"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/apercu/1", "not_found"],
+    ["web-upwilling", WEB_UPWILLING, "upwilling.fr", "/%61percu/1", "not_found"],
+    ["cms", CMS, "admin.upwilling.fr", "/apercu/1", "allow"],
+    ["cms", CMS, "hooks.upwilling.fr", "/apercu/1", "not_found"],
     // web-careerboost mirrors it.
+    ["web-careerboost", WEB_CAREERBOOST, "careerboost.upwilling.fr", "/apercu/1", "not_found"],
     ["web-careerboost", WEB_CAREERBOOST, "careerboost.upwilling.fr", "/", "allow"],
     ["web-careerboost", WEB_CAREERBOOST, "upwilling.fr", "/", "not_found"],
     ["web-careerboost", WEB_CAREERBOOST, "careerboost.upwilling.fr", "/admin", "not_found"],

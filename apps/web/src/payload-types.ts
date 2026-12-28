@@ -219,7 +219,7 @@ export interface SiteSetting {
   createdAt: string;
 }
 /**
- * Pages du site sélectionné. Une page n'est visible qu'une fois publiée.
+ * Pages du site sélectionné. Une page n'est visible qu'une fois publiée. La page d'accueil est la page dont l'adresse est « accueil ».
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -227,11 +227,13 @@ export interface SiteSetting {
 export interface Page {
   id: number;
   tenant?: (number | null) | Tenant;
+  /**
+   * Affiché en haut de la page, sauf si elle commence par un bandeau d'ouverture.
+   */
   title: string;
   /**
-   * Partie de l'adresse après le nom du site, par exemple « a-propos ».
+   * Facultatif. Affiché avant les blocs.
    */
-  slug: string;
   content?: {
     root: {
       type: string;
@@ -247,9 +249,628 @@ export interface Page {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Ajoutez des blocs, déplacez-les avec la poignée. L'aperçu se met à jour après chaque pause.
+   */
+  layout?:
+    | (
+        | HeroBlock
+        | RichTextBlock
+        | FeaturesBlock
+        | AudienceTracksBlock
+        | StepsBlock
+        | StatsBlock
+        | PricingBlock
+        | PainPointsBlock
+        | TestimonialsBlock
+        | FaqBlock
+        | LogoStripBlock
+      )[]
+    | null;
+  seo?: {
+    /**
+     * Facultatif, 70 caractères au maximum. Par défaut : le titre de la page et le nom du site.
+     */
+    title?: string | null;
+    /**
+     * Facultatif, 200 caractères au maximum. Une ou deux phrases qui donnent envie d'ouvrir la page.
+     */
+    description?: string | null;
+    /**
+     * Facultatif. Affichée quand la page est partagée sur un réseau social. Idéalement 1200 × 630 pixels.
+     */
+    image?: (number | null) | Media;
+  };
+  /**
+   * Partie de l'adresse après le nom du site, par exemple « a-propos ». « accueil » : la page d'accueil du site.
+   */
+  slug: string;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock".
+ */
+export interface HeroBlock {
+  /**
+   * La promesse de la page, sur deux lignes au maximum. Remplace le titre de la page à l'écran.
+   */
+  title: string;
+  /**
+   * Une ou deux phrases.
+   */
+  lead: string;
+  /**
+   * Deux au maximum. Le premier est mis en avant.
+   */
+  actions?:
+    | {
+        label: string;
+        /**
+         * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »).
+         */
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
+  highlights?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Facultatif. À droite du texte sur ordinateur, dessous sur téléphone.
+   */
+  image?: (number | null) | Media;
+  /**
+   * Facultatif : laissez le texte vide pour ne pas afficher d'annonce.
+   */
+  announcement?: {
+    /**
+     * Par exemple « Nouveau ».
+     */
+    tag?: string | null;
+    text?: string | null;
+    /**
+     * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »).
+     */
+    href?: string | null;
+  };
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'hero';
+}
+/**
+ * Images et fichiers publics du site sélectionné, visibles par tous les visiteurs.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Décrit l'image pour les personnes qui ne la voient pas (accessibilité).
+   */
+  alt: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    large?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    share?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichTextBlock".
+ */
+export interface RichTextBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  text: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'richText';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturesBlock".
+ */
+export interface FeaturesBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  items: {
+    /**
+     * Facultatif.
+     */
+    icon?:
+      | (
+          | 'award'
+          | 'book'
+          | 'calendar'
+          | 'check'
+          | 'clock'
+          | 'compass'
+          | 'cpu'
+          | 'flask'
+          | 'git'
+          | 'graduation'
+          | 'handshake'
+          | 'heart'
+          | 'help'
+          | 'lightbulb'
+          | 'mapPin'
+          | 'message'
+          | 'puzzle'
+          | 'target'
+          | 'terminal'
+          | 'users'
+        )
+      | null;
+    title: string;
+    text: string;
+    /**
+     * Occupe deux colonnes. Une ligne complète fait trois colonnes.
+     */
+    wide?: boolean | null;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'features';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AudienceTracksBlock".
+ */
+export interface AudienceTracksBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  tracks: {
+    /**
+     * Facultatif. Par exemple « En ligne ».
+     */
+    label?: string | null;
+    title: string;
+    text: string;
+    points?:
+      | {
+          text: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Facultatif : laissez les deux cases vides pour ne pas afficher de bouton.
+     */
+    button?: {
+      label?: string | null;
+      /**
+       * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »).
+       */
+      href?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'audienceTracks';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StepsBlock".
+ */
+export interface StepsBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  /**
+   * Numérotées automatiquement, dans l'ordre de la liste.
+   */
+  steps: {
+    title: string;
+    text: string;
+    /**
+     * Facultatif. Ce que la personne reçoit à la fin de l'étape.
+     */
+    deliverable?: string | null;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'steps';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock".
+ */
+export interface StatsBlock {
+  title: string;
+  /**
+   * Les lecteurs d'écran le lisent toujours.
+   */
+  hideTitle?: boolean | null;
+  items: {
+    /**
+     * Tel qu'affiché : « 1 200 », « 94 % ».
+     */
+    value: string;
+    label: string;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Source et date des chiffres.
+   */
+  note?: string | null;
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted' | 'primary') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'stats';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PricingBlock".
+ */
+export interface PricingBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  /**
+   * Affichage seulement : ces prix ne déclenchent aucun paiement.
+   */
+  tiers: {
+    name: string;
+    /**
+     * Tel qu'affiché : « 490 € », « Sur devis ».
+     */
+    price: string;
+    /**
+     * Facultatif. « par an », « par personne ».
+     */
+    period?: string | null;
+    description?: string | null;
+    points: {
+      text: string;
+      id?: string | null;
+    }[];
+    /**
+     * Facultatif : laissez les deux cases vides pour ne pas afficher de bouton.
+     */
+    button?: {
+      label?: string | null;
+      /**
+       * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »).
+       */
+      href?: string | null;
+    };
+    /**
+     * Une seule par bloc. Porte la mention « Formule conseillée ».
+     */
+    highlighted?: boolean | null;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Taxes, conditions.
+   */
+  note?: string | null;
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'pricing';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PainPointsBlock".
+ */
+export interface PainPointsBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  items: {
+    /**
+     * Facultatif.
+     */
+    icon?:
+      | (
+          | 'award'
+          | 'book'
+          | 'calendar'
+          | 'check'
+          | 'clock'
+          | 'compass'
+          | 'cpu'
+          | 'flask'
+          | 'git'
+          | 'graduation'
+          | 'handshake'
+          | 'heart'
+          | 'help'
+          | 'lightbulb'
+          | 'mapPin'
+          | 'message'
+          | 'puzzle'
+          | 'target'
+          | 'terminal'
+          | 'users'
+        )
+      | null;
+    title: string;
+    text: string;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'painPoints';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock".
+ */
+export interface TestimonialsBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  /**
+   * Uniquement avec l'accord écrit de la personne citée.
+   */
+  items: {
+    quote: string;
+    /**
+     * Tel que la personne l'accepte, par exemple « Prénom N. ».
+     */
+    name: string;
+    /**
+     * Facultatif. Par exemple « Stagiaire, session de mars ».
+     */
+    role?: string | null;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif.
+   */
+  note?: string | null;
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonials';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock".
+ */
+export interface FaqBlock {
+  /**
+   * Facultatif. Quelques mots au-dessus du titre.
+   */
+  eyebrow?: string | null;
+  title: string;
+  /**
+   * Facultatif. Une ou deux phrases sous le titre.
+   */
+  lead?: string | null;
+  items: {
+    question: string;
+    answer: string;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'faq';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LogoStripBlock".
+ */
+export interface LogoStripBlock {
+  title: string;
+  /**
+   * Les lecteurs d'écran le lisent toujours.
+   */
+  hideTitle?: boolean | null;
+  /**
+   * Huit ou plus, de préférence. Du texte seulement : un logo de marque demande l'accord de son propriétaire.
+   */
+  items: {
+    label: string;
+    /**
+     * Facultatif.
+     */
+    icon?:
+      | (
+          | 'award'
+          | 'book'
+          | 'calendar'
+          | 'check'
+          | 'clock'
+          | 'compass'
+          | 'cpu'
+          | 'flask'
+          | 'git'
+          | 'graduation'
+          | 'handshake'
+          | 'heart'
+          | 'help'
+          | 'lightbulb'
+          | 'mapPin'
+          | 'message'
+          | 'puzzle'
+          | 'target'
+          | 'terminal'
+          | 'users'
+        )
+      | null;
+    id?: string | null;
+  }[];
+  /**
+   * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
+   */
+  background?: ('surface' | 'muted') | null;
+  /**
+   * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
+   */
+  anchor?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'logoStrip';
 }
 /**
  * Formations du catalogue de l’académie. Une formation n’est visible sur le site qu’une fois publiée.
@@ -392,32 +1013,6 @@ export interface TrainerProfile {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * Images et fichiers publics, visibles par tous les visiteurs des sites.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Décrit l'image pour les personnes qui ne la voient pas (accessibilité).
-   */
-  alt: string;
-  prefix?: string | null;
-  _objectKey?: string | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * Demandes de contact et candidatures bénévoles envoyées depuis le site. Chaque message est supprimé automatiquement 12 mois après sa réception.
@@ -703,11 +1298,293 @@ export interface SiteSettingsSelect<T extends boolean = true> {
 export interface PagesSelect<T extends boolean = true> {
   tenant?: T;
   title?: T;
-  slug?: T;
   content?: T;
+  layout?:
+    | T
+    | {
+        hero?: T | HeroBlockSelect<T>;
+        richText?: T | RichTextBlockSelect<T>;
+        features?: T | FeaturesBlockSelect<T>;
+        audienceTracks?: T | AudienceTracksBlockSelect<T>;
+        steps?: T | StepsBlockSelect<T>;
+        stats?: T | StatsBlockSelect<T>;
+        pricing?: T | PricingBlockSelect<T>;
+        painPoints?: T | PainPointsBlockSelect<T>;
+        testimonials?: T | TestimonialsBlockSelect<T>;
+        faq?: T | FaqBlockSelect<T>;
+        logoStrip?: T | LogoStripBlockSelect<T>;
+      };
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  slug?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "HeroBlock_select".
+ */
+export interface HeroBlockSelect<T extends boolean = true> {
+  title?: T;
+  lead?: T;
+  actions?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
+  highlights?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  image?: T;
+  announcement?:
+    | T
+    | {
+        tag?: T;
+        text?: T;
+        href?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "RichTextBlock_select".
+ */
+export interface RichTextBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  text?: T;
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FeaturesBlock_select".
+ */
+export interface FeaturesBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  items?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        text?: T;
+        wide?: T;
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AudienceTracksBlock_select".
+ */
+export interface AudienceTracksBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  tracks?:
+    | T
+    | {
+        label?: T;
+        title?: T;
+        text?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        button?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StepsBlock_select".
+ */
+export interface StepsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        deliverable?: T;
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "StatsBlock_select".
+ */
+export interface StatsBlockSelect<T extends boolean = true> {
+  title?: T;
+  hideTitle?: T;
+  items?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
+      };
+  note?: T;
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PricingBlock_select".
+ */
+export interface PricingBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  tiers?:
+    | T
+    | {
+        name?: T;
+        price?: T;
+        period?: T;
+        description?: T;
+        points?:
+          | T
+          | {
+              text?: T;
+              id?: T;
+            };
+        button?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        highlighted?: T;
+        id?: T;
+      };
+  note?: T;
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "PainPointsBlock_select".
+ */
+export interface PainPointsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  items?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TestimonialsBlock_select".
+ */
+export interface TestimonialsBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  items?:
+    | T
+    | {
+        quote?: T;
+        name?: T;
+        role?: T;
+        id?: T;
+      };
+  note?: T;
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FaqBlock_select".
+ */
+export interface FaqBlockSelect<T extends boolean = true> {
+  eyebrow?: T;
+  title?: T;
+  lead?: T;
+  items?:
+    | T
+    | {
+        question?: T;
+        answer?: T;
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LogoStripBlock_select".
+ */
+export interface LogoStripBlockSelect<T extends boolean = true> {
+  title?: T;
+  hideTitle?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        icon?: T;
+        id?: T;
+      };
+  background?: T;
+  anchor?: T;
+  id?: T;
+  blockName?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -752,6 +1629,7 @@ export interface TrainerProfilesSelect<T extends boolean = true> {
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
+  tenant?: T;
   alt?: T;
   prefix?: T;
   _objectKey?: T;
@@ -766,6 +1644,30 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        large?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        share?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

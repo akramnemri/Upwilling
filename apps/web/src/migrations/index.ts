@@ -8,6 +8,7 @@ import * as migration_20261210_152620_revalidate_job from "./20261210_152620_rev
 import * as migration_20261210_162953_site_features from "./20261210_162953_site_features";
 import * as migration_20261227_233206_form_submissions from "./20261227_233206_form_submissions";
 import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogue";
+import * as migration_20261228_003938_page_builder from "./20261228_003938_page_builder";
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261228_002221_catalogue.up,
     down: migration_20261228_002221_catalogue.down,
     name: "20261228_002221_catalogue",
+  },
+  {
+    up: migration_20261228_003938_page_builder.up,
+    down: migration_20261228_003938_page_builder.down,
+    name: "20261228_003938_page_builder",
   },
 ];

@@ -26,6 +26,10 @@ const LIVENESS_PATH = "/api/health";
 // from Milestone 3, webhooks, internal routes) is refused on public hosts: deny by default.
 const SITE_PUBLIC_API_PATHS = new Set(["/api/ready", "/api/version"]);
 
+// Uploaded public images and files (Task 5.1): pages show them, so each site serves them from its own address. Only
+// the file itself (Payload's `/api/media/file/<name>`), never the media records.
+const MEDIA_FILES_PREFIX = "/api/media/file";
+
 // Endpoints for the other containers of the stack only (Task 3.5b): refused on every public host, whatever the
 // role, and answered only under the container's own service name (see internalRoute).
 const INTERNAL_API_PREFIX = "/api/internal";
@@ -33,6 +37,12 @@ const INTERNAL_API_PREFIX = "/api/internal";
 // Developer pages (test error page, token preview): never in production, on any host. The pages check
 // the environment themselves as well; this rule makes sure a new /dev page cannot forget it.
 const DEV_PAGES_PREFIX = "/dev";
+
+/**
+ * Previews of unpublished pages (Task 5.1): on the admin host only, where staff are logged in. The containers that
+ * serve the public never render a draft, whoever asks.
+ */
+export const PREVIEW_PATH_PREFIX = "/apercu";
 
 /** Derives the role from a validated environment. */
 export function roleFromEnv(env: Pick<Env, "APP_ROLE" | "SITE">): AppRole {
@@ -140,12 +150,14 @@ function hostServesPath(target: HostTarget, path: string, deployEnv: DeployEnv):
   }
   switch (target.kind) {
     case "site":
-      if (isUnder(path, "/admin")) {
+      if (isUnder(path, "/admin") || isUnder(path, PREVIEW_PATH_PREFIX)) {
         return false;
       }
       if (isUnder(path, "/api")) {
         return (
-          SITE_PUBLIC_API_PATHS.has(path) || (deployEnv === "local" && isUnder(path, "/api/dev"))
+          SITE_PUBLIC_API_PATHS.has(path) ||
+          path.startsWith(`${MEDIA_FILES_PREFIX}/`) ||
+          (deployEnv === "local" && isUnder(path, "/api/dev"))
         );
       }
       return true;

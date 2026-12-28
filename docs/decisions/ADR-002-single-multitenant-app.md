@@ -63,3 +63,15 @@ tenancy code. Status unchanged until the PO confirms at the Phase 0 decision ses
 The plugin's one-document-per-site rule rests on the unique index `site_settings_tenant_idx`; Payload reports a
 violation as « Le champ suivant n'est pas valide : tenant ». A `beforeChange` hook on `site-settings` now refuses a
 second document first, in French; the index stays the final guard. Listed as a limit in `docs/phase0/essai-4.md`.
+
+## Update 2026-12-28 — Task 5.1: media belong to a site (provisional, PO unavailable)
+
+- `media` is tenant-scoped like `pages`: editors add and change files of their sites, managers delete them. The files
+  themselves are public, so anyone downloads any of them by address (`publicFilesOfEverySite`): one session covers
+  both sites (ADR-006), and staff of one site must still see the other site's images.
+- The migration adds a nullable `tenant_id` and changes no row: files uploaded before it keep working and have no
+  site. Only a super admin sees them in the admin, and gives them one.
+- **Plugin limit** (3.94.2): its automatic "same site only" filter covers `relationship` fields, **not `upload`
+  fields**. Every upload field to a tenant-scoped collection must carry its own `filterOptions` (content
+  `imageField`); Payload applies it to the picker and when the document is published. Tested in
+  `tests/integration/page-builder.test.ts`.
