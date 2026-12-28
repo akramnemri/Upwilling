@@ -13,6 +13,7 @@ import * as migration_20261228_012801_public_sessions from "./20261228_012801_pu
 import * as migration_20261228_014112_navigation_redirects from "./20261228_014112_navigation_redirects";
 import * as migration_20261228_020503_news from "./20261228_020503_news";
 import * as migration_20261228_144855_company_requests from "./20261228_144855_company_requests";
+import * as migration_20261228_150103_commerce_core from "./20261228_150103_commerce_core";
 
 export const migrations = [
   {
@@ -89,5 +90,10 @@ export const migrations = [
     up: migration_20261228_144855_company_requests.up,
     down: migration_20261228_144855_company_requests.down,
     name: "20261228_144855_company_requests",
+  },
+  {
+    up: migration_20261228_150103_commerce_core.up,
+    down: migration_20261228_150103_commerce_core.down,
+    name: "20261228_150103_commerce_core",
   },
 ];

@@ -26,6 +26,8 @@ services:
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
+      STRIPE_SECRET_KEY__UPWILLING: ${STRIPE_SECRET_KEY__UPWILLING:-}
       # The site serves the files uploaded in the admin (Task 5.1), read-only.
       MEDIA_DIR: /data/media
     depends_on:
@@ -58,6 +60,8 @@ services:
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
+      STRIPE_SECRET_KEY__CAREERBOOST: ${STRIPE_SECRET_KEY__CAREERBOOST:-}
       # The site serves the files uploaded in the admin (Task 5.1), read-only.
       MEDIA_DIR: /data/media
     depends_on:
@@ -85,6 +89,9 @@ services:
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       # Link in the admin's own password reset email (Task 3.4c).
       ADMIN_URL: ${ADMIN_URL:?set ADMIN_URL in .env}
+      # Stripe webhooks (ADR-011), received on the hooks host. Empty = that account's events are refused.
+      STRIPE_WEBHOOK_SECRET__UPWILLING: ${STRIPE_WEBHOOK_SECRET__UPWILLING:-}
+      STRIPE_WEBHOOK_SECRET__CAREERBOOST: ${STRIPE_WEBHOOK_SECRET__CAREERBOOST:-}
       # Uploads stay on the media volume until R2 exists (ADR-008 exception for recette, Task 3.1b).
       MEDIA_DIR: /data/media
     depends_on:
