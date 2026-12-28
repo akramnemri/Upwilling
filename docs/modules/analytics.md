@@ -1,8 +1,7 @@
 # Module `analytics` — server events and page counters (Tasks 5.8a, 5.8b)
 
 Counts what our own server does and which pages are read, without personal data ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)).
-Code: `apps/web/src/modules/analytics`. The report comes with the second part of Task 5.8b, membership and donation
-events with 5.8c ([plan](../analytics/plan-5.8.md)).
+Code: `apps/web/src/modules/analytics`. Membership and donation events come with Task 5.8c ([plan](../analytics/plan-5.8.md)).
 
 ## Server events
 
@@ -74,6 +73,19 @@ never the page, the referrer or the visitor. The servers' general request log is
 **Why not a limit per visitor?** It would need the IP address. The rate limits of the forms keep a keyed hash of it, which can
 stay about a day. The limit per site is held in the container's memory instead. A flood can use it up, and real views of that
 minute are then lost.
+
+### Report
+
+« Mesure d’audience » in the admin menu (`/admin/mesure-audience`): views per page and per referrer domain, for one site and
+one month (this one and the twelve before). Super admins see both sites, managers their own; everyone else gets a 404.
+
+Exact numbers never leave the server, and a small one cannot be worked out:
+
+- numbers are rounded to the nearest ten after adding up the month, and « moins de 10 » replaces the smaller ones;
+- the total adds up the rounded numbers shown, without the small lines, and says so;
+- equal lines are in alphabetical order; pages and referrers are never crossed.
+
+Each table shows 100 lines at most and says how many it leaves out.
 
 ### Refusing
 

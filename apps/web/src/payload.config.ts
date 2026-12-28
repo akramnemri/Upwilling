@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
-import { AnalyticsEvents } from "./modules/analytics/payload";
+import { AnalyticsEvents, audienceReportAdmin } from "./modules/analytics/payload";
 import {
   ownReservationsOnAnySite,
   PublicSessions,
@@ -88,6 +88,7 @@ export default buildConfig({
     meta: { titleSuffix: " — UpWilling" },
     // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
     avatar: "default",
+    components: audienceReportAdmin,
   },
   // Admin interface in French only.
   i18n: {
