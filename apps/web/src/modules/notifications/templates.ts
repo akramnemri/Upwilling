@@ -3,8 +3,8 @@
  * and screen readers prefer it). Rendering is pure: the job looks up the site name and passes it in.
  *
  * `verifyEmail` and `accountExists` are sent by sign-up (Task 3.4b), `resetPassword` by the reset flow
- * (Task 3.4c); `contactReceived` and `volunteerReceived` tell the site's team that a form was sent (Task 5.4) and never
- * say who wrote or what; `test` proves the chain (queue → worker → SMTP) without an account.
+ * (Task 3.4c); `contactReceived`, `volunteerReceived` (Task 5.4) and `inCompanyRequestReceived` (Task 6.3) tell the
+ * site's team that a form was sent and never say who wrote or what; `test` proves the chain (queue → worker → SMTP) without an account.
  */
 export const EMAIL_TEMPLATES = [
   "test",
@@ -13,6 +13,7 @@ export const EMAIL_TEMPLATES = [
   "resetPassword",
   "contactReceived",
   "volunteerReceived",
+  "inCompanyRequestReceived",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -137,6 +138,8 @@ export function contentFor(
       return received("Nouvelle demande de contact", siteName, reference);
     case "volunteerReceived":
       return received("Nouvelle candidature bénévole", siteName, reference);
+    case "inCompanyRequestReceived":
+      return received("Nouvelle demande de formation intra", siteName, reference);
   }
 }
 

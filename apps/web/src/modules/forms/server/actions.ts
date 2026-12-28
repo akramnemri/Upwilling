@@ -6,6 +6,7 @@ import { getEnv } from "../../../lib/env";
 import { GENERIC_ERROR_MESSAGE } from "../../../lib/errors";
 import { getLogger } from "../../../lib/logger";
 import { getPayloadClient } from "../../../lib/payload-client";
+import { findPublishedTrainingId } from "../../catalog/server";
 import { FEATURE_COPY, type TenantSlug } from "../../core";
 import {
   currentSiteFeatures,
@@ -21,13 +22,14 @@ import { storeSubmission } from "../services/submissions";
 import {
   contactSchema,
   type FieldErrors,
+  inCompanyRequestSchema,
   parseSubmission,
   type Submission,
   volunteerSchema,
 } from "../validation";
 
 /**
- * Server actions of the public forms (Task 5.4). Thin: they read the form, find the site from the Host header (never
+ * Server actions of the public forms (Tasks 5.4, 6.3). Thin: they read the form, find the site from the Host header (never
  * from the form), run the shared checks and hand a validated message to the service. Next.js refuses an action whose
  * Origin does not match the host (CSRF).
  */
@@ -40,6 +42,10 @@ export type FormValues = {
   subject: string;
   interests: string[];
   availability: string;
+  company: string;
+  participants: string;
+  /** Address of the chosen training, empty for none. */
+  training: string;
   message: string;
 };
 
@@ -62,6 +68,9 @@ function readValues(formData: FormData): FormValues {
     subject: text(formData, "subject"),
     interests: formData.getAll("interests").filter((value) => typeof value === "string"),
     availability: text(formData, "availability"),
+    company: text(formData, "company"),
+    participants: text(formData, "participants"),
+    training: text(formData, "training"),
     message: text(formData, "message"),
   };
 }
@@ -88,7 +97,48 @@ export async function sendVolunteerAction(
     : { status: "error", errors: parsed.errors, values };
 }
 
-const RULES = { contact: RATE_LIMITS.contactForm, volunteer: RATE_LIMITS.volunteerForm } as const;
+/** A company asks for a training at its own premises or for its own staff (Task 6.3, AC-07). */
+export async function sendInCompanyRequestAction(
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values = readValues(formData);
+  const parsed = parseSubmission(inCompanyRequestSchema, { ...values, kind: "inCompanyRequest" });
+  if (!parsed.ok) {
+    return { status: "error", errors: parsed.errors, values };
+  }
+  const tenant = await requireSiteOffering("inCompanyRequest");
+  let training: number | null = null;
+  if (values.training !== "") {
+    try {
+      training = await findPublishedTrainingId(tenant, values.training);
+    } catch (error) {
+      logFailure(tenant, "inCompanyRequest", error);
+      return { status: "error", errors: {}, message: GENERIC_ERROR_MESSAGE, values };
+    }
+    if (training === null) {
+      return { status: "error", errors: { training: UNKNOWN_TRAINING }, values };
+    }
+  }
+  return receive("inCompanyRequest", { ...parsed.data, training }, formData, values);
+}
+
+// Also what a visitor reads when the training was withdrawn while the form was open.
+const UNKNOWN_TRAINING = "Cette formation n’est plus proposée. Choisissez-en une autre.";
+
+const RULES = {
+  contact: RATE_LIMITS.contactForm,
+  volunteer: RATE_LIMITS.volunteerForm,
+  inCompanyRequest: RATE_LIMITS.inCompanyRequestForm,
+} as const;
+
+async function requireSiteOffering(kind: FormKind): Promise<TenantSlug> {
+  const tenant = await requireSite();
+  if (!siteOffersForm(tenant, kind)) {
+    notFound();
+  }
+  return tenant;
+}
 
 async function receive(
   kind: FormKind,
@@ -96,10 +146,7 @@ async function receive(
   formData: FormData,
   values: FormValues,
 ): Promise<FormState> {
-  const tenant = await requireSite();
-  if (!siteOffersForm(tenant, kind)) {
-    notFound();
-  }
+  const tenant = await requireSiteOffering(kind);
   const refused = (message: string): FormState => ({
     status: "error",
     errors: {},

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { inCompanyRequestHref } from "./definitions";
 import { retentionLimit } from "./services/retention";
-import { contactSchema, parseSubmission, volunteerSchema } from "./validation";
+import {
+  contactSchema,
+  inCompanyRequestSchema,
+  parseSubmission,
+  volunteerSchema,
+} from "./validation";
 
 const contact = {
   kind: "contact",
@@ -106,6 +112,56 @@ describe("retention", () => {
   it("keeps messages 12 months", () => {
     expect(retentionLimit(new Date("2027-12-28T10:00:00.000Z")).toISOString()).toBe(
       "2026-12-28T10:00:00.000Z",
+    );
+  });
+});
+
+describe("company request form", () => {
+  const request = {
+    kind: "inCompanyRequest",
+    name: "Prénom Exemple",
+    email: "personne@example.test",
+    phone: "",
+    company: " Société\u0000Exemple ",
+    participants: " 12 ",
+    message: "Bonjour, nous aimerions former une équipe.",
+  };
+
+  it("reads the number of people and tidies the rest", () => {
+    expect(parseSubmission(inCompanyRequestSchema, request)).toEqual({
+      ok: true,
+      data: { ...request, phone: null, company: "Société Exemple", participants: 12 },
+    });
+  });
+
+  it("refuses a number of people that is missing, mistyped or out of range", () => {
+    for (const participants of ["", "0", "501", "-3", "2,5", "1e2", "douze", "99999"]) {
+      const result = parseSubmission(inCompanyRequestSchema, { ...request, participants });
+      expect(result).toEqual({
+        ok: false,
+        errors: { participants: "Indiquez un nombre de personnes, de 1 à 500." },
+      });
+    }
+  });
+
+  it("needs the company and the need", () => {
+    const result = parseSubmission(inCompanyRequestSchema, {
+      ...request,
+      company: " ",
+      message: "",
+    });
+    expect(result).toEqual({
+      ok: false,
+      errors: {
+        company: "Indiquez le nom de votre entreprise.",
+        message: "Décrivez votre besoin.",
+      },
+    });
+  });
+
+  it("is reached from a training with that training in the address", () => {
+    expect(inCompanyRequestHref("linux-embarque-bases")).toBe(
+      "/formation-entreprise?formation=linux-embarque-bases",
     );
   });
 });

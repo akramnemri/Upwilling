@@ -11,7 +11,8 @@ import {
 
 import type { TenantSlug } from "../../core";
 import { findTenantId } from "../../core/server";
-import { queueEmail } from "../../notifications";
+import { queueEmail, type EmailTemplate } from "../../notifications";
+import type { FormKind } from "../definitions";
 import type { Submission } from "../validation";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -100,6 +101,12 @@ export async function storeSubmission(
   }
 }
 
+const NOTIFICATIONS: Readonly<Record<FormKind, EmailTemplate>> = {
+  contact: "contactReceived",
+  volunteer: "volunteerReceived",
+  inCompanyRequest: "inCompanyRequestReceived",
+};
+
 /**
  * Tells the site's contact address that a message is waiting. The email carries the message's number only, never who
  * wrote or what: mailboxes are copied, forwarded and kept longer than the retention set here.
@@ -129,7 +136,7 @@ async function notifyStaff(
     payload,
     {
       to,
-      template: submission.kind === "contact" ? "contactReceived" : "volunteerReceived",
+      template: NOTIFICATIONS[submission.kind],
       site: tenant,
       reference: String(id),
     },

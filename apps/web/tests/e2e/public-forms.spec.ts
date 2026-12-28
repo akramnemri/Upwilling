@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { SEED_TRAININGS } from "../../scripts/seed-catalog";
 import { localUrl } from "./hosts";
 
-// Public forms (Task 5.4, CB-07) on the seeded test database. Who may read the messages, the limits, duplicates, the
-// notification and the kill switch are covered by tests/integration/forms.test.ts.
+// Public forms (Tasks 5.4, 6.3; CB-07, AC-07, AC-17) on the seeded test database. Who may read the messages, the limits, duplicates, the
+// notification and the kill switch are covered by tests/integration/forms.test.ts and company-requests.test.ts.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /** Cloudflare's test widget fills its hidden field after a moment; a token works once (see accounts.spec.ts). */
@@ -70,6 +71,63 @@ test("the volunteer form keeps the choices after a refusal, then confirms", asyn
   await turnstileReady(page);
   await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Candidature envoyée" })).toBeVisible();
+});
+
+test("a company asks for the training it was reading about", async ({ page }) => {
+  const { slug, title } = SEED_TRAININGS[0] ?? { slug: "", title: "" };
+  await page.goto(localUrl("upwilling.localhost", `/formations/${slug}`));
+  await page.getByRole("main").getByRole("link", { name: "Demander un devis" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Former vos équipes");
+  const training = page.getByLabel("Formation souhaitée");
+  await expect(training).toHaveValue(slug);
+  await expect(training.locator("option:checked")).toHaveText(title);
+  await expectAccessible(page);
+
+  // Another choice survives a refusal, like everything typed.
+  const other = SEED_TRAININGS[1]?.slug ?? "";
+  await training.selectOption(other);
+  await page.getByRole("textbox", { name: "Nom (obligatoire)" }).fill("Prénom Exemple");
+  await page.getByLabel("Nombre de personnes à former").fill("douze");
+  await page.getByRole("button", { name: "Envoyer la demande" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: /à corriger/ })).toBeVisible();
+  await expect(training).toHaveValue(other);
+  await expect(page.getByLabel("Nombre de personnes à former")).toHaveValue("douze");
+  await expectAccessible(page);
+
+  await page.getByLabel("Adresse e-mail").fill(unique());
+  await page.getByLabel("Entreprise").fill("Société Exemple");
+  await page.getByLabel("Nombre de personnes à former").fill("12");
+  await page.getByLabel("Votre besoin").fill("Une demande synthétique.");
+  await turnstileReady(page);
+  await page.getByRole("button", { name: "Envoyer la demande" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Demande envoyée" })).toBeVisible();
+});
+
+test("the company form ignores an unknown training and exists on the academy only", async ({
+  page,
+  request,
+}) => {
+  await page.goto(localUrl("upwilling.localhost", "/formation-entreprise?formation=inconnue"));
+  await expect(page.getByLabel("Formation souhaitée")).toHaveValue("");
+  for (const host of ["careerboost.localhost", "admin.localhost"]) {
+    const response = await request.get(localUrl(host, "/formation-entreprise"), {
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(404);
+  }
+});
+
+test("the academy's contact page offers an appointment and the company form", async ({ page }) => {
+  await page.goto(localUrl("upwilling.localhost", "/contact"));
+  await expect(page.getByRole("link", { name: "Prendre rendez-vous" })).toHaveAttribute(
+    "href",
+    "https://example.com/rendez-vous",
+  );
+  await expect(
+    page.getByRole("link", { name: "Demander un devis pour votre entreprise" }),
+  ).toHaveAttribute("href", "/formation-entreprise");
+  await page.goto(localUrl("careerboost.localhost", "/contact"));
+  await expect(page.getByRole("main").getByRole("link")).toHaveCount(0);
 });
 
 test("the volunteer form exists on Career Boost only, no form on the admin host", async ({

@@ -29,11 +29,12 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "brands",
   "compte",
   "dev",
-  // News list (Task 5.3), forms (Task 5.4), training catalogue (Task 6.1).
+  // News list (Task 5.3), forms (Tasks 5.4, 6.3), training catalogue (Task 6.1).
   "actualites",
   "benevolat",
   "contact",
   "formateurs",
+  "formation-entreprise",
   "formations",
 ]);
 

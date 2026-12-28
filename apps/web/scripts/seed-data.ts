@@ -67,7 +67,11 @@ export const SEED_PAGES = {
 } as const;
 
 const SITE_SETTINGS = {
-  upwilling: { siteName: "UpWilling Académie", contactEmail: "contact.upwilling@example.test" },
+  upwilling: {
+    siteName: "UpWilling Académie",
+    contactEmail: "contact.upwilling@example.test",
+    appointmentUrl: "https://example.com/rendez-vous",
+  },
   careerboost: { siteName: "Career Boost", contactEmail: "contact.careerboost@example.test" },
 } as const;
 

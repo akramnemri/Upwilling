@@ -1,6 +1,21 @@
-import type { CollectionConfig, Field } from "payload";
+import {
+  ValidationError,
+  type CollectionBeforeChangeHook,
+  type CollectionConfig,
+  type Field,
+  type FieldAccess,
+} from "payload";
 
+import type { FormSubmission } from "../../../payload-types";
 import { hiddenFromNonStaff, nobody, siteRole } from "../../core";
+import { messageStaff } from "../access";
+import {
+  canMoveRequest,
+  followUpOf,
+  REQUEST_STATUS_LABELS,
+  REQUEST_STATUSES,
+  requestMoveRefused,
+} from "../company-requests";
 import {
   FORM_KIND_LABELS,
   FORM_KINDS,
@@ -9,6 +24,7 @@ import {
   SUBMISSION_STATUSES,
   VOLUNTEER_AVAILABILITY_OPTIONS,
   VOLUNTEER_INTEREST_OPTIONS,
+  type FormKind,
 } from "../definitions";
 
 /** What the visitor wrote is evidence of their request: staff read it, nobody edits it. */
@@ -17,9 +33,14 @@ const asReceived = {
   admin: { readOnly: true },
 } as const;
 
-const onlyFor = (kind: (typeof FORM_KINDS)[number]) => ({
+const isKind =
+  (...kinds: readonly FormKind[]) =>
+  (data: Partial<Record<string, unknown>>) =>
+    kinds.some((kind) => data.kind === kind);
+
+const onlyFor = (...kinds: readonly FormKind[]) => ({
   ...asReceived.admin,
-  condition: (data: Partial<Record<string, unknown>>) => data.kind === kind,
+  condition: isKind(...kinds),
 });
 
 // None of these is `required`: the form's validation (validation.ts) requires them on the only way in, and
@@ -27,7 +48,36 @@ const onlyFor = (kind: (typeof FORM_KINDS)[number]) => ({
 const receivedFields: Field[] = [
   { name: "name", label: "Nom", type: "text", ...asReceived },
   { name: "email", label: "Adresse e-mail", type: "email", index: true, ...asReceived },
-  { name: "phone", label: "Téléphone", type: "text", ...asReceived, admin: onlyFor("volunteer") },
+  {
+    name: "phone",
+    label: "Téléphone",
+    type: "text",
+    ...asReceived,
+    admin: onlyFor("volunteer", "inCompanyRequest"),
+  },
+  {
+    name: "company",
+    label: "Entreprise",
+    type: "text",
+    ...asReceived,
+    admin: onlyFor("inCompanyRequest"),
+  },
+  {
+    name: "participants",
+    label: "Nombre de personnes à former",
+    type: "number",
+    ...asReceived,
+    admin: onlyFor("inCompanyRequest"),
+  },
+  {
+    // Empty when the company has not chosen one, or when the training was deleted since.
+    name: "training",
+    label: "Formation souhaitée",
+    type: "relationship",
+    relationTo: "trainings",
+    ...asReceived,
+    admin: onlyFor("inCompanyRequest"),
+  },
   { name: "subject", label: "Objet", type: "text", ...asReceived, admin: onlyFor("contact") },
   {
     name: "interests",
@@ -49,11 +99,33 @@ const receivedFields: Field[] = [
   { name: "message", label: "Message", type: "textarea", ...asReceived },
 ];
 
+/** « Suivi » is set by hand, except on a company request, where it follows the step. */
+const followUpIsFree: FieldAccess<FormSubmission> = ({ doc }) => doc?.kind !== "inCompanyRequest";
+
 /**
- * Messages received through the public forms (Task 5.4, CB-07): personal data of one site, tenant-scoped by the
+ * Keeps a company request on its steps (company-requests.ts), and « Suivi » in line with them, whoever saves. Other
+ * messages have no such steps.
+ */
+const followRequestSteps: CollectionBeforeChangeHook<FormSubmission> = ({ data, originalDoc }) => {
+  if ((originalDoc?.kind ?? data.kind) !== "inCompanyRequest") {
+    return { ...data, requestStatus: null };
+  }
+  const from = originalDoc?.requestStatus ?? "new";
+  const to = data.requestStatus ?? from;
+  if (!canMoveRequest(from, to)) {
+    throw new ValidationError({
+      collection: "form-submissions",
+      errors: [{ path: "requestStatus", message: requestMoveRefused(from) }],
+    });
+  }
+  return { ...data, requestStatus: to, status: followUpOf(to) };
+};
+
+/**
+ * Messages received through the public forms (Tasks 5.4, 6.3; CB-07, AC-07): personal data of one site, tenant-scoped by the
  * multi-tenant plugin. Never readable or creatable by a visitor, a public account or a trainer: only the form's
  * server action writes here, as the system, after its checks (services/submissions.ts). Staff see their own site's
- * messages and change the handling status, nothing else.
+ * messages and change the handling status, nothing else; company requests are for the site's managers only (access.ts).
  */
 export const FormSubmissions: CollectionConfig = {
   slug: "form-submissions",
@@ -64,16 +136,17 @@ export const FormSubmissions: CollectionConfig = {
     useAsTitle: "name",
     defaultColumns: ["name", "kind", "status", "createdAt"],
     description:
-      "Demandes de contact et candidatures bénévoles envoyées depuis le site. " +
+      "Demandes envoyées depuis les formulaires du site. " +
       `Chaque message est supprimé automatiquement ${SUBMISSION_RETENTION_MONTHS} mois après sa réception.`,
   },
   defaultSort: "-createdAt",
   access: {
-    read: siteRole("editor"),
+    read: messageStaff,
     create: nobody,
-    update: siteRole("editor"),
+    update: messageStaff,
     delete: siteRole("manager"),
   },
+  hooks: { beforeChange: [followRequestSteps] },
   fields: [
     {
       name: "status",
@@ -86,7 +159,24 @@ export const FormSubmissions: CollectionConfig = {
         value,
         label: SUBMISSION_STATUS_LABELS[value],
       })),
+      access: { update: followUpIsFree },
       admin: { position: "sidebar" },
+    },
+    {
+      // Company requests only, empty for the others (followRequestSteps).
+      name: "requestStatus",
+      label: "Étape de la demande",
+      type: "select",
+      index: true,
+      options: REQUEST_STATUSES.map((value) => ({ value, label: REQUEST_STATUS_LABELS[value] })),
+      admin: {
+        position: "sidebar",
+        isClearable: false,
+        condition: isKind("inCompanyRequest"),
+        description:
+          "Nouvelle → Devis envoyé → Acceptée ou Refusée. Une demande peut aussi être refusée sans devis. " +
+          "Pour corriger une erreur, revenez à l’étape précédente.",
+      },
     },
     {
       name: "kind",

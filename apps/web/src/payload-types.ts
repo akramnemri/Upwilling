@@ -213,6 +213,10 @@ export interface SiteSetting {
   siteName: string;
   contactEmail?: string | null;
   /**
+   * Site de l'académie uniquement, facultatif. Adresse complète (https://…) de votre page de réservation ; la page « Nous contacter » affiche alors « Prendre rendez-vous ».
+   */
+  appointmentUrl?: string | null;
+  /**
    * Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
    */
   features?: {
@@ -1021,7 +1025,7 @@ export interface TrainerProfile {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Demandes de contact et candidatures bénévoles envoyées depuis le site. Chaque message est supprimé automatiquement 12 mois après sa réception.
+ * Demandes envoyées depuis les formulaires du site. Chaque message est supprimé automatiquement 12 mois après sa réception.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
@@ -1030,10 +1034,17 @@ export interface FormSubmission {
   id: number;
   tenant?: (number | null) | Tenant;
   status: 'new' | 'inProgress' | 'done';
-  kind: 'contact' | 'volunteer';
+  /**
+   * Nouvelle → Devis envoyé → Acceptée ou Refusée. Une demande peut aussi être refusée sans devis. Pour corriger une erreur, revenez à l’étape précédente.
+   */
+  requestStatus?: ('new' | 'quoteSent' | 'accepted' | 'refused') | null;
+  kind: 'contact' | 'volunteer' | 'inCompanyRequest';
   name?: string | null;
   email?: string | null;
   phone?: string | null;
+  company?: string | null;
+  participants?: number | null;
+  training?: (number | null) | Training;
   subject?: string | null;
   interests?: ('mentoring' | 'events' | 'communication' | 'admin' | 'other')[] | null;
   availability?: ('occasional' | 'monthly' | 'weekly') | null;
@@ -1344,6 +1355,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   tenant?: T;
   siteName?: T;
   contactEmail?: T;
+  appointmentUrl?: T;
   features?:
     | T
     | {
@@ -1740,10 +1752,14 @@ export interface MediaSelect<T extends boolean = true> {
 export interface FormSubmissionsSelect<T extends boolean = true> {
   tenant?: T;
   status?: T;
+  requestStatus?: T;
   kind?: T;
   name?: T;
   email?: T;
   phone?: T;
+  company?: T;
+  participants?: T;
+  training?: T;
   subject?: T;
   interests?: T;
   availability?: T;
@@ -1872,7 +1888,14 @@ export interface CollectionsWidget {
 export interface TaskSendEmail {
   input: {
     to: string;
-    template: 'test' | 'verifyEmail' | 'accountExists' | 'resetPassword' | 'contactReceived' | 'volunteerReceived';
+    template:
+      | 'test'
+      | 'verifyEmail'
+      | 'accountExists'
+      | 'resetPassword'
+      | 'contactReceived'
+      | 'volunteerReceived'
+      | 'inCompanyRequestReceived';
     site: 'upwilling' | 'careerboost';
     url?: string | null;
     reference?: string | null;

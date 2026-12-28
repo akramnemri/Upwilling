@@ -22,7 +22,7 @@ const HOUR = 60 * MINUTE;
 
 /**
  * Plan D2. Per visitor IP on the site forms; per email address on reset requests (sites and admin). The public forms
- * (Task 5.4) count valid messages only: a visitor correcting a field is not an attempt.
+ * (Tasks 5.4, 6.3) count valid messages only: a visitor correcting a field is not an attempt.
  */
 export const RATE_LIMITS = {
   logIn: { name: "login:ip", limit: 10, windowMs: 10 * MINUTE },
@@ -32,6 +32,7 @@ export const RATE_LIMITS = {
   verifyEmail: { name: "verify-email:ip", limit: 10, windowMs: 10 * MINUTE },
   contactForm: { name: "contact-form:ip", limit: 10, windowMs: HOUR },
   volunteerForm: { name: "volunteer-form:ip", limit: 10, windowMs: HOUR },
+  inCompanyRequestForm: { name: "in-company-request-form:ip", limit: 10, windowMs: HOUR },
   seatReservation: { name: "seat-reservation:ip", limit: 20, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },

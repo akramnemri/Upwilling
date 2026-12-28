@@ -25,7 +25,7 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | liste d'attente | `waitlist` | First come, first served; a freed seat is `offered` to the next person. |
 | bénévole | `volunteer` | Career Boost (CB-07). |
 | candidature bénévole | `volunteerApplication` | A `formSubmission` of kind `volunteer` (Task 5.4). |
-| message reçu | `formSubmission` | Anything sent through a public form: contact or volunteer application. |
+| message reçu | `formSubmission` | Anything sent through a public form: contact, volunteer application or company request. |
 | bureau (de l'association) | `board` | The association's elected officers (CB-01). |
 | actualité | `news` | Shared `news` collection, tenant-scoped (CB-05, AC-14). |
 | mentions légales | `legalNotice` | |

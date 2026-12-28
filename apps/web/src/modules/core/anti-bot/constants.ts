@@ -7,4 +7,5 @@ export const TURNSTILE_ACTIONS = {
   signUp: "sign-up",
   contact: "contact",
   volunteer: "volunteer",
+  inCompanyRequest: "in-company-request",
 } as const;
