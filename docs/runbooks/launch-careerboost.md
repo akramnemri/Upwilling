@@ -16,11 +16,11 @@ Without all of these, the site does not open.
 | ☐ | Server rented and set up | [H] | `server-setup.md`: `verify.sh` passes |
 | ☐ | `upwilling.fr` on Cloudflare, zone settings applied, `admin` behind Cloudflare Access | [H] | `cloudflare-dns.md` §1 |
 | ☐ | Off-site backups, and one restore done from them | [H] | `backup-restore.md` §5 and §7 |
-| ☐ | A written way to restore **production** (today's tool refuses it, R4) | [A] writes, [H] tries | R4 |
+| ☐ | Restoring **production** tried once, « Go back » included, before the site opens (R4) | [H] | `restore-production.md` §0 |
 | ☐ | Error tracking and uptime alerts (Task 1.6b, 1.6c) | [H] accounts, [A] code | A test alert received |
 | ☐ | Email: Brevo account, domain authenticated (SPF, DKIM, DMARC) | [H] | A test message reaches Gmail and Outlook, not as spam |
 | ☐ | Turnstile widget for `careerboost.upwilling.fr` and `upwilling.fr` | [H] | Keys in the production `.env` |
-| ☐ | R2 bucket for images, and how the public site shows them (R2) | [H] account, [A] code | An image uploaded in the admin shows on the site |
+| ☐ | R2 bucket for images, with its public address (R2) | [H] | §2 « Images » done; an image uploaded in the admin shows on the site |
 | ☑ | Session cookie kept away from the current `upwilling.fr` site (R1): one login per site | Done | ADR-006 |
 | ☐ | Legal details, privacy policy, legal notice, cookies page | [PO] and their legal adviser | No « À compléter » left (§3, step 6) |
 | ☐ | Final texts, home page, logo files, design review | [PO] | Pages published |
@@ -40,6 +40,7 @@ Needed only for the feature named. Its switch stays off until then, and the site
 
 1. **[A]** Freeze: only fixes are merged into `develop`. Write the CHANGELOG entry.
 2. **[H]** Create `/srv/upwilling-prod/.env` from `infra/server/.env.production.example`: new secrets, never recette's.
+   The four `R2_*` values and `MEDIA_PUBLIC_URL` come from « Images » below.
 3. **[H]** Start the edge, then the production backup container (`BACKUP_STACK=production`). The deploy agent never migrates
    production without it: set `BACKUP_CONTAINER_PRODUCTION`, and add `production` to `DEPLOY_STACKS`.
 4. **[H]** Merge the promotion pull request `develop → main`, then approve the production deployment on GitHub. **[A]** never does.
@@ -57,6 +58,37 @@ Needed only for the feature named. Its switch stays off until then, and the site
 8. **[H]** In « Réglages des sites », create one document for each site (only a super administrator can). Turn off everything that
    is not ready: see the switches in the review, part 3.
 9. **[PO]** Enter the real content: legal details, contact address, menu, pages, news, documents.
+
+### Images: what to create in Cloudflare **[H]**
+
+Before step 2, in the account that holds `upwilling.fr` (the bucket's domain must be in the same account). Menu names as
+documented by Cloudflare on 2026-12-29.
+
+1. **R2 Object Storage**: activate it if it never was (a checkout page; free up to 10 GB a month, `docs/integrations/r2.md`).
+2. **Create bucket**: `upwilling-media`, location European Union. **It holds public images only**: its domain shows every file in it to
+   anybody who has the address. Backups and private documents get other buckets, never with a public domain.
+3. The bucket → **Settings** → **Custom Domains** → **Add**: `media.upwilling.fr` → **Connect Domain**. R2 creates the DNS record
+   itself. Wait for « Active ».
+4. Same page: leave **Public Development URL** (`r2.dev`) **disabled**. It is limited, and meant for tests.
+5. **R2** → **Manage API tokens** → create a token: permission **Object Read & Write**, **this bucket only**. Copy the
+   key id and the secret at once into the password manager and the production `.env`: they are shown once.
+6. `upwilling.fr` → **Rules** → **Transform Rules** → **Modify Response Header**: a rule for SVG files, which may contain scripts.
+   Condition: `http.host eq "media.upwilling.fr" and ends_with(lower(http.request.uri.path), ".svg")`. Set
+   `Content-Security-Policy` to `default-src 'none'; style-src 'unsafe-inline'`.
+
+| In the production `.env` | Value |
+|---|---|
+| `R2_ENDPOINT` | `https://<account id>.r2.cloudflarestorage.com` (private, never shown to visitors) |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | From the token |
+| `R2_PUBLIC_BUCKET` | `upwilling-media` |
+| `MEDIA_PUBLIC_URL` | `https://media.upwilling.fr` (no final `/`) |
+
+Check once production runs: add an image in the admin, put it in a page, open the page on the site. The image's address starts
+with `https://media.upwilling.fr/`, and the browser's console shows no refusal. `https://media.upwilling.fr/` alone lists nothing.
+
+- Images missing: `MEDIA_PUBLIC_URL` empty or misspelt (the container refuses to start on a wrong form), or the domain not « Active ».
+- An image replaced under the same name may show its old version for some hours: Cloudflare keeps a copy. To hurry it: **Caching** →
+  **Purge** that address. The same goes for a deleted image that must disappear now.
 
 ## 3. See the site before everybody else
 
@@ -113,7 +145,7 @@ Take the first line that is enough.
 | A page or text is wrong | Unpublish it, or publish an earlier version | An editor | At the second visit |
 | The site must close, whatever the reason | Put Cloudflare Access back on `careerboost.upwilling.fr` | [H] | Minutes; nothing is lost, Stripe events still arrive on `hooks` |
 | The new version is broken | GitHub → Actions → « Rollback » → `production` and the previous commit, then approve | [H] | The code goes back, **the database does not** |
-| Data lost or damaged | Close the site (above), **do not deploy anything**, call the developer, then R4's procedure | [H] and [A] | Loses what was entered since the backup |
+| Data lost or damaged | Close the site (above), **do not deploy anything**, call the developer, then `restore-production.md` | [H] and [A] | Loses what was entered since the backup |
 | Personal data exposed | Close the site, keep the logs, tell the PO **at once**: the PO and their adviser decide whether to notify the CNIL, which may be due within 72 hours | [H], [PO] | — |
 
 A bad deployment normally undoes itself: the agent restarts the previous version when the new one does not become ready.

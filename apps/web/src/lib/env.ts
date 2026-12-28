@@ -83,6 +83,16 @@ const envSchema = z
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
     R2_PUBLIC_BUCKET: z.string().optional(),
+    // Public address of that bucket, for the site containers only (ADR-008 update, Task 5.9): visitors' browsers then
+    // load images from it. Goes into the Content-Security-Policy: an exact origin, nothing else. Unset means each site
+    // serves the files itself.
+    MEDIA_PUBLIC_URL: z
+      .string()
+      .regex(
+        /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/,
+        "must be an origin such as https://media.upwilling.fr (no path, no final slash)",
+      )
+      .optional(),
     // Outgoing email over SMTP (ADR-012, Task 3.4a), used by the worker only: Mailpit locally and on recette,
     // Brevo's SMTP relay in production. Unset locally means Payload prints emails to the log instead.
     SMTP_HOST: z.string().optional(),
@@ -201,6 +211,31 @@ const envSchema = z
         path: ["ADMIN_URL"],
         message: "is missing (required when APP_ROLE is cms outside local)",
       });
+    }
+    if (env.MEDIA_PUBLIC_URL !== undefined) {
+      // The cms keeps Payload's own addresses: an absolute one sent back by its forms would be saved for good.
+      if (env.APP_ROLE !== "web") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["MEDIA_PUBLIC_URL"],
+          message: "is invalid: only allowed when APP_ROLE is web",
+        });
+      }
+      if (env.DEPLOY_ENV !== "local" && !env.MEDIA_PUBLIC_URL.startsWith("https://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["MEDIA_PUBLIC_URL"],
+          message: "is invalid: must use https outside local",
+        });
+      }
+      if (/\.r2\.cloudflarestorage\.com(:|$)/.test(env.MEDIA_PUBLIC_URL)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["MEDIA_PUBLIC_URL"],
+          message:
+            "is invalid: this is R2's private API (R2_ENDPOINT); use the bucket's public domain",
+        });
+      }
     }
     // ADR-008: production media live on R2. A production cms without it would write uploads into its own
     // container, where a redeploy loses them.

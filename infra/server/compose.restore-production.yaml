@@ -1,0 +1,42 @@
+# Restores PRODUCTION's database after data was lost or damaged (ADR-034). Apart from compose.backup.yaml on purpose:
+# no everyday command names this file, and the recette restore keeps no way to reach production.
+# Not started by `up`. Follow docs/runbooks/restore-production.md, never this comment alone.
+#
+# On the server, next to compose.backup.yaml (same folder, same .env, same image, built by that file):
+#   docker compose -f compose.restore-production.yaml run --rm restore-production list
+# Test: infra/server/test/smoke-backup.sh
+name: upwilling-restore-production
+
+services:
+  restore-production:
+    image: ${BACKUP_IMAGE:-upwilling-backup:local}
+    # Built here, never published: a missing image must not be looked for on Docker Hub.
+    pull_policy: never
+    profiles: [restore-production]
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    entrypoint: ["bash", "/usr/local/lib/upwilling-backup/restore-production.sh"]
+    env_file:
+      - ../production/.env
+      - .env
+    environment:
+      # The safety copy is a backup of production, whatever backup/.env says.
+      BACKUP_STACK: production
+    volumes:
+      # Writable: the safety copy goes there.
+      - ${BACKUP_LOCAL_DIR:-../backups}:/backups
+    networks:
+      - production
+
+networks:
+  production:
+    # Only the smoke test overrides the name. The script asks the server itself either way.
+    name: ${RESTORE_PRODUCTION_NETWORK:-upwilling-prod_default}
+    external: true
