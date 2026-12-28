@@ -184,6 +184,21 @@ describe("counting messages", () => {
     expect(await names()).toEqual(["contact_message_received"]);
   });
 
+  it("does not count company requests yet", async () => {
+    const result = await storeSubmission(payload, "upwilling", {
+      kind: "inCompanyRequest",
+      name: "Prénom Exemple",
+      email: "personne@example.test",
+      phone: "",
+      company: "Entreprise synthétique",
+      participants: 5,
+      training: null,
+      message: "Bonjour, ceci est un besoin synthétique.",
+    });
+    expect(result.outcome).toBe("stored");
+    expect(await rows()).toEqual([]);
+  });
+
   it("counts nothing when the message itself is not saved", async () => {
     const queue = vi
       .spyOn(payload.jobs, "queue")

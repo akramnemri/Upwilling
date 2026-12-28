@@ -1,8 +1,8 @@
 # Module `forms` — public forms (Task 5.4, CB-07)
 
 Contact form on both sites (`/contact`) and volunteer application on Career Boost only (`/benevolat`, 404 on the
-academy). Code: `apps/web/src/modules/forms`. Messages are stored in the `form-submissions` collection
-(« Messages reçus » in the admin).
+academy). Company requests, on the academy only, are described in [requests.md](../requests.md) (Task 6.3). Code:
+`apps/web/src/modules/forms`. Messages are stored in the `form-submissions` collection (« Messages reçus » in the admin).
 
 ## What happens when a form is sent
 
@@ -12,10 +12,10 @@ academy). Code: `apps/web/src/modules/forms`. Messages are stored in the `form-s
    Funnel all visitors share one IP, and so one count.
 4. Kill switch « Formulaires ouverts » in the site's settings, read from the database: off means off at once. The page
    itself shows the closed message from the second visit (cache, ADR-007).
-5. Turnstile (ADR-006), actions `contact` and `volunteer`. A Cloudflare outage refuses the form.
+5. Turnstile (ADR-006), actions `contact`, `volunteer` and `in-company-request`. A Cloudflare outage refuses the form.
 6. In one transaction: the message, the notification job for the site's « Adresse de contact », and, if the site's
-   « Mesure d'audience » switch is on, one [analytics event](analytics.md) without personal data. A failed event is
-   logged and the message is still saved.
+   « Mesure d'audience » switch is on, one [analytics event](analytics.md) without personal data (company requests are
+   not counted yet). A failed event is logged and the message is still saved.
 
 The same message from the same person on the same site within 24 hours is kept and notified once; the visitor sees the
 usual confirmation. This relies on a keyed hash (`dedupeKey`) with a unique index, so it also holds for simultaneous
@@ -31,6 +31,8 @@ message is kept, nobody is notified and the web container logs a warning.
 | Read, change the status (Nouveau, En cours, Traité) | no | yes | yes | every site |
 | Delete | no | no | yes | every site |
 | Create, rewrite the content, move to the other site | no | no | no | no |
+
+Company requests are the exception: managers and super admins only, with their own steps ([requests.md](../requests.md)).
 
 ## Personal data
 
@@ -63,7 +65,7 @@ compliance statement.
 - Volunteer interests and availability lists, page titles, confirmation and closed messages.
 - Retention of 12 months for both forms; whether applications need another duration.
 - Final privacy notice, and whether it must mention Cloudflare.
-- One switch closes both forms of a site.
+- One switch closes every form of a site.
 - No confirmation email to the visitor: it would let anyone send email to a third party through the site.
 
 ## Not done here

@@ -10,8 +10,10 @@ import {
   findPublishedTraining,
   findPublishedTrainings,
   findPublishedTrainingSlugs,
+  findTrainingChoices,
   TRAININGS_PER_PAGE,
   type TrainingCard,
+  type TrainingChoice,
   type TrainingDetail,
 } from "./trainings";
 
@@ -86,6 +88,14 @@ export async function getCatalogPage(
     [allTrainings(tenant)],
   );
   return { trainings, total, totalPages };
+}
+
+export function getTrainingChoices(tenant: TenantSlug): Promise<TrainingChoice[]> {
+  return cached(
+    () => findTrainingChoices(tenant),
+    ["catalog:training-choices", tenant],
+    [allTrainings(tenant)],
+  );
 }
 
 export async function getPublishedTraining(

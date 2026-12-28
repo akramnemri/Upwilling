@@ -551,6 +551,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "appointment_url": {
+          "name": "appointment_url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "legal_entity_name": {
           "name": "legal_entity_name",
           "type": "varchar",
@@ -3774,6 +3780,13 @@
           "notNull": true,
           "default": "'new'"
         },
+        "request_status": {
+          "name": "request_status",
+          "type": "enum_form_submissions_request_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kind": {
           "name": "kind",
           "type": "enum_form_submissions_kind",
@@ -3796,6 +3809,24 @@
         "phone": {
           "name": "phone",
           "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "company": {
+          "name": "company",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "participants": {
+          "name": "participants",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "training_id": {
+          "name": "training_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -3876,11 +3907,41 @@
           "method": "btree",
           "with": {}
         },
+        "form_submissions_request_status_idx": {
+          "name": "form_submissions_request_status_idx",
+          "columns": [
+            {
+              "expression": "request_status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "form_submissions_email_idx": {
           "name": "form_submissions_email_idx",
           "columns": [
             {
               "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "form_submissions_training_idx": {
+          "name": "form_submissions_training_idx",
+          "columns": [
+            {
+              "expression": "training_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3944,6 +4005,19 @@
           "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "form_submissions_training_id_trainings_id_fk": {
+          "name": "form_submissions_training_id_trainings_id_fk",
+          "tableFrom": "form_submissions",
+          "tableTo": "trainings",
+          "columnsFrom": [
+            "training_id"
           ],
           "columnsTo": [
             "id"
@@ -7743,12 +7817,23 @@
         "done"
       ]
     },
+    "public.enum_form_submissions_request_status": {
+      "name": "enum_form_submissions_request_status",
+      "schema": "public",
+      "values": [
+        "new",
+        "quoteSent",
+        "accepted",
+        "refused"
+      ]
+    },
     "public.enum_form_submissions_kind": {
       "name": "enum_form_submissions_kind",
       "schema": "public",
       "values": [
         "contact",
-        "volunteer"
+        "volunteer",
+        "inCompanyRequest"
       ]
     },
     "public.enum_form_submissions_availability": {
@@ -7866,6 +7951,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "2a9b9c24-1b98-4ed1-a20c-3ac8cec5e739",
+  "id": "f103dd60-3ac4-4177-9309-05f6b7e0a9a6",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

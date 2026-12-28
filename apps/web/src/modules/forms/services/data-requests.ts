@@ -23,9 +23,15 @@ export type ExportedSubmission = Pick<
   | "subject"
   | "interests"
   | "availability"
+  | "company"
+  | "participants"
+  | "requestStatus"
   | "message"
   | "createdAt"
->;
+> & {
+  /** Title of the training a company asked for. */
+  training: string | null;
+};
 
 async function messagesFrom(tenant: TenantSlug, email: string): Promise<Where> {
   return {
@@ -44,7 +50,9 @@ export async function exportSubmissions(
     collection: "form-submissions",
     where: await messagesFrom(tenant, email),
     sort: "createdAt",
-    depth: 0,
+    // The training's title, not its id, means something to the person.
+    depth: 1,
+    populate: { trainings: { title: true } },
     pagination: false,
     overrideAccess: true,
   });
@@ -58,6 +66,10 @@ export async function exportSubmissions(
     subject: doc.subject ?? null,
     interests: doc.interests ?? null,
     availability: doc.availability ?? null,
+    company: doc.company ?? null,
+    participants: doc.participants ?? null,
+    training: typeof doc.training === "object" ? (doc.training?.title ?? null) : null,
+    requestStatus: doc.requestStatus ?? null,
     message: doc.message ?? null,
     createdAt: doc.createdAt,
   }));
@@ -65,7 +77,7 @@ export async function exportSubmissions(
 
 /**
  * Empties every field the person filled in freely, and the duplicate key computed from them. The kind, the dates, the
- * status and the chosen interests and availability stay, for counting. Returns how many messages changed.
+ * status and what was chosen or counted (interests, availability, training, participants) stay, for counting. Returns how many messages changed.
  */
 export async function anonymizeSubmissions(
   payload: Payload,
@@ -80,6 +92,7 @@ export async function anonymizeSubmissions(
       email: null,
       phone: null,
       subject: null,
+      company: null,
       message: null,
       dedupeKey: null,
       anonymizedAt: now.toISOString(),

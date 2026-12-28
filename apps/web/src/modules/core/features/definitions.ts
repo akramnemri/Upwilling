@@ -56,7 +56,7 @@ export const FEATURE_COPY = {
     offMessage: "Cette rubrique est momentanément indisponible.",
   },
   forms: {
-    label: "Formulaires ouverts (contact, candidature bénévole)",
+    label: "Formulaires ouverts (contact, candidature bénévole, formation en entreprise)",
     offMessage: "Ce formulaire est momentanément fermé. Merci de réessayer plus tard.",
   },
   seatBooking: {

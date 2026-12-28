@@ -110,6 +110,45 @@ export async function countPublishedTrainings(
   return totalDocs;
 }
 
+export type TrainingChoice = { readonly slug: string; readonly title: string };
+
+/** Every published training by title, for a list to choose from (company requests, Task 6.3). */
+export async function findTrainingChoices(tenant: TenantSlug): Promise<TrainingChoice[]> {
+  const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);
+  const result = await payload.find({
+    collection: "trainings",
+    where: { tenant: { equals: tenantId } },
+    select: { slug: true, title: true },
+    sort: CATALOG_ORDER,
+    draft: false,
+    depth: 0,
+    pagination: false,
+    overrideAccess: false,
+  });
+  return result.docs.map(({ slug, title }) => ({ slug, title }));
+}
+
+/** The id behind a published training's address, for another module to refer to it; null when there is none. */
+export async function findPublishedTrainingId(
+  tenant: TenantSlug,
+  slug: string,
+): Promise<number | null> {
+  if (!isSlug(slug)) {
+    return null;
+  }
+  const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);
+  const { docs } = await payload.find({
+    collection: "trainings",
+    where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
+    select: { slug: true },
+    draft: false,
+    depth: 0,
+    limit: 1,
+    overrideAccess: false,
+  });
+  return docs[0]?.id ?? null;
+}
+
 /** Lets the cached read refuse unknown addresses before caching anything for them (as for pages). */
 export async function findPublishedTrainingSlugs(tenant: TenantSlug): Promise<string[]> {
   const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);

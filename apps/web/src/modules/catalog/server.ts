@@ -5,14 +5,17 @@ export {
   getCatalogPage,
   getPublishedTrainer,
   getPublishedTraining,
+  getTrainingChoices,
   listCatalogPaths,
 } from "./services/cached-catalog";
 export {
   countPublishedTrainings,
   findPublishedTraining,
+  findPublishedTrainingId,
   findPublishedTrainings,
   TRAININGS_PER_PAGE,
   type TrainingCard,
+  type TrainingChoice,
   type TrainingDetail,
 } from "./services/trainings";
 export { findPublishedTrainer, type TrainerDetail } from "./services/trainers";

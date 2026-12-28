@@ -11,6 +11,8 @@ with 5.8c ([plan](../analytics/plan-5.8.md)).
 | `volunteer_application_received` | A volunteer application is stored (a duplicate does not count) |
 | `contact_message_received` | A contact message is stored (same) |
 
+In-company requests are not counted yet: their event name is only reserved in [events.md](../analytics/events.md).
+
 One row in `analytics_events` holds the site, the event name, the **day in Paris** (stored as noon UTC, never the real
 time) and the allowed properties, none for now. No identifier, not even hashed.
 

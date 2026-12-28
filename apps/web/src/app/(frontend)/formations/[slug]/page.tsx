@@ -33,6 +33,7 @@ import {
 } from "../../../../modules/catalog/server";
 import { buildRouteMetadata } from "../../../../modules/content";
 import { redirectOrNotFound, requestedSite } from "../../../../modules/content/server";
+import { inCompanyRequestHref } from "../../../../modules/forms";
 import { CATALOG_PARENT, CatalogShell } from "../catalog-shell";
 import { UpcomingSessions } from "./upcoming-sessions";
 
@@ -85,6 +86,17 @@ export default async function TrainingPage({ params }: Props) {
             </Stack>
             <Stack gap="6">
               <PracticalCard training={training} />
+              <Card as="div">
+                <CardHeader>
+                  <Heading level={2} size="xl">
+                    Pour votre entreprise
+                  </Heading>
+                </CardHeader>
+                <CardBody>
+                  <Text tone="muted">Cette formation peut être organisée pour vos équipes.</Text>
+                  <Link href={inCompanyRequestHref(training.slug)}>Demander un devis</Link>
+                </CardBody>
+              </Card>
               {training.trainer !== null && (
                 <Card as="div">
                   <CardHeader>

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { VOLUNTEER_AVAILABILITIES, VOLUNTEER_INTERESTS } from "./definitions";
+import { MAX_PARTICIPANTS, VOLUNTEER_AVAILABILITIES, VOLUNTEER_INTERESTS } from "./definitions";
 
 /**
  * Server-side validation of the public forms (Task 5.4). The browser forms do not validate by themselves
@@ -10,6 +10,7 @@ import { VOLUNTEER_AVAILABILITIES, VOLUNTEER_INTERESTS } from "./definitions";
 const MAX_NAME = 100;
 const MAX_EMAIL = 254;
 const MAX_SUBJECT = 150;
+const MAX_COMPANY = 150;
 const MIN_MESSAGE = 10;
 const MAX_MESSAGE = 5000;
 
@@ -88,21 +89,48 @@ export const volunteerSchema = z.object({
   message: message("Dites-nous pourquoi vous souhaitez nous rejoindre."),
 });
 
+const PARTICIPANTS = `Indiquez un nombre de personnes, de 1 à ${MAX_PARTICIPANTS}.`;
+
+export const inCompanyRequestSchema = z.object({
+  kind: z.literal("inCompanyRequest"),
+  name,
+  email,
+  phone,
+  company: line("Indiquez le nom de votre entreprise.", MAX_COMPANY),
+  participants: z
+    .string()
+    .trim()
+    .regex(/^\d{1,4}$/, PARTICIPANTS)
+    .transform(Number)
+    .pipe(z.number().min(1, PARTICIPANTS).max(MAX_PARTICIPANTS, PARTICIPANTS)),
+  message: message("Décrivez votre besoin."),
+});
+
 export type ContactSubmission = z.infer<typeof contactSchema>;
 export type VolunteerSubmission = z.infer<typeof volunteerSchema>;
-export type Submission = ContactSubmission | VolunteerSubmission;
+/** The form names the training by its address; the server action turns it into the id of a published training. */
+export type InCompanyRequestSubmission = z.infer<typeof inCompanyRequestSchema> & {
+  training: number | null;
+};
+export type Submission = ContactSubmission | VolunteerSubmission | InCompanyRequestSubmission;
 
 export type FieldName =
-  "name" | "email" | "phone" | "subject" | "interests" | "availability" | "message";
+  | "name"
+  | "email"
+  | "phone"
+  | "subject"
+  | "interests"
+  | "availability"
+  | "company"
+  | "participants"
+  | "training"
+  | "message";
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
 export type ParsedForm<T> = { ok: true; data: T } | { ok: false; errors: FieldErrors };
 
 /** Validates one form; on refusal, the first problem of each field. */
-export function parseSubmission<T extends Submission>(
-  schema: z.ZodType<T>,
-  input: unknown,
-): ParsedForm<T> {
+export function parseSubmission<T>(schema: z.ZodType<T>, input: unknown): ParsedForm<T> {
   const result = schema.safeParse(input);
   if (result.success) {
     return { ok: true, data: result.data };

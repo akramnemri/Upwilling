@@ -12,7 +12,8 @@ import {
 import { type AnalyticsEventName, recordEvent } from "../../analytics/server";
 import type { TenantSlug } from "../../core";
 import { findTenantId } from "../../core/server";
-import { queueEmail } from "../../notifications";
+import { queueEmail, type EmailTemplate } from "../../notifications";
+import type { FormKind } from "../definitions";
 import type { Submission } from "../validation";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -54,11 +55,13 @@ async function alreadyReceived(payload: Payload, keys: string[], now: Date): Pro
   return totalDocs > 0;
 }
 
-/** What each form counts as in the statistics (docs/analytics/events.md). */
+/** What each form counts as in the statistics (docs/analytics/events.md); null: not counted. */
 const RECEIVED_EVENTS = {
   contact: "contact_message_received",
   volunteer: "volunteer_application_received",
-} as const satisfies Record<Submission["kind"], AnalyticsEventName>;
+  // Its event name is only reserved for now: it would carry the training.
+  inCompanyRequest: null,
+} as const satisfies Record<FormKind, AnalyticsEventName | null>;
 
 /**
  * Keeps a validated message for `tenant` and queues the internal notification, in one transaction: there is never a
@@ -94,7 +97,10 @@ export async function storeSubmission(
       req,
     });
     const notified = await notifyStaff(payload, req, tenant, tenantId, submission, id);
-    await recordEvent(req, tenant, { name: RECEIVED_EVENTS[submission.kind] }, now);
+    const eventName = RECEIVED_EVENTS[submission.kind];
+    if (eventName !== null) {
+      await recordEvent(req, tenant, { name: eventName }, now);
+    }
     if (shouldCommit) {
       await commitTransaction(req);
     }
@@ -108,6 +114,12 @@ export async function storeSubmission(
     throw error;
   }
 }
+
+const NOTIFICATIONS: Readonly<Record<FormKind, EmailTemplate>> = {
+  contact: "contactReceived",
+  volunteer: "volunteerReceived",
+  inCompanyRequest: "inCompanyRequestReceived",
+};
 
 /**
  * Tells the site's contact address that a message is waiting. The email carries the message's number only, never who
@@ -138,7 +150,7 @@ async function notifyStaff(
     payload,
     {
       to,
-      template: submission.kind === "contact" ? "contactReceived" : "volunteerReceived",
+      template: NOTIFICATIONS[submission.kind],
       site: tenant,
       reference: String(id),
     },
