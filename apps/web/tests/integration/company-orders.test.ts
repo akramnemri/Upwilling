@@ -684,6 +684,7 @@ describe("production", () => {
       data: {
         tenant: tenantId.upwilling,
         confirmed: true,
+        confirmedBy: "Comptable de test, le 28/12/2026",
         vatRegime: "exempt_training",
         vatMention: "Mention de test",
         paymentTermsDays: 30,
@@ -741,7 +742,7 @@ describe("paying later, giving up", () => {
     await choose(url, "pay");
     await runJobs();
     expect(await states()).toEqual(["cancelled"]);
-    expect(await seatStates(session.id)).toEqual(["cancelled", "cancelled"]);
+    expect(await seatStates(session.id)).toEqual(["released", "released"]);
   });
 
   it("cannot give up what is paid, even before the webhook is processed", async () => {
@@ -763,7 +764,7 @@ describe("paying later, giving up", () => {
     await choose(url, "pay");
     await runJobs();
     expect(await states()).toEqual(["to_refund"]);
-    expect(await seatStates(session.id)).toEqual(["cancelled", "cancelled"]);
+    expect(await seatStates(session.id)).toEqual(["released", "released"]);
   });
 });
 
@@ -781,7 +782,7 @@ describe("the academy cancels the session", () => {
 
     await cancelSession(session.id);
     expect(await states()).toEqual(["to_refund", "cancelled"]);
-    expect(await seatStates(session.id)).toEqual(Array(4).fill("cancelled"));
+    expect(await seatStates(session.id)).toEqual(Array(4).fill("released"));
     expect(await notices()).toEqual(["sessionCancelledToRefund", "sessionCancelled"]);
 
     // The page of the second one is still open at Stripe.

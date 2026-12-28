@@ -56,7 +56,9 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
 
   return (
     <AccountShell tenant={tenant} title={`Commande ${String(order.id)}`}>
-      <Badge>{COMPANY_ORDER_STATUS_LABELS[order.status]}</Badge>
+      <div>
+        <Badge>{COMPANY_ORDER_STATUS_LABELS[order.status]}</Badge>
+      </div>
       <OrderState order={order} cameBack={typeof cameBack === "string" ? cameBack : ""} />
       <Summary order={order} />
       <Text>
