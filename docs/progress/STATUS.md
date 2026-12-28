@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — membership (5.5) complete with its receipt, audience report (5.8b) and
-donations (5.6, part A) merged; the donation receipt is under way; server move **postponed**.)
+Updated: 2026-12-28 by Claude (coordinating session — all M5 features merged; the launch (5.9) needs the supervisor and the PO;
+next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,7 +13,7 @@ donations (5.6, part A) merged; the donation receipt is under way; server move *
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **One migration PR at a time** (now 5.6 part B): after each merge the others update from
+- **One migration PR at a time** (none open now; 7.1 or 8.1 next): after each merge the others update from
   `develop` and regenerate theirs, so that it stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -86,11 +86,11 @@ donations (5.6, part A) merged; the donation receipt is under way; server move *
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `810ec45` (2026-12-28, PR #84).
+- `develop` = `d625b40` (2026-12-28, PR #86).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
-- **M5:** 5.1–5.5, 5.7, 5.8a and 5.8b merged. 5.6: one-time donations merged (part A); the donation receipt and its email (part B)
-  are under way. Then 5.8c (counting memberships; donations are already counted) and 5.9. Monthly donations: a later task of its own.
+- **M5:** 5.1–5.8 merged; membership, donations and audience measurement are off by default. Left: 5.9, the launch. Its code side
+  (5.9a: security and accessibility review, list of placeholders, launch runbook) needs nobody. Monthly donations: a later task.
 - **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
 - **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
   restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
@@ -315,6 +315,8 @@ donations (5.6, part A) merged; the donation receipt is under way; server move *
 - 5.6, part A — One-time donations without an account, off by default (CB-04) — merged 2026-12-28 (PR #84, `810ec45`), manual test by
   the agent passed on `a0c4c34`; the last commit (no donation in production without the legal details) is covered by integration
   tests only. ADR-031.
+- 5.6, part B, and 5.8c — Donation receipt and email; memberships counted (CB-04, DA-01) — merged 2026-12-28 (PR #86, `d625b40`),
+  manual test by the agent passed, including `/don` under production settings on the laptop. 5.6 and 5.8 complete.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -626,6 +628,8 @@ donations (5.6, part A) merged; the donation receipt is under way; server move *
 - PO, **before memberships open** (5.5): the nine questions of PR #78, above all plans and amounts, who refunds and how, the
   privacy text and the right of withdrawal. For the receipt (PR #81): numbers restarting each year, kept 10 years, and payments
   refused in production while the association's name, address or registration number is empty.
+- PO (5.6, receipt): its wording, « Donateur non identifié » as payer, the receipt of a refunded donation (kept today), renewals
+  counted apart or not (today: no).
 - PO, **before donations open** (5.6): amounts (10, 20, 50, 100 €; 5 to 1,000 €), refunds, the form's privacy text, who looks at
   payments still undecided after 30 days. Lawyer: must a public appeal for donations be declared? May the association issue tax
   receipts (today: no)? Supervisor, with the real Stripe account: its fraud settings (Radar) against card testing.
@@ -694,8 +698,9 @@ donations (5.6, part A) merged; the donation receipt is under way; server move *
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Coordinating session: review, test and merge the donation receipt (5.6 part B, with a migration).
-2. Then 5.8c (counting memberships). 5.9 launch needs the supervisor and the PO.
+1. Supervisor: start the three proposed sessions, or some of them: 5.9a (launch preparation, code side), 8.1 (courses and lessons)
+   and 7.1 (orders by companies). 7.1 and 8.1 follow the provisional choices of `docs/phase0/synthesis.md`.
+2. 5.9 itself (server, domain, Stripe, texts, go-live) needs the supervisor and the PO.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
