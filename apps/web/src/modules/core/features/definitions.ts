@@ -15,6 +15,7 @@ export const SITE_FEATURES = [
   "audienceMeasurement",
   "membership",
   "donations",
+  "companyOrders",
 ] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
@@ -39,6 +40,7 @@ export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   audienceMeasurement: false,
   membership: false,
   donations: false,
+  companyOrders: false,
 });
 
 type FeatureCopy = {
@@ -88,6 +90,14 @@ export const FEATURE_COPY = {
       "dons en ligne. Couper cette fonction ne touche pas aux dons déjà payés.",
     offMessage: "Les dons en ligne sont momentanément fermés. Merci de réessayer plus tard.",
   },
+  companyOrders: {
+    label: "Commandes d’entreprises ouvertes (académie)",
+    help:
+      "Désactivée par défaut. À activer seulement quand les prix, la TVA et les conditions de vente sont validés par le " +
+      "comptable et le juriste. Couper cette fonction ne touche ni aux commandes déjà payées ni aux pages de paiement déjà ouvertes.",
+    offMessage:
+      "Les commandes en ligne sont momentanément fermées. Merci de réessayer plus tard, ou de nous demander un devis.",
+  },
 } as const satisfies Readonly<Record<SiteFeature, FeatureCopy>>;
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
@@ -108,5 +118,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     audienceMeasurement: isOn("audienceMeasurement", stored),
     membership: isOn("membership", stored),
     donations: isOn("donations", stored),
+    companyOrders: isOn("companyOrders", stored),
   };
 }

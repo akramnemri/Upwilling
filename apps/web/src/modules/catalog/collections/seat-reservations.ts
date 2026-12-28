@@ -46,7 +46,7 @@ export const SeatReservations: CollectionConfig = {
   admin: {
     group: "Catalogue",
     hidden: hiddenFromNonStaff,
-    defaultColumns: ["participantEmail", "session", "status", "expiresAt", "createdAt"],
+    defaultColumns: ["participantEmail", "companyOrder", "session", "status", "expiresAt"],
     description:
       "Places réservées et listes d’attente, en lecture seule : le site les gère automatiquement.",
   },
@@ -94,6 +94,14 @@ export const SeatReservations: CollectionConfig = {
       virtual: true,
       admin: { readOnly: true },
       hooks: { afterRead: [readParticipantEmail] },
+    },
+    {
+      // A seat ordered by a company (Task 7.1): one reservation per seat, without an account. Names are on the order.
+      name: "companyOrder",
+      label: "Commande d’entreprise",
+      type: "relationship",
+      relationTo: "company-orders",
+      index: true,
     },
     {
       name: "expiresAt",

@@ -1,0 +1,330 @@
+"use client";
+
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Field,
+  Fieldset,
+  Input,
+  Stack,
+  SubmitButton,
+  Text,
+  Textarea,
+} from "@upwilling/design-system/react";
+import { useActionState, useEffect, useRef, useState } from "react";
+
+import {
+  MAX_SEATS_PER_ORDER,
+  PAYMENT_PAGE_MINUTES,
+  UNPAID_ORDER_RETENTION_DAYS,
+  type CompanyOrderErrors,
+  type CompanyOrderField,
+  type CompanyOrderValues,
+} from "../company-orders/definitions";
+import { formatEuros } from "../price";
+import { startCompanyOrderAction, type CompanyOrderState } from "../server/company-order-actions";
+
+const REQUIRED = "(obligatoire)";
+const EMPTY: Omit<CompanyOrderValues, "participants"> = {
+  companyName: "",
+  siren: "",
+  billingAddress: "",
+  contactName: "",
+  onBehalfOfCompany: false,
+};
+const FIELD_LABELS: Readonly<Record<string, string>> = {
+  companyName: "Raison sociale",
+  siren: "Numéro SIREN",
+  billingAddress: "Adresse de facturation",
+  contactName: "Votre nom et prénom",
+  participants: "Personnes à inscrire",
+  onBehalfOfCompany: "Commande pour une entreprise",
+};
+const fieldId = (name: CompanyOrderField): string => `commande-${name.replaceAll(".", "-")}`;
+
+/** « Personne 2, e-mail » for `participants.1.email`. */
+function labelOfField(name: CompanyOrderField): string {
+  const [, index, part] = name.split(".");
+  return index === undefined
+    ? (FIELD_LABELS[name] ?? name)
+    : `Personne ${String(Number(index) + 1)}, ${part === "email" ? "adresse e-mail" : "nom"}`;
+}
+
+type Row = { key: number; name: string; email: string };
+
+/**
+ * Company, participants, then Stripe's payment page (Task 7.1). The total shown here is information: the server computes its own.
+ * Every message comes from the server. After a refusal the focus moves to it.
+ */
+export function CompanyOrderForm({
+  sessionId,
+  unitPriceCents,
+  vatNote,
+  seatsLeft,
+}: Readonly<{ sessionId: number; unitPriceCents: number; vatNote: string; seatsLeft: number }>) {
+  const [state, formAction] = useActionState<CompanyOrderState, FormData>(startCompanyOrderAction, {
+    status: "idle",
+  });
+  const [rows, setRows] = useState<readonly Row[]>([{ key: 0, name: "", email: "" }]);
+  /** The answer whose messages about participants no longer match the lines, once one was removed. */
+  const [outdated, setOutdated] = useState<CompanyOrderState | null>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLDivElement>(null);
+  /** Line to move to once drawn. */
+  const added = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (state.status === "error") {
+      answer.current?.focus();
+    }
+  }, [state]);
+  useEffect(() => {
+    if (added.current !== null) {
+      document.getElementById(fieldId(`participants.${added.current}.name`))?.focus();
+      added.current = null;
+    }
+  }, [rows]);
+
+  const values = state.status === "error" ? state.values : EMPTY;
+  const errors: CompanyOrderErrors =
+    state.status !== "error"
+      ? {}
+      : outdated === state
+        ? Object.fromEntries(
+            Object.entries(state.errors).filter(([name]) => !name.startsWith("participants.")),
+          )
+        : state.errors;
+  const toCorrect = Object.entries(errors) as [CompanyOrderField, string][];
+  const most = Math.min(MAX_SEATS_PER_ORDER, seatsLeft);
+
+  const edit = (key: number, change: Partial<Row>) => {
+    setRows(rows.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  };
+  const add = () => {
+    added.current = rows.length;
+    setRows([...rows, { key: Math.max(...rows.map(({ key }) => key)) + 1, name: "", email: "" }]);
+  };
+  const remove = (key: number) => {
+    setRows(rows.filter((row) => row.key !== key));
+    setOutdated(state);
+    // The button that had the focus is gone.
+    addButton.current?.focus();
+  };
+
+  return (
+    <form action={formAction} noValidate>
+      <input type="hidden" name="session" value={sessionId} />
+      <input type="hidden" name="unitPriceCents" value={unitPriceCents} />
+      <Stack gap="6" align="start">
+        {state.status === "error" && (
+          <div ref={answer} tabIndex={-1} className="w-full focus-visible:outline-hidden">
+            <Alert
+              tone="danger"
+              title={
+                toCorrect.length > 0 ? "Votre commande n’a pas commencé : à corriger" : undefined
+              }
+              titleLevel={2}
+            >
+              {state.message}
+              {toCorrect.length > 0 && (
+                <ul className="list-disc pl-5">
+                  {toCorrect.map(([name, message]) => (
+                    <li key={name}>
+                      <a
+                        href={`#${fieldId(name)}`}
+                        className="rounded-sm underline focus-visible:focus-ring"
+                      >
+                        {labelOfField(name)}
+                      </a>{" "}
+                      : {message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Alert>
+          </div>
+        )}
+        <Field
+          id={fieldId("companyName")}
+          label={FIELD_LABELS.companyName}
+          required
+          requiredLabel={REQUIRED}
+          error={errors.companyName}
+          className="w-full"
+        >
+          {(control) => (
+            <Input
+              name="companyName"
+              autoComplete="organization"
+              defaultValue={values.companyName}
+              {...control}
+            />
+          )}
+        </Field>
+        <Field
+          id={fieldId("siren")}
+          label={FIELD_LABELS.siren}
+          required
+          requiredLabel={REQUIRED}
+          help="9 chiffres. Il figurera sur votre facture."
+          error={errors.siren}
+          className="w-full"
+        >
+          {(control) => (
+            <Input
+              name="siren"
+              inputMode="numeric"
+              autoComplete="off"
+              defaultValue={values.siren}
+              {...control}
+            />
+          )}
+        </Field>
+        <Field
+          id={fieldId("billingAddress")}
+          label={FIELD_LABELS.billingAddress}
+          required
+          requiredLabel={REQUIRED}
+          help="Rue, code postal et ville."
+          error={errors.billingAddress}
+          className="w-full"
+        >
+          {(control) => (
+            <Textarea
+              name="billingAddress"
+              rows={3}
+              autoComplete="billing street-address"
+              defaultValue={values.billingAddress}
+              {...control}
+            />
+          )}
+        </Field>
+        <Field
+          id={fieldId("contactName")}
+          label={FIELD_LABELS.contactName}
+          required
+          requiredLabel={REQUIRED}
+          help="Nous vous écrirons à l’adresse e-mail de votre compte."
+          error={errors.contactName}
+          className="w-full"
+        >
+          {(control) => (
+            <Input
+              name="contactName"
+              autoComplete="name"
+              defaultValue={values.contactName}
+              {...control}
+            />
+          )}
+        </Field>
+
+        <div id={fieldId("participants")} className="w-full">
+          <Fieldset
+            legend={FIELD_LABELS.participants}
+            requiredLabel={REQUIRED}
+            help={`Une place par personne, ${String(most)} au maximum pour cette commande. Ces personnes ne reçoivent rien de notre part : prévenez-les vous-même.`}
+            error={errors.participants}
+          >
+            <ol className="flex flex-col gap-6">
+              {rows.map(({ key, name, email }, index) => (
+                <li key={key} className="flex flex-col gap-3">
+                  <Field
+                    id={fieldId(`participants.${index}.name`)}
+                    label={`Personne ${String(index + 1)} : nom et prénom`}
+                    error={errors[`participants.${index}.name`]}
+                  >
+                    {(control) => (
+                      <Input
+                        name="participantName"
+                        autoComplete="off"
+                        value={name}
+                        onChange={(event) => {
+                          edit(key, { name: event.target.value });
+                        }}
+                        {...control}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    id={fieldId(`participants.${index}.email`)}
+                    label={`Personne ${String(index + 1)} : adresse e-mail`}
+                    error={errors[`participants.${index}.email`]}
+                  >
+                    {(control) => (
+                      <Input
+                        name="participantEmail"
+                        type="email"
+                        autoComplete="off"
+                        value={email}
+                        onChange={(event) => {
+                          edit(key, { email: event.target.value });
+                        }}
+                        {...control}
+                      />
+                    )}
+                  </Field>
+                  {rows.length > 1 && (
+                    <div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          remove(key);
+                        }}
+                      >
+                        Retirer la personne {index + 1}
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Fieldset>
+          <div
+            ref={addButton}
+            tabIndex={-1}
+            aria-label="Ajouter des personnes"
+            role="group"
+            className="mt-4 focus-visible:outline-hidden"
+          >
+            {rows.length < most ? (
+              <Button variant="secondary" onClick={add}>
+                Ajouter une personne
+              </Button>
+            ) : (
+              <Text size="sm" tone="muted">
+                Vous avez atteint le nombre maximal de places pour cette commande.
+              </Text>
+            )}
+          </div>
+        </div>
+
+        <Checkbox
+          id={fieldId("onBehalfOfCompany")}
+          name="onBehalfOfCompany"
+          defaultChecked={values.onBehalfOfCompany}
+          error={errors.onBehalfOfCompany}
+          label={`Je commande au nom de cette entreprise, qui paie la formation ${REQUIRED}`}
+        />
+        <div className="w-full" aria-live="polite">
+          <Text size="xl" weight="bold">
+            Total : {formatEuros(unitPriceCents * rows.length)}
+          </Text>
+          <Text size="sm" tone="muted">
+            {rows.length} × {formatEuros(unitPriceCents)}. {vatNote}.
+          </Text>
+        </div>
+        {/* PLACEHOLDER — to be written and validated by the PO and their legal adviser. */}
+        <Text size="sm" tone="muted">
+          [Texte provisoire, à valider par le PO] Ces informations servent à inscrire les personnes
+          indiquées et à établir votre facture. Si vous ne payez pas, elles sont effacées après{" "}
+          {UNPAID_ORDER_RETENTION_DAYS} jours environ. Vos places sont gardées pendant le paiement,
+          à faire dans les {PAYMENT_PAGE_MINUTES} minutes, par carte, sur la page sécurisée de
+          Stripe : nous ne voyons jamais votre carte.
+        </Text>
+        <SubmitButton pendingLabel="Ouverture du paiement">Commander et payer</SubmitButton>
+      </Stack>
+    </form>
+  );
+}

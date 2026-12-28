@@ -167,6 +167,9 @@ export const SiteSettings: CollectionConfig = {
           defaultValue: FEATURE_DEFAULTS[feature],
           ...(feature === "membership" ? { validate: paymentSwitch("les adhésions") } : {}),
           ...(feature === "donations" ? { validate: paymentSwitch("les dons") } : {}),
+          ...(feature === "companyOrders"
+            ? { validate: paymentSwitch("les commandes d’entreprises") }
+            : {}),
           ...("help" in copy ? { admin: { description: copy.help } } : {}),
         };
       }),
