@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { TrainerProfiles, Trainings } from "./modules/catalog/payload";
 import { Media, News, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -99,6 +100,8 @@ export default buildConfig({
     Tenants,
     SiteSettings,
     Pages,
+    Trainings,
+    TrainerProfiles,
     // The upload folder depends on the environment, so it is set here rather than in the module.
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
@@ -165,6 +168,9 @@ export default buildConfig({
       collections: {
         // Trainers and public accounts have no site: they read what a visitor reads, nothing more (Task 3.3).
         [Pages.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        // Academy only (Task 6.1): the collections' own access refuses the association's staff.
+        [Trainings.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         // One settings document per site.
         [SiteSettings.slug]: {
           isGlobal: true,

@@ -61,6 +61,7 @@ describe("seed", () => {
       "page:upwilling",
       "settings:careerboost",
       "page:careerboost",
+      "catalogue",
       "image",
       "news",
     ]);

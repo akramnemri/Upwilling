@@ -17,6 +17,7 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | avoir | `creditNote` | Issued for refunds. |
 | commande | `order` | |
 | formateur / formatrice | `trainer` | Admin role; contracted trainers (AC-18…AC-22). |
+| profil public de formateur | `trainerProfile` | Public presentation (AC-22), apart from the login account. |
 | apprenant / apprenante | `learner` | A relationship (enrollment), not an admin role. |
 | inscription (à une formation) | `enrollment` | |
 | place (dans une session) | `seat` | |

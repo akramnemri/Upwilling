@@ -1,11 +1,11 @@
 /**
  * News (Task 5.3, CB-05): the articles of each site, their French and English texts, and their versions (drafts).
  * Only adds tables. The unique index on (tenant, slug) gives an article one address within its site.
- * `down` deletes every article.
+ * `down` deletes every article. Its IF EXISTS is added by hand: DROP TABLE ... CASCADE already removed that constraint.
  */
 import { sql, type MigrateDownArgs, type MigrateUpArgs } from "@payloadcms/db-postgres";
 
-export async function up({ db }: MigrateUpArgs): Promise<void> {
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_news_status" AS ENUM('draft', 'published');
   CREATE TYPE "public"."enum__news_v_version_status" AS ENUM('draft', 'published');
@@ -70,7 +70,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "news_updated_at_idx" ON "news" USING btree ("updated_at");
   CREATE INDEX "news_created_at_idx" ON "news" USING btree ("created_at");
   CREATE INDEX "news__status_idx" ON "news" USING btree ("_status");
-  CREATE UNIQUE INDEX "tenant_slug_1_idx" ON "news" USING btree ("tenant_id","slug");
+  CREATE UNIQUE INDEX "tenant_slug_3_idx" ON "news" USING btree ("tenant_id","slug");
   CREATE UNIQUE INDEX "news_locales_locale_parent_id_unique" ON "news_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "news_locales_parent_id_idx" ON "news_locales" USING btree ("_parent_id");
   CREATE INDEX "_news_v_parent_idx" ON "_news_v" USING btree ("parent_id");
@@ -85,14 +85,14 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_news_v_snapshot_idx" ON "_news_v" USING btree ("snapshot");
   CREATE INDEX "_news_v_published_locale_idx" ON "_news_v" USING btree ("published_locale");
   CREATE INDEX "_news_v_latest_idx" ON "_news_v" USING btree ("latest");
-  CREATE INDEX "version_tenant_version_slug_1_idx" ON "_news_v" USING btree ("version_tenant_id","version_slug");
+  CREATE INDEX "version_tenant_version_slug_3_idx" ON "_news_v" USING btree ("version_tenant_id","version_slug");
   CREATE UNIQUE INDEX "_news_v_locales_locale_parent_id_unique" ON "_news_v_locales" USING btree ("_locale","_parent_id");
   CREATE INDEX "_news_v_locales_parent_id_idx" ON "_news_v_locales" USING btree ("_parent_id");
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_news_fk" FOREIGN KEY ("news_id") REFERENCES "public"."news"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_news_id_idx" ON "payload_locked_documents_rels" USING btree ("news_id");`);
 }
 
-export async function down({ db }: MigrateDownArgs): Promise<void> {
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "news" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "news_locales" DISABLE ROW LEVEL SECURITY;
@@ -102,7 +102,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TABLE "news_locales" CASCADE;
   DROP TABLE "_news_v" CASCADE;
   DROP TABLE "_news_v_locales" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_news_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_news_fk";
   
   DROP INDEX "payload_locked_documents_rels_news_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "news_id";

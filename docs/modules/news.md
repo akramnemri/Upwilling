@@ -17,6 +17,9 @@ also serve the academy's blog (Task 6.4). Public pages, on both sites: `/actuali
 | Read drafts, write, publish, « À la une »  | no                               | yes                | yes                 | every site  |
 | « Montrer aussi sur l’autre site », delete | no                               | no                 | yes                 | every site  |
 
+A person who manages one site and only edits the other saves a new article once before ticking « Montrer aussi »: the
+creation screen does not know its site yet.
+
 ## On the other site
 
 A highlighted article appears under the other site's list (first page, three at most, the newest) as a title, a date

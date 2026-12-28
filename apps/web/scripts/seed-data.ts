@@ -8,6 +8,7 @@ import type { Payload } from "payload";
 import sharp from "sharp";
 
 import type { Page, User } from "../src/payload-types";
+import { seedCatalog } from "./seed-catalog";
 import { seedNews } from "./seed-news";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
@@ -138,6 +139,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       });
       created.push(`page:${tenant}`);
     }
+  }
+
+  if (await seedCatalog(payload, tenantIds.upwilling)) {
+    created.push("catalogue");
   }
 
   const existingImages = await payload.count({
