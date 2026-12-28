@@ -11,6 +11,7 @@ the simulator.
 | Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance          |
 | Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order  |
 | Closing a page    | `sessions.expire`, open pages only; any other is refused (2026-12-28) |
+| Life of a page    | `expires_at`, 30 minutes to 24 hours after its creation (2026-12-28)  |
 | Repeated calls    | `Idempotency-Key`, kept at least 24 hours                             |
 | Our limits        | 5 s timeout, 2 retries, every write with an idempotency key           |
 
@@ -38,3 +39,4 @@ A missing variable closes payments for that site (503) and nothing else.
 7. Closing a page: Stripe's docs do not say which error a paid page gives, nor clearly that closing one by hand sends
    `expired`. The code reads the page's status after any error, and the membership does not wait for the event; check
    that the order ends « Abandonnée ».
+8. Donations: check Radar's settings and alerts against card testing, and that a page closes 35 minutes after the order.

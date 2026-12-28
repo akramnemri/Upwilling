@@ -5,7 +5,7 @@ import { listSitemapEntries, listVisitorPaths } from "./public-paths";
 
 // Which addresses exist on each site: the sitemap's, and those whose views are counted (Tasks 5.2, 5.8b). The lists read
 // from the database are replaced; they have their own tests.
-const site = vi.hoisted(() => ({ membership: false }));
+const site = vi.hoisted(() => ({ membership: false, donations: false }));
 
 vi.mock("../modules/content/server", () => ({
   listSitemapPages: () => Promise.resolve([{ path: "/", updatedAt: "2027-01-01T00:00:00.000Z" }]),
@@ -13,11 +13,12 @@ vi.mock("../modules/content/server", () => ({
 }));
 vi.mock("../modules/catalog/server", () => ({ listCatalogPaths: () => Promise.resolve([]) }));
 vi.mock("../modules/core/server", () => ({
-  getSiteFeatures: () => Promise.resolve({ ...FEATURE_DEFAULTS, membership: site.membership }),
+  getSiteFeatures: () => Promise.resolve({ ...FEATURE_DEFAULTS, ...site }),
 }));
 
 beforeEach(() => {
   site.membership = false;
+  site.donations = false;
 });
 
 const sitemap = async (tenant: "upwilling" | "careerboost") =>
@@ -37,10 +38,21 @@ describe("public paths", () => {
     expect(counted.has("/documents/1")).toBe(false);
   });
 
-  it("the academy has neither, even with the switch on", async () => {
+  it.each([true, false])("association, donations open: %s", async (open) => {
+    site.donations = open;
+    expect((await sitemap("careerboost")).includes("/don")).toBe(open);
+    const counted = await listVisitorPaths("careerboost");
+    expect(counted.has("/don")).toBe(open);
+    // Counting it would measure how many visitors gave.
+    expect(counted.has("/don/merci")).toBe(false);
+  });
+
+  it("the academy has none of them, even with the switches on", async () => {
     site.membership = true;
+    site.donations = true;
     const counted = await listVisitorPaths("upwilling");
     expect(counted.has("/adhesion")).toBe(false);
+    expect(counted.has("/don")).toBe(false);
     expect(counted.has("/documents")).toBe(false);
   });
 

@@ -35,10 +35,11 @@ export function missingReceiptDetails(legal: SiteSetting["legal"]): string[] {
 }
 
 /**
- * Why « Adhésions ouvertes » cannot stay ticked, or `true` (ADR-030). In production only: an issued receipt never changes,
- * so a placeholder would stay in it. The payment itself is refused too (membership `startMembership`).
+ * Why « Adhésions ouvertes » or « Dons ouverts » cannot stay ticked, or `true` (ADR-030). In production only: an issued receipt never changes,
+ * so a placeholder would stay in it. The payment itself is refused too (membership `mayOpenPayments`).
  */
-export function checkMembershipSwitch(
+export function checkPaymentSwitch(
+  what: "les adhésions" | "les dons",
   isOn: unknown,
   legal: SiteSetting["legal"],
   deployEnv: string,
@@ -46,6 +47,6 @@ export function checkMembershipSwitch(
   const missing = deployEnv === "production" && isOn === true ? missingReceiptDetails(legal) : [];
   return (
     missing.length === 0 ||
-    `Avant d’ouvrir les adhésions, complétez les « Informations légales » ci-dessus : ${missing.join(", ")}. Elles figurent sur les reçus, qui ne peuvent plus changer une fois émis.`
+    `Avant d’ouvrir ${what}, complétez les « Informations légales » ci-dessus : ${missing.join(", ")}. Elles figurent sur les reçus, qui ne peuvent plus changer une fois émis.`
   );
 }

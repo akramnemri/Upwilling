@@ -3,7 +3,7 @@
 import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
-import { GENERIC_ERROR_MESSAGE } from "../../../lib/errors";
+import { errorKinds, GENERIC_ERROR_MESSAGE } from "../../../lib/errors";
 import { getLogger } from "../../../lib/logger";
 import { getPayloadClient } from "../../../lib/payload-client";
 import { findPublishedTrainingId } from "../../catalog/server";
@@ -199,10 +199,6 @@ function logOutcome(
  * visitor's name and message.
  */
 function logFailure(tenant: TenantSlug, kind: FormKind, error: unknown): void {
-  const errors: { name: string; code?: string }[] = [];
-  for (let e = error; e instanceof Error && errors.length < 4; e = e.cause) {
-    const code: unknown = "code" in e ? e.code : undefined;
-    errors.push({ name: e.name, ...(typeof code === "string" ? { code } : {}) });
-  }
+  const errors = errorKinds(error);
   getLogger().error({ operation: "forms.receive", tenant, kind, errors }, "form not received");
 }

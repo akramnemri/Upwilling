@@ -85,6 +85,7 @@ export interface Config {
     'commerce-settings': CommerceSetting;
     'membership-plans': MembershipPlan;
     memberships: Membership;
+    donations: Donation;
     receipts: Receipt;
     'analytics-events': AnalyticsEvent;
     documents: Document;
@@ -114,6 +115,7 @@ export interface Config {
     'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
     'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
+    donations: DonationsSelect<false> | DonationsSelect<true>;
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
@@ -292,13 +294,17 @@ export interface SiteSetting {
     forms?: boolean | null;
     seatBooking?: boolean | null;
     /**
-     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
+     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, les messages, les candidatures et les dons reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
      */
     audienceMeasurement?: boolean | null;
     /**
      * Désactivée par défaut. À activer seulement quand les formules, les montants et le paiement en ligne sont validés par l’association. Couper cette fonction ne touche ni aux adhésions en cours ni aux paiements déjà faits.
      */
     membership?: boolean | null;
+    /**
+     * Désactivée par défaut. À activer seulement quand l’association et son conseil juridique ont validé la collecte de dons en ligne. Couper cette fonction ne touche pas aux dons déjà payés.
+     */
+    donations?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1437,7 +1443,23 @@ export interface Membership {
   createdAt: string;
 }
 /**
- * Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, le bouton « Aperçu » ouvre le PDF.
+ * En lecture seule : un don est « Reçu » quand Stripe confirme le paiement. Le nom et l’e-mail du donateur sont dans « Ventes » → « Commandes », sous la même référence. Un don remboursé dans Stripe reste « Reçu » ici.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations".
+ */
+export interface Donation {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  status: 'pending_payment' | 'received' | 'cancelled';
+  amountCents: number;
+  paidAt?: string | null;
+  orderReference: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, l’icône « Aperçu » (une flèche qui sort d’un carré, au-dessus des champs) ouvre le PDF.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "receipts".
@@ -1471,7 +1493,7 @@ export interface Receipt {
   createdAt: string;
 }
 /**
- * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ * Messages, candidatures et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events".
@@ -1479,7 +1501,8 @@ export interface Receipt {
 export interface AnalyticsEvent {
   id: number;
   tenant?: (number | null) | Tenant;
-  eventName: 'volunteer_application_received' | 'contact_message_received';
+  eventName:
+    'volunteer_application_received' | 'contact_message_received' | 'donation_checkout_started' | 'donation_received';
   occurredAt: string;
   properties?:
     | {
@@ -1733,6 +1756,10 @@ export interface PayloadLockedDocument {
         value: number | Membership;
       } | null)
     | ({
+        relationTo: 'donations';
+        value: number | Donation;
+      } | null)
+    | ({
         relationTo: 'receipts';
         value: number | Receipt;
       } | null)
@@ -1861,6 +1888,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         seatBooking?: T;
         audienceMeasurement?: T;
         membership?: T;
+        donations?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2459,6 +2487,19 @@ export interface MembershipsSelect<T extends boolean = true> {
   paidAt?: T;
   plan?: T;
   renewalOf?: T;
+  orderReference?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donations_select".
+ */
+export interface DonationsSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  amountCents?: T;
+  paidAt?: T;
   orderReference?: T;
   updatedAt?: T;
   createdAt?: T;

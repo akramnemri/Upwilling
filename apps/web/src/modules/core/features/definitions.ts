@@ -1,7 +1,7 @@
 /**
  * Per-site kill switches (01_ARCHITECTURE.md §10.7, Task 3.5c). Each switch is a checkbox in the site's settings
  * (« Réglages du site » → « Interrupteurs »). When one is off, the site shows a French message in place of the
- * feature, or does without it. More switches join with their features (checkout, membership, donations).
+ * feature, or does without it. More switches join with their features (checkout).
  *
  * `FEATURE_DEFAULTS` says, once per switch, what counts when nobody chose: see there. Kept free of Payload and
  * Next.js imports, so the collection config, the pages and the tests can all use it.
@@ -14,6 +14,7 @@ export const SITE_FEATURES = [
   "seatBooking",
   "audienceMeasurement",
   "membership",
+  "donations",
 ] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
@@ -37,6 +38,7 @@ export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   seatBooking: true,
   audienceMeasurement: false,
   membership: false,
+  donations: false,
 });
 
 type FeatureCopy = {
@@ -69,7 +71,7 @@ export const FEATURE_COPY = {
     label: "Mesure d’audience",
     help:
       "Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, " +
-      "les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
+      "les messages, les candidatures et les dons reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
       "d’audience par la direction.",
   },
   membership: {
@@ -78,6 +80,13 @@ export const FEATURE_COPY = {
       "Désactivée par défaut. À activer seulement quand les formules, les montants et le paiement en ligne sont validés " +
       "par l’association. Couper cette fonction ne touche ni aux adhésions en cours ni aux paiements déjà faits.",
     offMessage: "Les adhésions en ligne sont momentanément fermées. Merci de réessayer plus tard.",
+  },
+  donations: {
+    label: "Dons ouverts (association)",
+    help:
+      "Désactivée par défaut. À activer seulement quand l’association et son conseil juridique ont validé la collecte de " +
+      "dons en ligne. Couper cette fonction ne touche pas aux dons déjà payés.",
+    offMessage: "Les dons en ligne sont momentanément fermés. Merci de réessayer plus tard.",
   },
 } as const satisfies Readonly<Record<SiteFeature, FeatureCopy>>;
 
@@ -98,5 +107,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     seatBooking: isOn("seatBooking", stored),
     audienceMeasurement: isOn("audienceMeasurement", stored),
     membership: isOn("membership", stored),
+    donations: isOn("donations", stored),
   };
 }

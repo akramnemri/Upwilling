@@ -25,7 +25,7 @@ export const AnalyticsEvents: CollectionConfig = {
     useAsTitle: "eventName",
     defaultColumns: ["eventName", "occurredAt"],
     description:
-      "Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. " +
+      "Messages, candidatures et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. " +
       "Aucune donnée personnelle. " +
       `Chaque ligne est supprimée automatiquement après ${EVENT_RETENTION_MONTHS} mois.`,
   },
@@ -56,7 +56,7 @@ export const AnalyticsEvents: CollectionConfig = {
       admin: { date: { pickerAppearance: "dayOnly", displayFormat: "d MMMM yyyy" } },
     },
     {
-      // JSON: each event has its own short list of properties (definitions.ts), none for now.
+      // JSON: each event has its own short list of properties (definitions.ts).
       name: "properties",
       label: "Précisions",
       type: "json",

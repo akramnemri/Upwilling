@@ -1,7 +1,7 @@
 # Module `analytics` — server events and page counters (Tasks 5.8a, 5.8b)
 
 Counts what our own server does and which pages are read, without personal data ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)).
-Code: `apps/web/src/modules/analytics`. Membership and donation events come with Task 5.8c ([plan](../analytics/plan-5.8.md)).
+Code: `apps/web/src/modules/analytics`. Membership events come with Task 5.8c ([plan](../analytics/plan-5.8.md)).
 
 ## Server events
 
@@ -11,11 +11,13 @@ Code: `apps/web/src/modules/analytics`. Membership and donation events come with
 |---|---|
 | `volunteer_application_received` | A volunteer application is stored (a duplicate does not count) |
 | `contact_message_received` | A contact message is stored (same) |
+| `donation_checkout_started` | Stripe's page for a donation is opened (Task 5.6) |
+| `donation_received` | A donation's payment is recorded, once, in the same transaction (Task 5.6) |
 
 In-company requests are not counted yet: their event name is only reserved in [events.md](../analytics/events.md).
 
 One row in `analytics_events` holds the site, the event name, the **day in Paris** (stored as noon UTC, never the real
-time) and the allowed properties, none for now. No identifier, not even hashed.
+time) and the allowed properties: `kind` for donations. No identifier, not even hashed.
 
 ### Rules
 
@@ -61,7 +63,7 @@ They are kept apart on purpose: nobody can tell which page a visitor from a give
 2. The server always answers 204, counted or not. It counts only if all of this holds:
    - `Origin` is the site's own address, and the user agent is not an obvious robot;
    - the page exists on that site: the sitemap's addresses, the legal templates and the news list (`app/public-paths.ts`).
-     So `/documents` counts but not each file, and `/adhesion` only while « Adhésions ouvertes » is on. Never `/compte`, `/admin` or `/dev`;
+     So `/documents` counts but not each file, `/adhesion` only while « Adhésions ouvertes » is on, `/don` only while « Dons ouverts » is, and `/don/merci` never. Never `/compte`, `/admin` or `/dev`;
    - the site has had fewer than 300 views this minute, all visitors together;
    - « Mesure d'audience » is on, read from the database: off means off at once. Unreadable means off.
 3. A referrer is kept only if it is a public host name other than the site's own: no IP address, port, credentials or path.

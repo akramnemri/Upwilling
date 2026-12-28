@@ -58,7 +58,9 @@ import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload
 import { FormSubmissions } from "./modules/forms/payload";
 import {
   ACTIVE_PLANS,
+  applyOrderToDonation,
   applyOrderToMembership,
+  Donations,
   issueReceiptTask,
   MembershipPlans,
   Memberships,
@@ -155,6 +157,7 @@ export default buildConfig({
     CommerceSettings,
     MembershipPlans,
     Memberships,
+    Donations,
     Receipts,
     AnalyticsEvents,
     // Private unless published: a folder of their own, never the public media one (ADR-029).
@@ -200,7 +203,7 @@ export default buildConfig({
       revalidateTask,
       seatNotificationTask,
       // What each kind of order gives once paid: commerce does not know what it sells.
-      processStripeEventTask([applyOrderToMembership]),
+      processStripeEventTask([applyOrderToMembership, applyOrderToDonation]),
       issueReceiptTask,
       receiptEmailTask,
       refundNoticeTask,
@@ -267,6 +270,7 @@ export default buildConfig({
         // Association only (Task 5.5): the collections' own access refuses the academy's staff.
         [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },
         [Memberships.slug]: { accessResultOverride: ownMembershipsOnAnySite },
+        [Donations.slug]: {},
         [Receipts.slug]: { accessResultOverride: ownReceiptsOnAnySite },
         // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
         [AnalyticsEvents.slug]: {},

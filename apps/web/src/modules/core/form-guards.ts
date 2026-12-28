@@ -12,6 +12,7 @@ import {
   verifyTurnstile,
 } from "./anti-bot";
 import { clientIp, hitRateLimit, type RateLimitRule, UNKNOWN_CLIENT } from "./rate-limit";
+import type { TenantSlug } from "./tenancy/hosts";
 
 /** Checks every public form's server action runs before doing any work (Tasks 3.4d, 3.4e, 5.4). */
 
@@ -45,5 +46,17 @@ export async function turnstileProblem(
 /** Counts this attempt against the visitor's IP; true when over the limit. */
 export async function overLimit(rule: RateLimitRule): Promise<boolean> {
   const result = await hitRateLimit(await getPayloadClient(), rule, clientIp(await headers()));
+  return !result.allowed;
+}
+
+/** Counts this attempt against the whole site, all visitors together; true, with a warning logged, when over the limit. */
+export async function overSiteLimit(rule: RateLimitRule, tenant: TenantSlug): Promise<boolean> {
+  const result = await hitRateLimit(await getPayloadClient(), rule, tenant);
+  if (!result.allowed) {
+    getLogger().warn(
+      { operation: "form.siteLimit", rule: rule.name, tenant, hits: result.hits },
+      "limit of the whole site reached: nobody can use this form until the window ends",
+    );
+  }
   return !result.allowed;
 }

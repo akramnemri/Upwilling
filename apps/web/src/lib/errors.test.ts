@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { AppError, GENERIC_ERROR_MESSAGE, normalizeError, toErrorResponse } from "./errors";
+import {
+  AppError,
+  errorKinds,
+  GENERIC_ERROR_MESSAGE,
+  normalizeError,
+  toErrorResponse,
+} from "./errors";
 
 describe("AppError", () => {
   it("carries a stable code, a safe message, a status and internal context", () => {
@@ -102,5 +108,19 @@ describe("normalizeError", () => {
       name: "NonErrorThrown",
       message: "Thrown value of type number",
     });
+  });
+});
+
+describe("errorKinds", () => {
+  it("names the error and its causes, never their messages", () => {
+    const sql = Object.assign(new Error("insert failed: params: Prénom Exemple"), {
+      code: "23505",
+    });
+    const error = new AppError("SERVICE_UNAVAILABLE", "Indisponible.", { cause: sql });
+    expect(errorKinds(error)).toEqual([
+      { name: "AppError", code: "SERVICE_UNAVAILABLE" },
+      { name: "Error", code: "23505" },
+    ]);
+    expect(errorKinds("text")).toEqual([]);
   });
 });

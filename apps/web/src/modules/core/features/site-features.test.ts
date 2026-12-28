@@ -41,6 +41,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       seatBooking: true,
       audienceMeasurement: false,
       membership: false,
+      donations: false,
     });
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -69,6 +70,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       seatBooking: true,
       audienceMeasurement: false,
       membership: false,
+      donations: false,
     });
   });
 });
@@ -83,6 +85,7 @@ describe("currentSiteFeatures (server actions)", () => {
       seatBooking: true,
       audienceMeasurement: false,
       membership: false,
+      donations: false,
     });
     expect(cacheCalls).toEqual([]);
   });
@@ -96,6 +99,7 @@ describe("currentSiteFeatures (server actions)", () => {
       seatBooking: true,
       audienceMeasurement: false,
       membership: false,
+      donations: false,
     });
   });
 });

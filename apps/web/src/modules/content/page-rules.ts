@@ -42,6 +42,8 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "benevolat",
   "contact",
   "documents",
+  // Donations (Task 5.6).
+  "don",
   "formateurs",
   "formation-entreprise",
   "formations",
