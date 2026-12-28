@@ -4,7 +4,7 @@ import NextLink from "next/link";
 import type { ReactNode } from "react";
 
 import type { TenantSlug } from "../../core";
-import { SITE_CHROME } from "../site-chrome";
+import { SITE_CHROME, type SiteChromeContent } from "../site-chrome";
 import { UNDER_CONSTRUCTION } from "../under-construction";
 
 const MAIN_ID = "contenu";
@@ -17,10 +17,14 @@ const MAIN_ID = "contenu";
  */
 export function SiteLayout({
   tenant,
+  chrome = SITE_CHROME[tenant],
   children,
-}: Readonly<{ tenant: TenantSlug; children: ReactNode }>) {
-  const chrome = SITE_CHROME[tenant];
-
+}: Readonly<{
+  tenant: TenantSlug;
+  /** Default: the site's own. Pages away from the one-page home pass links that work from there. */
+  chrome?: SiteChromeContent;
+  children: ReactNode;
+}>) {
   return (
     <>
       <a

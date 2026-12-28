@@ -82,3 +82,20 @@ test("the volunteer form exists on Career Boost only, no form on the admin host"
     expect(admin.status()).toBe(404);
   }
 });
+
+test("the header and footer around a form only hold links that lead somewhere", async ({
+  page,
+}) => {
+  for (const [host, path, links] of [
+    ["upwilling.localhost", "/contact", ["/contact"]],
+    ["careerboost.localhost", "/contact", ["/contact", "/benevolat"]],
+    ["careerboost.localhost", "/benevolat", ["/contact", "/benevolat"]],
+  ] as const) {
+    await page.goto(localUrl(host, path));
+    // Sections of the future home page (`#tarifs`, `#adherer`): they do not exist here.
+    await expect(page.locator('header a[href^="#"], footer a[href^="#"]')).toHaveCount(0);
+    for (const link of links) {
+      await expect(page.locator(`footer a[href="${link}"]`)).toHaveCount(1);
+    }
+  }
+});
