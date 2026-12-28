@@ -26,6 +26,7 @@ export {
 export {
   legalIdentity,
   legalValueOr,
+  missingInvoiceDetails,
   missingLegalValue,
   missingReceiptDetails,
 } from "./legal-details";

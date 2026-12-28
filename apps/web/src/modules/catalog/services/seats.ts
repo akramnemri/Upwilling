@@ -23,6 +23,7 @@ import {
   type ReservationStatus,
 } from "../sessions/definitions";
 import { queueSeatNotification, type SeatMessage } from "../tasks/queue-seat-notification";
+import { cancelOrdersOfSession, closeOverdueCompanyOrders } from "./company-order-state";
 
 /**
  * Seats and waitlist of a public session (Task 6.2; AC-05, AC-06).
@@ -143,7 +144,8 @@ async function move(
     overrideAccess: true,
     req,
   });
-  if (message !== undefined) {
+  // A company's seat has no account to write to: the buyer hears about the order as a whole (company-order-state.ts).
+  if (message !== undefined && idOf(reservation.companyOrder) === null) {
     await queueSeatNotification(req, reservation.id, message);
   }
 }
@@ -167,6 +169,10 @@ export async function settleSession(
   for (const reservation of overdue) {
     await move(req, reservation, "expired", { message: "expired" });
   }
+  await closeOverdueCompanyOrders(
+    req,
+    new Set(overdue.map(({ companyOrder }) => idOf(companyOrder)).filter((id) => id !== null)),
+  );
 
   if (isOpen(session, now)) {
     const free = session.capacity - (await countTakenSeats(req, session.id));
@@ -187,6 +193,20 @@ export async function settleSession(
   return overdue.length;
 }
 
+/** Locks a session that still takes reservations, and brings it up to date. `null`: it is closed. */
+export async function lockOpenSession(
+  req: PayloadRequest,
+  sessionId: number,
+  now: Date,
+): Promise<PublicSession | null> {
+  const session = await lockSession(req, sessionId);
+  if (session === null || !isOpen(session, now) || !(await isTrainingPublished(req, session))) {
+    return null;
+  }
+  await settleSession(req, session, now);
+  return session;
+}
+
 export type ReserveResult =
   | { ok: true; status: ReservationStatus; alreadyReserved: boolean }
   | { ok: false; reason: "closed" };
@@ -202,11 +222,10 @@ export async function reserveSessionSeat(
   now: Date = new Date(),
 ): Promise<ReserveResult> {
   return inTransaction(payload, async (req) => {
-    const session = await lockSession(req, sessionId);
-    if (session === null || !isOpen(session, now) || !(await isTrainingPublished(req, session))) {
+    const session = await lockOpenSession(req, sessionId, now);
+    if (session === null) {
       return { ok: false, reason: "closed" };
     }
-    await settleSession(req, session, now);
 
     const [existing] = await findReservations(
       req,
@@ -330,6 +349,75 @@ export async function confirmReservation(
   return { ok: true };
 }
 
+/**
+ * Holds one seat per participant of a company order (Task 7.1), under the usual deadline. The caller locked the session with
+ * `lockOpenSession` and counted the free seats: a settled session has none while anybody waits, so nobody is overtaken.
+ */
+export async function holdCompanySeats(
+  req: PayloadRequest,
+  session: PublicSession,
+  { companyOrderId, seats }: { companyOrderId: number; seats: number },
+  now: Date,
+): Promise<void> {
+  const expiresAt = pendingUntil(HOLD_MS, new Date(session.startsAt), now).toISOString();
+  for (let seat = 0; seat < seats; seat += 1) {
+    await req.payload.create({
+      collection: "seat-reservations",
+      data: {
+        session: session.id,
+        companyOrder: companyOrderId,
+        status: "held",
+        expiresAt,
+        tenant: session.tenant ?? null,
+      },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
+  }
+}
+
+/**
+ * The company paid: confirms all its seats, or none when any was lost (the company bought a group, not a part of it). Same
+ * rule of time as `confirmReservation`. The session is locked by the caller, who decides about the money.
+ */
+export async function confirmCompanySeats(
+  req: PayloadRequest,
+  sessionId: number,
+  { companyOrderId, seats }: { companyOrderId: number; seats: number },
+  now: Date,
+): Promise<boolean> {
+  const held = await findReservations(req, sessionId, {
+    and: [
+      { companyOrder: { equals: companyOrderId } },
+      { status: { equals: "held" } },
+      { expiresAt: { greater_than: now.toISOString() } },
+    ],
+  });
+  if (held.length !== seats) {
+    return false;
+  }
+  for (const reservation of held) {
+    await move(req, reservation, "confirmed");
+  }
+  return true;
+}
+
+/** Frees the seats a company order still holds, for the waitlist first. The caller locked the session. */
+export async function releaseCompanySeats(
+  req: PayloadRequest,
+  session: PublicSession,
+  companyOrderId: number,
+  now: Date,
+): Promise<void> {
+  for (const reservation of await findReservations(req, session.id, {
+    and: [{ companyOrder: { equals: companyOrderId } }, { status: { in: [...PENDING_PAYMENT] } }],
+  })) {
+    await move(req, reservation, "released");
+  }
+  await settleSession(req, session, now);
+}
+
 /** The academy cancelled a (locked) session: everybody is released and told. */
 export async function releaseEverybody(req: PayloadRequest, sessionId: number): Promise<void> {
   for (const reservation of await findReservations(req, sessionId, {
@@ -337,6 +425,7 @@ export async function releaseEverybody(req: PayloadRequest, sessionId: number): 
   })) {
     await move(req, reservation, "released", { message: "sessionCancelled" });
   }
+  await cancelOrdersOfSession(req, sessionId);
 }
 
 /**

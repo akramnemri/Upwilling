@@ -2,15 +2,15 @@
 
 Orders paid online through Stripe Checkout, for both sites. Code: `apps/web/src/modules/commerce`. Decisions: ADR-011
 and its update of 2026-12-28 (everything is simulated until the real accounts and the legal answers exist). Used by the
-membership (`docs/modules/membership.md`, Task 5.5) and donations (`docs/modules/donations.md`, Task 5.6); the academy's sales
-come with M7.
+membership (`docs/modules/membership.md`, Task 5.5) and donations (`docs/modules/donations.md`, Task 5.6) and company orders
+(`docs/modules/company-orders.md`, Task 7.1).
 
 ## From the order to the payment
 
 1. `placeOrder` creates the order (« En attente de paiement »). The server computes the total, in cents. The caller
    gives a reference per form submission: sent twice, it gives the same order.
 2. `openPaymentPage` asks Stripe for the hosted payment page of that order, one per order, valid 24 hours, or
-   less with `lifeMinutes` (donations: 35 minutes, counted from the order).
+   less with `lifeMinutes` (donations: 35 minutes, counted from the order). `cardOnly` refuses the delayed methods.
 3. The customer pays on Stripe's page. The page they come back to proves nothing and changes nothing.
 4. Stripe calls `/api/webhooks/stripe/<site>` on the **hooks host** (the admin host refuses it). The signature is
    checked with that site's secret; the event and its job are stored in one transaction; the answer is 200.
@@ -35,7 +35,7 @@ change, so an update made from an older copy can undo a payment. Use `lockOrder`
 **To sell something new:** call `placeOrder` and `openPaymentPage` from a server action (rate limit, kill switch), and
 add a handler to `processStripeEventTask([...])` in `payload.config.ts`. It is told of every change of an order's status,
 in the same transaction, order locked: pass its `req` everywhere so that both are saved together. `placeOrder` also
-takes a `req`, to save the order with what it pays for. `closePaymentPage` closes a page nobody needs any more. Buyers without an account need an anti-bot check and tighter limits:
+takes a `req`, to save the order with what it pays for. `closePaymentPage` closes a page nobody needs any more; `findOpenPaymentPage` gives the address of one still open. Buyers without an account need an anti-bot check and tighter limits:
 see donations.
 
 ## Simulated payments on your computer
@@ -49,7 +49,7 @@ Needs PostgreSQL. In `apps/web/.env.local`, uncomment the five `STRIPE_*` lines 
 4. `pnpm payment:test` (or `pnpm payment:test careerboost`): prints an address to open in the browser.
 
 Choose what Stripe answers: pay, pay with the event sent twice, card refused, delayed payment accepted or refused (the
-result comes 5 seconds later), abandon. See the result in the admin, « Ventes » → « Commandes ». With `pnpm dev` on
+result comes 5 seconds later; not offered on a card-only page), abandon. See the result in the admin, « Ventes » → « Commandes ». With `pnpm dev` on
 another port, set `APP_PORT` for the simulator.
 
 The simulator keeps nothing: restarted, it forgets its pages. It proves our side only; `docs/integrations/stripe.md`
@@ -78,10 +78,10 @@ order for a site whose settings are not validated.
 
 ## Personal data
 
-| Data                         | Purpose                                                          | Kept                                                                                                                      |
-| ---------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Customer name, email (order) | Payment page, receipt, accounting                                | Paid order: accounting record, 10 years. Never paid: 12 months proposed. **PO, accountant to confirm; not automated yet**, except donations: 30 days |
-| Stripe event                 | Proof of what was received: ids, type, amount. No name, no email | Same as its order                                                                                                         |
+| Data                         | Purpose                                                          | Kept                                                                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer name, email (order) | Payment page, receipt, accounting                                | Paid order: accounting record, 10 years. Never paid: 12 months proposed. **PO, accountant to confirm; not automated yet**, except donations and company orders: 30 days |
+| Stripe event                 | Proof of what was received: ids, type, amount. No name, no email | Same as its order                                                                                                                                                       |
 
 `exportOrders` gives a person's orders on one site. `anonymizeOrders` empties the name and email of those never paid and
-says how many were kept. `eraseUnpaidCustomers` does it for one kind of order past its delay; the worker uses it for donations.
+says how many were kept. `eraseUnpaidCustomers` does it for one kind of order past its delay; the worker uses it for donations and company orders.

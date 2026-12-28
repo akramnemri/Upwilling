@@ -14,6 +14,10 @@ import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 import { getPayloadSettings } from "./lib/payload-settings";
 import { AnalyticsEvents, audienceReportAdmin } from "./modules/analytics/payload";
 import {
+  applyOrderToCompanySeats,
+  companyOrderNoticeTask,
+  CompanyOrders,
+  ownCompanyOrdersOnAnySite,
   ownReservationsOnAnySite,
   PublicSessions,
   seatNotificationTask,
@@ -150,6 +154,7 @@ const config = buildConfig({
     FormSubmissions,
     PublicSessions,
     SeatReservations,
+    CompanyOrders,
     NavigationMenus,
     Redirects,
     News,
@@ -204,7 +209,13 @@ const config = buildConfig({
       revalidateTask,
       seatNotificationTask,
       // What each kind of order gives once paid: commerce does not know what it sells.
-      processStripeEventTask([applyOrderToMembership, applyOrderToDonation]),
+      processStripeEventTask([
+        applyOrderToMembership,
+        applyOrderToDonation,
+        // M8 adds here what opens the online course of a paid training.
+        applyOrderToCompanySeats([]),
+      ]),
+      companyOrderNoticeTask,
       issueReceiptTask,
       receiptEmailTask,
       refundNoticeTask,
@@ -249,6 +260,7 @@ const config = buildConfig({
         [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
         [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
+        [CompanyOrders.slug]: { accessResultOverride: ownCompanyOrdersOnAnySite },
         // Old addresses of each site, and one header and footer per site (Task 5.2).
         [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
         [NavigationMenus.slug]: {

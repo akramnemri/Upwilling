@@ -17,6 +17,7 @@ import {
 import { requireCatalogSite } from "../services/catalog-site";
 import { cancelOwnReservation, reserveSessionSeat } from "../services/seats";
 import { RESERVATIONS_PATH } from "../sessions/definitions";
+import { readId } from "./read-id";
 
 /**
  * Server actions of the sessions (Task 6.2). Thin: the site comes from the Host header, the person from their session
@@ -26,13 +27,6 @@ import { RESERVATIONS_PATH } from "../sessions/definitions";
 export type SeatActionState = { status: "idle" } | { status: "error"; message: string };
 
 const refused = (message: string): SeatActionState => ({ status: "error", message });
-
-/** Database ids are positive 32-bit integers; anything else in the form is not one of ours. */
-function readId(formData: FormData, name: string): number | null {
-  const value = formData.get(name);
-  const id = typeof value === "string" && /^\d{1,10}$/.test(value) ? Number(value) : 0;
-  return id > 0 && id <= 2_147_483_647 ? id : null;
-}
 
 function logFailure(operation: string, error: unknown): void {
   getLogger().error({ operation, err: normalizeError(error) }, "seat action failed");

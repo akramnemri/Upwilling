@@ -27,3 +27,27 @@ export async function queueSeatNotification(
     req,
   });
 }
+
+/** What the buyer of a company order is told (texts: `company-order-emails.ts`). */
+export const COMPANY_ORDER_MESSAGES = [
+  "confirmed",
+  "seatsLost",
+  "sessionCancelled",
+  "sessionCancelledToRefund",
+] as const;
+export type CompanyOrderMessage = (typeof COMPANY_ORDER_MESSAGES)[number];
+
+export const COMPANY_ORDER_NOTICE_TASK = "companyOrderNotice";
+
+/** Same rules as above: in the caller's transaction, and a number only. */
+export async function queueCompanyOrderNotice(
+  req: PayloadRequest,
+  companyOrderId: number,
+  message: CompanyOrderMessage,
+): Promise<void> {
+  await req.payload.jobs.queue({
+    task: COMPANY_ORDER_NOTICE_TASK,
+    input: { companyOrderId, message },
+    req,
+  });
+}

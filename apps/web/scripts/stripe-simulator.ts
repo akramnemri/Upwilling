@@ -53,6 +53,7 @@ type Session = {
   cancelUrl: string;
   createdAt: number;
   expiresAt: number;
+  cardOnly: boolean;
   message: string | null;
 };
 
@@ -65,6 +66,8 @@ const ACTIONS = {
   abandon: "Abandonner",
 } as const;
 type Action = keyof typeof ACTIONS;
+/** What a page that only takes cards cannot do. */
+const DELAYED: ReadonlySet<string> = new Set<Action>(["delayed-ok", "delayed-ko"]);
 const isAction = (value: string | null): value is Action =>
   value !== null && Object.hasOwn(ACTIONS, value);
 
@@ -94,6 +97,7 @@ const SIMPLE_PARAMETERS = new Set([
   "success_url",
   "cancel_url",
   "expires_at",
+  "allowed_payment_method_types[0]",
 ]);
 const METADATA = /^metadata\[([^\]]+)\]$/;
 const LINE =
@@ -140,6 +144,10 @@ function newSession(account: SimulatedAccount, params: URLSearchParams): Session
   if (params.get("mode") !== "payment") {
     throw badParameter("The simulator only knows mode=payment.");
   }
+  const onlyMethod = params.get("allowed_payment_method_types[0]");
+  if (onlyMethod !== null && onlyMethod !== "card") {
+    throw badParameter("The simulator only knows allowed_payment_method_types=card.");
+  }
   if (lineNumbers.size === 0) {
     throw badParameter("Missing required param: line_items.");
   }
@@ -179,6 +187,7 @@ function newSession(account: SimulatedAccount, params: URLSearchParams): Session
     cancelUrl: requiredUrl(params, "cancel_url"),
     createdAt,
     expiresAt,
+    cardOnly: onlyMethod === "card",
     message: null,
   };
 }
@@ -202,6 +211,7 @@ function paymentPage(session: Session): string {
   const actions =
     session.status === "open"
       ? Object.entries(ACTIONS)
+          .filter(([value]) => !(session.cardOnly && DELAYED.has(value)))
           .map(
             ([value, label]) => `<p><button name="action" value="${value}">${label}</button></p>`,
           )
@@ -464,7 +474,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
     }
     if (method === "POST") {
       const action = new URLSearchParams(await readBody(request)).get("action");
-      if (!isAction(action)) {
+      if (!isAction(action) || (session.cardOnly && DELAYED.has(action))) {
         throw badParameter("Unknown action.");
       }
       const next = session.status === "open" ? apply(session, action) : null;
