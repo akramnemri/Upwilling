@@ -3,12 +3,16 @@
 export { SiteSettings } from "./collections/site-settings";
 export { Tenants } from "./collections/tenants";
 export { Users } from "./collections/users";
+export { refuseSecondDocument } from "./collections/one-per-site";
 export {
   rememberPublicPage,
   revalidateMediaAfterChange,
   revalidateMediaAfterDelete,
+  revalidateNavigationAfterChange,
   revalidatePageAfterChange,
   revalidatePageAfterDelete,
+  revalidateRedirectsAfterChange,
+  revalidateRedirectsAfterDelete,
 } from "./revalidation/hooks";
 export { revalidateTask } from "./revalidation/task";
 export { deleteOldJobs, jobsCollectionOverrides } from "./collections/payload-jobs";

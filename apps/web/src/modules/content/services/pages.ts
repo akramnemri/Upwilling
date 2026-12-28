@@ -29,19 +29,21 @@ export async function findPublishedPage(tenant: TenantSlug, slug: string): Promi
 }
 
 /**
- * The slugs of every published page of one site (Task 3.5b): lets the cached read refuse unknown slugs before
- * caching anything for them. Read as a visitor, like `findPublishedPage`.
+ * Every published page of one site, by address (Task 3.5b): lets the cached read refuse unknown slugs before caching
+ * anything for them, and feeds the sitemap (Task 5.2). Read as a visitor, like `findPublishedPage`.
  */
-export async function findPublishedPageSlugs(tenant: TenantSlug): Promise<string[]> {
+export async function listPublishedPages(
+  tenant: TenantSlug,
+): Promise<{ slug: string; updatedAt: string }[]> {
   const [payload, tenantId] = await Promise.all([getPayloadClient(), findTenantId(tenant)]);
   const result = await payload.find({
     collection: "pages",
     where: { tenant: { equals: tenantId } },
-    select: { slug: true },
+    select: { slug: true, updatedAt: true },
     draft: false,
     depth: 0,
     pagination: false,
     overrideAccess: false,
   });
-  return result.docs.map((page) => page.slug);
+  return result.docs.map(({ slug, updatedAt }) => ({ slug, updatedAt }));
 }

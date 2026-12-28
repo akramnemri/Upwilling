@@ -46,7 +46,7 @@ import {
 // Demo home pages for the PO design review (Task 2.5c), one per brand, composed from the section
 // patterns in the order of 04_DESIGN_SYSTEM.md §5. Every word is a synthetic placeholder and says
 // so; the real copy comes from the CMS (Milestone 5). Section ids match the header's anchors
-// (SITE_CHROME), so its links land on them.
+// (../demo-chrome.ts), so its links land on them.
 
 const EXAMPLE_TEXT = "Texte d’exemple : le contenu réel viendra du CMS.";
 

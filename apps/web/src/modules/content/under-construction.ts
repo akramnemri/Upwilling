@@ -22,8 +22,8 @@ export interface UnderConstructionContent {
   logo: { src: string; width: number; height: number } | null;
   icon: { src: string; type: string };
   appleIcon: string | null;
-  /** Open Graph image (relative to the site origin). */
-  ogImage: { src: string; width: number; height: number } | null;
+  /** Image shown when a page of the site is shared, unless the page has its own (relative to the site origin). */
+  ogImage: { src: string; width: number; height: number };
 }
 
 export const UNDER_CONSTRUCTION: Readonly<Record<TenantSlug, UnderConstructionContent>> = {
@@ -40,7 +40,8 @@ export const UNDER_CONSTRUCTION: Readonly<Record<TenantSlug, UnderConstructionCo
     logo: null,
     icon: { src: "/brands/upwilling/icon.svg", type: "image/svg+xml" },
     appleIcon: null,
-    ogImage: null,
+    // Provisional (Task 5.2), from the placeholder mark: to be replaced with the academy's logo files.
+    ogImage: { src: "/brands/upwilling/og.png", width: 1200, height: 630 },
   },
   careerboost: {
     siteName: "UpWilling Career Boost",

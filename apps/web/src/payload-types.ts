@@ -72,6 +72,8 @@ export interface Config {
     "site-settings": SiteSetting;
     pages: Page;
     media: Media;
+    navigation: Navigation;
+    redirects: Redirect;
     "payload-kv": PayloadKv;
     "payload-jobs": PayloadJob;
     "payload-locked-documents": PayloadLockedDocument;
@@ -85,6 +87,8 @@ export interface Config {
     "site-settings": SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
     "payload-jobs": PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     "payload-locked-documents":
@@ -192,7 +196,7 @@ export interface Tenant {
   createdAt: string;
 }
 /**
- * Nom et coordonnées du site affichés aux visiteurs, et interrupteurs des fonctions du site.
+ * Nom, coordonnées et informations légales affichés aux visiteurs, et interrupteurs des fonctions du site.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -202,6 +206,47 @@ export interface SiteSetting {
   tenant?: (number | null) | Tenant;
   siteName: string;
   contactEmail?: string | null;
+  /**
+   * Affichées dans le pied de page et sur les modèles de pages légales. Une case vide apparaît « [À compléter] » sur le site. Recopiez vos documents officiels et faites valider les textes.
+   */
+  legal?: {
+    /**
+     * Nom de la société ou de l'association.
+     */
+    entityName?: string | null;
+    /**
+     * Avec le capital social s'il y en a un.
+     */
+    legalForm?: string | null;
+    /**
+     * Rue, code postal et ville.
+     */
+    address?: string | null;
+    /**
+     * Numéro SIRET, RCS ou RNA, précédé de son nom.
+     */
+    registration?: string | null;
+    /**
+     * Site de l'académie uniquement, précédé de « TVA ».
+     */
+    vatNumber?: string | null;
+    /**
+     * Site de l'académie uniquement. Recopiez la mention officielle complète.
+     */
+    trainingDeclaration?: string | null;
+    /**
+     * E-mail et téléphone de l'organisation.
+     */
+    contact?: string | null;
+    /**
+     * Nom et fonction.
+     */
+    publicationDirector?: string | null;
+    /**
+     * Nom, adresse et téléphone.
+     */
+    host?: string | null;
+  };
   /**
    * Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
    */
@@ -276,7 +321,7 @@ export interface Page {
     image?: (number | null) | Media;
   };
   /**
-   * Partie de l'adresse après le nom du site, par exemple « a-propos ». « accueil » : la page d'accueil du site.
+   * Partie de l'adresse après le nom du site, par exemple « a-propos ». « accueil » : la page d'accueil du site. « mentions-legales », « confidentialite » et « cookies » remplacent les modèles de pages légales.
    */
   slug: string;
   updatedAt: string;
@@ -867,6 +912,94 @@ export interface LogoStripBlock {
   blockType: "logoStrip";
 }
 /**
+ * Menu et pied de page du site. Le changement apparaît sur le site à la deuxième visite. Les liens vers les pages légales sont toujours affichés en bas de page.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * De gauche à droite, 7 liens au maximum. Sans lien, le site affiche son menu habituel.
+   */
+  items?:
+    | {
+        label?: string | null;
+        /**
+         * Le lien suit la page si son adresse change, et disparaît du site tant qu'elle n'est pas publiée.
+         */
+        page?: (number | null) | Page;
+        /**
+         * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »). Pour une partie de la page d'accueil : « /#contact ».
+         */
+        href?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Facultatif : l'action principale du site. Laissez les cases vides pour ne pas afficher de bouton.
+   */
+  button?: {
+    label?: string | null;
+    /**
+     * Le lien suit la page si son adresse change, et disparaît du site tant qu'elle n'est pas publiée.
+     */
+    page?: (number | null) | Page;
+    /**
+     * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »). Pour une partie de la page d'accueil : « /#contact ».
+     */
+    href?: string | null;
+  };
+  /**
+   * 4 colonnes au maximum. Sans colonne, le site affiche ses liens habituels.
+   */
+  footerColumns?:
+    | {
+        title: string;
+        links: {
+          label?: string | null;
+          /**
+           * Le lien suit la page si son adresse change, et disparaît du site tant qu'elle n'est pas publiée.
+           */
+          page?: (number | null) | Page;
+          /**
+           * Une page du site (« /a-propos »), une partie de la page (« #contact »), une adresse complète (« https://… »), un e-mail (« mailto:… ») ou un téléphone (« tel:… »). Pour une partie de la page d'accueil : « /#contact ».
+           */
+          href?: string | null;
+          id?: string | null;
+        }[];
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Envoie les visiteurs d'une ancienne adresse vers la nouvelle, par exemple après avoir changé l'adresse d'une page. Une page publiée à l'ancienne adresse passe avant la redirection.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Ce qui suit le nom du site, par exemple « /ancienne-page ».
+   */
+  from: string;
+  /**
+   * Une page du site (« /a-propos ») ou une adresse complète (« https://… »).
+   */
+  to: string;
+  /**
+   * Conseillé : les moteurs de recherche retiennent la nouvelle adresse, et les navigateurs aussi. Décochez pour un changement provisoire.
+   */
+  permanent?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1003,6 +1136,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: "media";
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: "navigation";
+        value: number | Navigation;
+      } | null)
+    | ({
+        relationTo: "redirects";
+        value: number | Redirect;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1098,6 +1239,19 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   tenant?: T;
   siteName?: T;
   contactEmail?: T;
+  legal?:
+    | T
+    | {
+        entityName?: T;
+        legalForm?: T;
+        address?: T;
+        registration?: T;
+        vatNumber?: T;
+        trainingDeclaration?: T;
+        contact?: T;
+        publicationDirector?: T;
+        host?: T;
+      };
   features?:
     | T
     | {
@@ -1446,6 +1600,56 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  tenant?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        href?: T;
+        id?: T;
+      };
+  button?:
+    | T
+    | {
+        label?: T;
+        page?: T;
+        href?: T;
+      };
+  footerColumns?:
+    | T
+    | {
+        title?: T;
+        links?:
+          | T
+          | {
+              label?: T;
+              page?: T;
+              href?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  tenant?: T;
+  from?: T;
+  to?: T;
+  permanent?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

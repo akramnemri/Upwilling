@@ -1,39 +1,18 @@
 import type { Metadata } from "next";
 
-import type { DeployEnv } from "../../lib/env";
 import type { Page } from "../../payload-types";
-import type { HostTarget } from "../core";
-import { buildSiteMetadata } from "./site-metadata";
-import { UNDER_CONSTRUCTION } from "./under-construction";
+import { HOME_PAGE_SLUG } from "./page-rules";
+import { buildRouteMetadata, type SiteRequest } from "./site-metadata";
 
-/**
- * Search and sharing metadata of a CMS page (Task 5.1), over the site's own (`buildSiteMetadata`). Complete on
- * purpose: Next.js replaces the layout's `openGraph` with the page's, it does not merge them. Canonical addresses
- * and the sitemap come with Task 5.2.
- */
-export function buildPageMetadata(
-  page: Page,
-  request: { target: HostTarget & { kind: "site" }; rawHost: string | null; deployEnv: DeployEnv },
-): Metadata {
-  const site = buildSiteMetadata(request);
-  const { siteName } = UNDER_CONSTRUCTION[request.target.tenant];
-  const title = page.seo?.title || `${page.title} — ${siteName}`;
-  const description = page.seo?.description || site.description;
-  const image = shareImage(page);
-
-  return {
-    ...site,
-    title,
-    ...(description ? { description } : {}),
-    openGraph: {
-      ...site.openGraph,
-      title,
-      ...(description ? { description } : {}),
-      // Relative addresses are completed with the site's own origin (`metadataBase`).
-      ...(image === null ? {} : { images: [image] }),
-    },
-    ...(image === null ? {} : { twitter: { card: "summary_large_image" } }),
-  };
+/** Search and sharing metadata of a CMS page (Task 5.1): its SEO tab over the page's own title. */
+export function buildPageMetadata(page: Page, request: SiteRequest): Metadata {
+  return buildRouteMetadata(request, {
+    title: page.title,
+    ...(page.seo?.title ? { fullTitle: page.seo.title } : {}),
+    ...(page.seo?.description ? { description: page.seo.description } : {}),
+    path: page.slug === HOME_PAGE_SLUG ? "/" : `/${page.slug}`,
+    image: shareImage(page),
+  });
 }
 
 function shareImage(page: Page) {

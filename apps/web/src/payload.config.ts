@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
-import { Media, Pages } from "./modules/content/payload";
+import { Media, NavigationMenus, Pages, Redirects } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
   isSuperAdmin,
@@ -99,6 +99,8 @@ export default buildConfig({
     Pages,
     // The upload folder depends on the environment, so it is set here rather than in the module.
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+    NavigationMenus,
+    Redirects,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -165,6 +167,12 @@ export default buildConfig({
         [Pages.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         // Files belong to one site; anyone may download them (Task 5.1).
         [Media.slug]: { accessResultOverride: publicFilesOfEverySite },
+        // Old addresses of each site, and one header and footer per site (Task 5.2).
+        [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
+        [NavigationMenus.slug]: {
+          isGlobal: true,
+          accessResultOverride: visitorAccessForNonStaff(true),
+        },
         // One settings document per site.
         [SiteSettings.slug]: {
           isGlobal: true,

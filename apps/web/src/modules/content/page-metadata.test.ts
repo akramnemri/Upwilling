@@ -7,8 +7,8 @@ const DATES = { createdAt: "2026-12-28T00:00:00.000Z", updatedAt: "2026-12-28T00
 const PAGE: Page = { id: 1, title: "À propos", slug: "a-propos", ...DATES };
 const request = {
   target: { kind: "site", tenant: "careerboost" },
-  rawHost: "careerboost.upwilling.fr",
-  deployEnv: "production",
+  origin: "https://careerboost.upwilling.fr",
+  indexable: true,
 } as const;
 
 describe("buildPageMetadata", () => {
@@ -45,6 +45,12 @@ describe("buildPageMetadata", () => {
       description: "Description SEO",
       images: [{ url: "/api/media/file/a-1200x630.jpg", width: 1200, height: 630, alt: "Image" }],
     });
+  });
+
+  it("gives the home page the address `/`", () => {
+    const canonical = (slug: string) => buildPageMetadata({ ...PAGE, slug }, request).alternates;
+    expect(canonical("accueil")).toEqual({ canonical: "/" });
+    expect(canonical("a-propos")).toEqual({ canonical: "/a-propos" });
   });
 
   it("ignores an image that is only an id (not readable)", () => {
