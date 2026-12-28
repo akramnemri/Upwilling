@@ -1,6 +1,7 @@
 # Plan for Task 5.8: analytics (DA-01, DA-06)
 
-Draft of 2026-12-28. Part 5.8a is built ([module page](../modules/analytics.md)). Read first: [ADR-028](../decisions/ADR-028-analytics-own-counters.md),
+Draft of 2026-12-28. Parts 5.8a and 5.8b-1 (everything but the report) are built: see the
+[module page](../modules/analytics.md), which describes what the code does. Read first: [ADR-028](../decisions/ADR-028-analytics-own-counters.md),
 [events](events.md), [CNIL self-assessment](cnil-self-assessment.md). Choices marked "default" are provisional.
 
 ## Goal
@@ -37,17 +38,19 @@ They are kept apart on purpose: nobody can see which page a visitor from a given
 3. removes query and hash from the path, keeps the referrer's domain only, and drops the site's own domain;
 4. ignores excluded paths and replaces a person's page by its pattern ([events](events.md));
 5. counts only pages that exist on that site, so invented addresses cannot fill the table;
-6. limits the number of different referrer domains per site and day; the rest is counted under "other";
+6. keeps a referrer only when it is a public host name, and at most 200 different ones per site and day; the rest is
+   counted under "other";
 7. adds one with a single `INSERT … ON CONFLICT DO UPDATE`, and always answers 204.
 
-It never reads, stores or logs the IP address, the user agent or cookies for this purpose. The general request log of the
+It never reads the IP address or cookies for this purpose. It reads the user agent only to leave out obvious robots, and
+never stores or logs it (decided 2026-12-28; the draft said it was not read). The general request log of the
 servers is a separate subject, for the privacy file.
 
 A small client component sends the view when a page is shown and at each navigation inside the site. It uses no
 cookie, reads local storage only for the refusal below, and never delays the page.
 
-**Known limit:** no limit per visitor, because that would need an identifier. Someone can inflate a number. The figures
-show trends.
+**Known limit:** no limit per visitor, because that would need an identifier. Someone can inflate a number, up to a limit
+per site and minute; reaching it also hides real views for that minute. The figures are indicative and show trends.
 
 ### Report
 

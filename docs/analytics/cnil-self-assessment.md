@@ -49,6 +49,7 @@ no row is proven.
 | S1 | Minimise browser data; at most three types of event: page seen, feature used, timing | Only "page seen": the path and the referrer | Design | Supervisor |
 | S2 | No import of outside data: no customer identifier, UTM or campaign identifier; referrer limited to its domain | Query strings removed; the server keeps the referrer's domain only | Design | Supervisor |
 | S3 | IP address: city-level location at most, then remove at least the last byte | The counter does not use the IP address. It reaches our servers, as for any web request | Design | Supervisor |
+| S3b | (not a criterion of the tool; added for transparency) | The user agent, which every browser sends, is read in memory to leave out obvious robots. It is neither stored nor logged, nor used to tell visitors apart | Built, Task 5.8b | PO |
 | S4 | A fingerprint must include a site-specific part and a limited lifetime | No fingerprint | Design | Supervisor |
 | S5 | Reports and exports contain anonymous statistics only; round to the nearest ten, or justify with an analysis | Rounded to the nearest ten, "fewer than 10" below that. Exact daily totals stay in the database, open to administrators of the server only | Design | PO |
 | S6 | No combination of filters may isolate one user | Page and referrer are counted apart; the only filters are site, month, and page or referrer | Design | PO |
