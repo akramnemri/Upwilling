@@ -8,6 +8,8 @@ describe("cache tags", () => {
       cacheTag("upwilling", "pages", "a-propos"),
       cacheTag("careerboost", "pages", "*"),
       cacheTag("careerboost", "site-settings", "settings"),
+      cacheTag("upwilling", "trainings", "linux-embarque"),
+      cacheTag("upwilling", "trainer-profiles", "*"),
     ]) {
       expect(parseCacheTag(tag)).not.toBeNull();
     }

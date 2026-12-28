@@ -16,7 +16,7 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [008](ADR-008-object-storage-r2.md) | Files and backups on Cloudflare R2 | Accepted |
 | [009](ADR-009-content-source-of-truth.md) | Payload as content source of truth | Accepted |
 | [010](ADR-010-analytics-umami.md) | Umami + server-side events | Accepted (PO validates CNIL self-assessment) |
-| [011](ADR-011-payments-two-stripe-accounts.md) | Two Stripe accounts | Accepted |
+| [011](ADR-011-payments-two-stripe-accounts.md) | Two Stripe accounts | Accepted (simulated until the accounts exist) |
 | [012](ADR-012-email-brevo.md) | Brevo via worker jobs, Mailpit locally | Accepted |
 | [013](ADR-013-errors-sentry-uptime.md) | Sentry EU + external uptime monitor | Accepted |
 | [014](ADR-014-localization.md) | Localization `fr` + `en` from day one | Accepted (cost checked in M3) |

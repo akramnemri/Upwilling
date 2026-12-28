@@ -4,9 +4,9 @@ import { anyone, contentStaff, hiddenFromNonStaff, siteRole } from "../../core";
 import { revalidateMediaAfterChange, revalidateMediaAfterDelete } from "../../core/payload";
 
 /**
- * Public images and files of one site (tenant-scoped since Task 5.1; logos, photos, illustrations). Stored on R2's public bucket when configured,
- * in MEDIA_DIR otherwise (ADR-008). Private files (invoices, CVs, course materials) never go here:
- * they get their own collection on the private bucket.
+ * Public images and files of one site (logos, photos, illustrations), tenant-scoped since Task 5.1. Stored on R2's
+ * public bucket when configured, in MEDIA_DIR otherwise (ADR-008). Private files (invoices, CVs, course materials)
+ * never go here: they get their own collection on the private bucket.
  */
 export const Media: CollectionConfig = {
   slug: "media",

@@ -15,6 +15,7 @@ import {
   SEED_BLOCKS_PAGES,
   seedBlocks,
 } from "./seed-blocks-page";
+import { seedCatalog } from "./seed-catalog";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
 // They all share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
@@ -176,6 +177,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       });
       created.push(`blocks-page:${tenant}`);
     }
+  }
+
+  if (await seedCatalog(payload, tenantIds.upwilling)) {
+    created.push("catalogue");
   }
 
   return { created };

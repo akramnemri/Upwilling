@@ -4,7 +4,10 @@ export { SiteSettings } from "./collections/site-settings";
 export { Tenants } from "./collections/tenants";
 export { Users } from "./collections/users";
 export {
-  rememberPublicPage,
+  rememberLiveBeforeChange,
+  rememberLivePageBeforeChange,
+  revalidateAfterChange,
+  revalidateAfterDelete,
   revalidateMediaAfterChange,
   revalidateMediaAfterDelete,
   revalidatePageAfterChange,

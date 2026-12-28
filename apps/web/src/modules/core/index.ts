@@ -38,6 +38,7 @@ export {
   publishedOrContentStaff,
   ROLES,
   SITE_ROLES,
+  siteIdsWithRole,
   siteRole,
   superAdminField,
   superAdminOnly,

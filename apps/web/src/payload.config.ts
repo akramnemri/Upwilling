@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { TrainerProfiles, Trainings } from "./modules/catalog/payload";
 import { Media, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -30,6 +31,7 @@ import {
   Users,
 } from "./modules/core/payload";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
+import { FormSubmissions } from "./modules/forms/payload";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
 
@@ -62,6 +64,8 @@ export default buildConfig({
     user: Users.slug,
     importMap: { baseDir: dirname },
     meta: { titleSuffix: " — UpWilling" },
+    // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
+    avatar: "default",
   },
   // Admin interface in French only.
   i18n: {
@@ -97,8 +101,11 @@ export default buildConfig({
     Tenants,
     SiteSettings,
     Pages,
+    Trainings,
+    TrainerProfiles,
     // The upload folder depends on the environment, so it is set here rather than in the module.
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+    FormSubmissions,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -165,11 +172,16 @@ export default buildConfig({
         [Pages.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         // Files belong to one site; anyone may download them (Task 5.1).
         [Media.slug]: { accessResultOverride: publicFilesOfEverySite },
+        // Academy only (Task 6.1): the collections' own access refuses the association's staff.
+        [Trainings.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         // One settings document per site.
         [SiteSettings.slug]: {
           isGlobal: true,
           accessResultOverride: visitorAccessForNonStaff(true),
         },
+        // Personal data (Task 5.4): a message never moves to the other site, a separate data controller.
+        [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

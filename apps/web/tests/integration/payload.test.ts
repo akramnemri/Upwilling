@@ -65,6 +65,7 @@ describe("seed", () => {
       "page:careerboost",
       "image:careerboost",
       "blocks-page:careerboost",
+      "catalogue",
     ]);
     expect((await seed(payload)).created).toEqual([]);
 
@@ -173,3 +174,9 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
   "base64",
 );
+
+describe("admin panel", () => {
+  it("never asks Gravatar for a picture (it would receive a hash of the user's email)", () => {
+    expect(payload.config.admin.avatar).toBe("default");
+  });
+});

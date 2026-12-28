@@ -17,12 +17,14 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | avoir | `creditNote` | Issued for refunds. |
 | commande | `order` | |
 | formateur / formatrice | `trainer` | Admin role; contracted trainers (AC-18…AC-22). |
+| profil public de formateur | `trainerProfile` | Public presentation (AC-22), apart from the login account. |
 | apprenant / apprenante | `learner` | A relationship (enrollment), not an admin role. |
 | inscription (à une formation) | `enrollment` | |
 | place (dans une session) | `seat` | |
 | liste d'attente | `waitlist` | |
 | bénévole | `volunteer` | Career Boost (CB-07). |
-| candidature bénévole | `volunteerApplication` | |
+| candidature bénévole | `volunteerApplication` | A `formSubmission` of kind `volunteer` (Task 5.4). |
+| message reçu | `formSubmission` | Anything sent through a public form: contact or volunteer application. |
 | bureau (de l'association) | `board` | The association's elected officers (CB-01). |
 | actualité | `news` | Shared `news` collection, tenant-scoped (CB-05, AC-14). |
 | mentions légales | `legalNotice` | |
