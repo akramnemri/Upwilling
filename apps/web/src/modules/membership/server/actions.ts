@@ -40,6 +40,7 @@ const formSchema = z.object({
 });
 
 const REFUSALS: Readonly<Record<JoinRefusal, string>> = {
+  notReady: FEATURE_COPY.membership.offMessage,
   planClosed:
     "Cette formule n’est plus proposée. Rechargez la page pour voir les formules actuelles.",
   alreadyMember: "Votre adhésion est déjà active, et il est trop tôt pour la renouveler.",

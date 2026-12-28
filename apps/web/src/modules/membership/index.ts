@@ -7,6 +7,7 @@ export {
   MEMBERSHIP_STATUS_LABELS,
   OWN_MEMBERSHIP_PATH,
   PAYMENT_PARAM,
+  receiptPath,
   RENEWAL_WINDOW_DAYS,
 } from "./definitions";
 export { formatDay, formatLastDay } from "./membership-dates";

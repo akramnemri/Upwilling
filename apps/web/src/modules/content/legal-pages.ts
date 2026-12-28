@@ -1,7 +1,12 @@
 import type { SiteLink } from "@upwilling/design-system/react";
 
 import type { SiteSetting } from "../../payload-types";
-import type { TenantSlug } from "../core";
+import {
+  legalIdentity,
+  legalValueOr as valueOr,
+  missingLegalValue as missing,
+  type TenantSlug,
+} from "../core";
 
 /**
  * The legal pages (Task 5.2), and the regulatory pages of the academy (Task 6.4, AC-15): a template at each address
@@ -42,26 +47,9 @@ const LINK_LABELS: Readonly<Record<LegalPageSlug, string>> = {
 export const legalLinks = (tenant: TenantSlug): readonly SiteLink[] =>
   legalPageSlugs(tenant).map((slug) => ({ label: LINK_LABELS[slug], href: `/${slug}` }));
 
-const missing = (what: string): string => `[À compléter : ${what}]`;
-const valueOr = (value: string | null | undefined, what: string): string =>
-  value?.trim() ? value.trim().replace(/\s*\n\s*/g, ", ") : missing(what);
-
 /** Who publishes the site, in one line for the footer; each missing detail stays visible as a placeholder. */
 export function legalEntityLine(tenant: TenantSlug, legal: LegalDetails | null): string {
-  return identity(tenant, legal).join(" · ");
-}
-
-function identity(tenant: TenantSlug, legal: LegalDetails | null): string[] {
-  return [
-    valueOr(legal?.entityName, "raison sociale"),
-    valueOr(legal?.legalForm, "forme juridique"),
-    valueOr(legal?.address, "adresse du siège"),
-    valueOr(legal?.registration, "numéro d’immatriculation"),
-    // Only the academy is a training organization (01_ARCHITECTURE.md §6).
-    ...(tenant === "upwilling"
-      ? [valueOr(legal?.trainingDeclaration, "déclaration d’activité de formation")]
-      : []),
-  ];
+  return legalIdentity(tenant, legal).join(" · ");
 }
 
 export type LegalTemplate = {
@@ -91,7 +79,7 @@ export function legalTemplate(
         sections: [
           section(
             "Éditeur du site",
-            ...identity(tenant, legal),
+            ...legalIdentity(tenant, legal),
             ...(tenant === "upwilling" ? [valueOr(legal?.vatNumber, "numéro de TVA")] : []),
             valueOr(legal?.contact, "e-mail et téléphone de contact"),
           ),
@@ -130,7 +118,7 @@ export function legalTemplate(
         sections: [
           section(
             "Organisme de formation",
-            ...identity(tenant, legal),
+            ...legalIdentity(tenant, legal),
             valueOr(legal?.contact, "e-mail et téléphone de contact"),
           ),
           section("Inscription et commande"),

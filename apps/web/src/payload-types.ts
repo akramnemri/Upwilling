@@ -85,6 +85,7 @@ export interface Config {
     'commerce-settings': CommerceSetting;
     'membership-plans': MembershipPlan;
     memberships: Membership;
+    receipts: Receipt;
     'analytics-events': AnalyticsEvent;
     documents: Document;
     'payload-kv': PayloadKv;
@@ -113,6 +114,7 @@ export interface Config {
     'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
     'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
+    receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -138,6 +140,9 @@ export interface Config {
       revalidate: TaskRevalidate;
       seatNotification: TaskSeatNotification;
       processStripeEvent: TaskProcessStripeEvent;
+      issueReceipt: TaskIssueReceipt;
+      receiptEmail: TaskReceiptEmail;
+      refundNotice: TaskRefundNotice;
       inline: {
         input: unknown;
         output: unknown;
@@ -1432,6 +1437,40 @@ export interface Membership {
   createdAt: string;
 }
 /**
+ * Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, le bouton « Aperçu » ouvre le PDF.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts".
+ */
+export interface Receipt {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  number: string;
+  payerName: string;
+  issuedAt: string;
+  /**
+   * Vide : l’e-mail n’est pas encore parti.
+   */
+  emailedAt?: string | null;
+  kind: 'membership';
+  order: number | Order;
+  account?: (number | null) | User;
+  year: number;
+  sequence: number;
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1555,7 +1594,15 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent';
+        taskSlug:
+          | 'inline'
+          | 'sendEmail'
+          | 'revalidate'
+          | 'seatNotification'
+          | 'processStripeEvent'
+          | 'issueReceipt'
+          | 'receiptEmail'
+          | 'refundNotice';
         taskID: string;
         input?:
           | {
@@ -1588,7 +1635,18 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent') | null;
+  taskSlug?:
+    | (
+        | 'inline'
+        | 'sendEmail'
+        | 'revalidate'
+        | 'seatNotification'
+        | 'processStripeEvent'
+        | 'issueReceipt'
+        | 'receiptEmail'
+        | 'refundNotice'
+      )
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -1673,6 +1731,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'memberships';
         value: number | Membership;
+      } | null)
+    | ({
+        relationTo: 'receipts';
+        value: number | Receipt;
       } | null)
     | ({
         relationTo: 'analytics-events';
@@ -2403,6 +2465,26 @@ export interface MembershipsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "receipts_select".
+ */
+export interface ReceiptsSelect<T extends boolean = true> {
+  tenant?: T;
+  number?: T;
+  payerName?: T;
+  issuedAt?: T;
+  emailedAt?: T;
+  kind?: T;
+  order?: T;
+  account?: T;
+  year?: T;
+  sequence?: T;
+  content?: T;
+  pdf?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events_select".
  */
 export interface AnalyticsEventsSelect<T extends boolean = true> {
@@ -2568,6 +2650,42 @@ export interface TaskProcessStripeEvent {
     eventRecordId: number;
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskIssueReceipt".
+ */
+export interface TaskIssueReceipt {
+  input: {
+    orderId: number;
+  };
+  output: {
+    issued: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskReceiptEmail".
+ */
+export interface TaskReceiptEmail {
+  input: {
+    receiptId: number;
+  };
+  output: {
+    sent: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskRefundNotice".
+ */
+export interface TaskRefundNotice {
+  input: {
+    membershipId: number;
+  };
+  output: {
+    sent: boolean;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

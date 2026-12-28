@@ -25,6 +25,7 @@ import {
   findMembershipOverview,
   findOpenPlans,
   JoinForm,
+  mayOpenPayments,
   requireMembershipSite,
   type MembershipOverview,
   type OpenPlan,
@@ -48,7 +49,12 @@ export default async function JoinPage({
   searchParams,
 }: Readonly<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>) {
   const tenant = await requireMembershipSite();
-  const features = await getSiteFeatures(tenant);
+  const [features, tenantId, payload] = await Promise.all([
+    getSiteFeatures(tenant),
+    findTenantId(tenant),
+    getPayloadClient(),
+  ]);
+  const isOpen = features.membership && (await mayOpenPayments(payload, tenantId));
   const abandoned = (await searchParams)[PAYMENT_PARAM] === "abandonne";
   return (
     <FormPage
@@ -56,8 +62,8 @@ export default async function JoinPage({
       title={TITLE}
       intro="Devenez membre de Career Boost et soutenez ses actions."
     >
-      {features.membership ? (
-        <OpenJoining tenantId={await findTenantId(tenant)} abandoned={abandoned} />
+      {isOpen ? (
+        <OpenJoining tenantId={tenantId} abandoned={abandoned} />
       ) : (
         <Alert tone="info" title="Adhésions fermées">
           {FEATURE_COPY.membership.offMessage}

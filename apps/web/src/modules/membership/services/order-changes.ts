@@ -5,6 +5,7 @@ import type { Membership } from "../../../payload-types";
 import type { OrderStatusHandler } from "../../commerce/server";
 import { placeFor } from "../definitions";
 import { periodEnd } from "../membership-dates";
+import { queueReceipt, queueRefundNotice } from "../tasks/queue";
 import {
   findMemberships,
   idOf,
@@ -83,6 +84,7 @@ export const applyOrderToMembership: OrderStatusHandler = async (
       overrideAccess: true,
       req,
     });
+    await queueRefundNotice(req, membership.id);
     log.warn("membership paid but not given: to refund");
     return;
   }
@@ -97,5 +99,6 @@ export const applyOrderToMembership: OrderStatusHandler = async (
     endsAt: periodEnd(place.startsAt, membership.durationMonths).toISOString(),
     paidAt: paidAt.toISOString(),
   });
+  await queueReceipt(req, order.id);
   log.info("membership activated");
 };

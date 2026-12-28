@@ -32,33 +32,45 @@ export const ACTIVE_PLANS: Where = { active: { equals: true } };
 export const activePlansOrMembershipManager: Access = ({ req }) =>
   isContentStaff(req.user) ? managesMembers(req) : ACTIVE_PLANS;
 
-const ownMemberships = (req: PayloadRequest): Where | false =>
-  req.user === null ? false : { member: { equals: req.user.id } };
+/** The field that says whose a record is. */
+type OwnerField = "member" | "account";
+
+const ownRecords = (field: OwnerField, req: PayloadRequest): Where | false =>
+  req.user === null ? false : { [field]: { equals: req.user.id } };
+
+const ownOrManager =
+  (field: OwnerField): Access =>
+  async ({ req }) =>
+    (await managesMembers(req)) || ownRecords(field, req);
 
 /** Personal data: the association's managers read them all, anybody else reads their own. */
-export const ownMembershipsOrManager: Access = async ({ req }) =>
-  (await managesMembers(req)) || ownMemberships(req);
+export const ownMembershipsOrManager = ownOrManager("member");
+export const ownReceiptsOrManager = ownOrManager("account");
 
 /**
  * The multi-tenant plugin adds « on one of your sites » to every rule, which would hide their own membership from
  * people without a site, or on the academy's. Only the association's managers keep that condition.
  */
-export function ownMembershipsOnAnySite({
-  accessKey,
-  accessResult,
-  req,
-}: {
-  accessKey: string;
-  accessResult: boolean | Where;
-  req: PayloadRequest;
-}): boolean | Where {
-  // Known by now for anybody who manages a site: the rule above, which ran first, looked it up.
-  const manages =
-    isSuperAdmin(req.user) ||
-    (membershipSiteId !== undefined &&
-      siteIdsWithRole(req.user, "manager").includes(membershipSiteId));
-  return accessKey !== "read" || manages ? accessResult : ownMemberships(req);
-}
+const ownOnAnySite =
+  (field: OwnerField) =>
+  ({
+    accessKey,
+    accessResult,
+    req,
+  }: {
+    accessKey: string;
+    accessResult: boolean | Where;
+    req: PayloadRequest;
+  }): boolean | Where => {
+    // Known by now for anybody who manages a site: the rule above, which ran first, looked it up.
+    const manages =
+      isSuperAdmin(req.user) ||
+      (membershipSiteId !== undefined &&
+        siteIdsWithRole(req.user, "manager").includes(membershipSiteId));
+    return accessKey !== "read" || manages ? accessResult : ownRecords(field, req);
+  };
+export const ownMembershipsOnAnySite = ownOnAnySite("member");
+export const ownReceiptsOnAnySite = ownOnAnySite("account");
 
 export const OTHER_SITE_MESSAGE =
   "Les adhésions appartiennent au site de l’association. Choisissez « Career Boost » dans le menu « Site », puis recommencez.";
