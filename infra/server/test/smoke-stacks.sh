@@ -245,6 +245,11 @@ for host in upwilling.fr careerboost.upwilling.fr admin.upwilling.fr; do
   expect_header "$host" / '^server:' absent
   expect_header "$host" / '^x-powered-by:' absent
 done
+# Images from the public media bucket (MEDIA_PUBLIC_URL, Task 5.9): allowed on the production sites, nowhere else.
+for host in upwilling.fr careerboost.upwilling.fr; do
+  expect_header "$host" / "^content-security-policy: .*img-src 'self' data: blob: https://media\\.smoke\\.invalid;" present
+done
+expect_header recette.upwilling.fr / '^content-security-policy: .*media\.smoke\.invalid' absent "${AUTH[@]}"
 expect_header recette.upwilling.fr / '^x-content-type-options: nosniff$' present "${AUTH[@]}"
 
 echo "== Isolation"

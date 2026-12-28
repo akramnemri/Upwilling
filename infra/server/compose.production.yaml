@@ -17,11 +17,10 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
-      # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
+      # Accounts (Task 3.4b): links in emails. No AUTH_COOKIE_DOMAIN: one login per site (ADR-006, 2026-12-28).
       SITE_URL_UPWILLING: https://upwilling.fr
       # The other site, for links to its highlighted news (Task 5.3).
       OTHER_SITE_URL: https://careerboost.upwilling.fr
-      AUTH_COOKIE_DOMAIN: .upwilling.fr
       # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
@@ -49,11 +48,10 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
-      # Accounts (Task 3.4b, ADR-006): links in emails, and one session for both sites and the admin.
+      # Accounts (Task 3.4b): links in emails. No AUTH_COOKIE_DOMAIN: one login per site (ADR-006, 2026-12-28).
       SITE_URL_CAREERBOOST: https://careerboost.upwilling.fr
       # The other site, for links to its highlighted news (Task 5.3).
       OTHER_SITE_URL: https://upwilling.fr
-      AUTH_COOKIE_DOMAIN: .upwilling.fr
       # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
@@ -80,8 +78,7 @@ services:
       DATABASE_URL: postgres://app@postgres:5432/app
       PGPASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
-      # The admin and the sites share one session cookie (Task 3.4b, ADR-006).
-      AUTH_COOKIE_DOMAIN: .upwilling.fr
+      # No AUTH_COOKIE_DOMAIN: the admin's session stays on the admin's address (ADR-006, 2026-12-28).
       # Link in the admin's own password reset email (Task 3.4c).
       ADMIN_URL: https://admin.upwilling.fr
       # Stripe webhooks (ADR-011), received on the hooks host. Empty = that account's events are refused.

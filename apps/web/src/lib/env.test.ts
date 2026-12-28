@@ -95,7 +95,6 @@ describe("parseEnv — container role (APP_ROLE, SITE)", () => {
         APP_ROLE: "web",
         SITE: "upwilling",
         SITE_URL_UPWILLING: "https://upwilling.fr",
-        AUTH_COOKIE_DOMAIN: ".upwilling.fr",
         // Synthetic keys (Task 3.4e): production sites need real Turnstile keys.
         TURNSTILE_SITE_KEY: "0x4AAAAAAASyntheticSiteKey",
         TURNSTILE_SECRET_KEY: "0x4AAAAAAASyntheticSecretKey000000",
@@ -326,18 +325,6 @@ describe("parseEnv — accounts (Task 3.4b)", () => {
     expect(() => withUrl("ftp://upwilling.fr")).toThrow(/SITE_URL_UPWILLING is invalid/);
   });
 
-  it("requires the shared cookie domain for production web and cms only", () => {
-    expect(() =>
-      parseEnv({
-        DEPLOY_ENV: "production",
-        APP_ROLE: "cms",
-        R2_ENDPOINT: "https://r2.example.test",
-        ...database,
-      }),
-    ).toThrow(/AUTH_COOKIE_DOMAIN is missing \(required in production for web and cms, ADR-006\)/);
-    expect(parseEnv({ DEPLOY_ENV: "recette", ...WORKER }).AUTH_COOKIE_DOMAIN).toBeUndefined();
-  });
-
   it("accepts a domain and refuses anything else as the cookie domain", () => {
     const withDomain = (domain: string) =>
       parseEnv({ DEPLOY_ENV: "local", AUTH_COOKIE_DOMAIN: domain }).AUTH_COOKIE_DOMAIN;
@@ -382,13 +369,16 @@ describe("parseEnv — Turnstile (Task 3.4e)", () => {
     DATABASE_URL: "postgres://app@postgres:5432/app",
     PAYLOAD_SECRET: "a".repeat(32),
     SITE_URL_UPWILLING: "https://upwilling.example.test",
-    AUTH_COOKIE_DOMAIN: ".example.test",
   };
   // Synthetic, shaped like real keys; not Cloudflare's test keys.
   const realKeys = {
     TURNSTILE_SITE_KEY: "0x4AAAAAAASyntheticSiteKey",
     TURNSTILE_SECRET_KEY: "0x4AAAAAAASyntheticSecretKey000000",
   };
+
+  it("starts a production site without a cookie domain: one login per site (ADR-006)", () => {
+    expect(parseEnv({ ...productionWeb, ...realKeys }).AUTH_COOKIE_DOMAIN).toBeUndefined();
+  });
 
   it("leaves both keys optional outside production (the test keys apply)", () => {
     expect(parseEnv({ DEPLOY_ENV: "local" }).TURNSTILE_SITE_KEY).toBeUndefined();
