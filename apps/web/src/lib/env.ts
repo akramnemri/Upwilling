@@ -150,6 +150,18 @@ const envSchema = z
         });
       }
     }
+    // The worker's emails about reservations link to the academy site (Task 6.2).
+    if (
+      env.APP_ROLE === "worker" &&
+      env.DEPLOY_ENV !== "local" &&
+      env.SITE_URL_UPWILLING === undefined
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SITE_URL_UPWILLING"],
+        message: "is missing (required when APP_ROLE is worker outside local)",
+      });
+    }
     // The admin's password reset emails link back to the admin (Task 3.4c).
     if (env.APP_ROLE === "cms" && env.DEPLOY_ENV !== "local" && env.ADMIN_URL === undefined) {
       ctx.addIssue({

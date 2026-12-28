@@ -13,3 +13,5 @@ export {
 export { CATALOG_SITE, FORMATS, labelOf, LEVELS, THEMES, type Choice } from "./definitions";
 export { formatDuration } from "./duration";
 export { formatPrice, VAT_NOTE, type TrainingPrice } from "./price";
+export { RESERVATION_STATUS_LABELS, RESERVATIONS_PATH } from "./sessions/definitions";
+export { formatMoment, formatSessionDates } from "./sessions/session-dates";

@@ -5,7 +5,7 @@ import type { Logger } from "../lib/logger";
 import { createMaintenance } from "./maintenance";
 
 function fakeLogger() {
-  return { info: vi.fn(), warn: vi.fn() } as unknown as Logger & {
+  return { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } as unknown as Logger & {
     info: ReturnType<typeof vi.fn>;
     warn: ReturnType<typeof vi.fn>;
   };
@@ -37,7 +37,7 @@ describe("createMaintenance", () => {
     expect(rateLimits).toHaveBeenCalledTimes(2);
     expect(oldJobs).toHaveBeenCalledTimes(2);
     expect(oldJobs).toHaveBeenCalledWith("payload");
-    expect(logger.info).toHaveBeenCalledWith({ step: "old-jobs", deleted: 2 }, expect.any(String));
+    expect(logger.info).toHaveBeenCalledWith({ step: "old-jobs", handled: 2 }, expect.any(String));
   });
 
   it("never throws: a failed step does not stop the others and the pass is retried", async () => {

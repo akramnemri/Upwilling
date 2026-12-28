@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import { APIError, type CollectionBeforeDeleteHook, type CollectionConfig } from "payload";
 
 import { hiddenFromNonStaff } from "../../core";
 import {
@@ -17,9 +17,27 @@ const options = (choices: readonly Choice[]) =>
 
 const SUMMARY_MAX_LENGTH = 300;
 
+/** A session cannot exist without its training (Task 6.2). */
+const keepPlannedTrainings: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const { totalDocs } = await req.payload.count({
+    collection: "public-sessions",
+    where: { training: { equals: id } },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs > 0) {
+    throw new APIError(
+      "Cette formation a des sessions : elle ne peut pas être supprimée. Dépubliez-la plutôt.",
+      400,
+      undefined,
+      true,
+    );
+  }
+};
+
 /**
  * A training of the academy's catalogue (Task 6.1; AC-01, AC-02). The field list is PROVISIONAL until the PO
- * validates it (docs/catalog.md). Sessions, seats and orders are not here: Tasks 6.2 and 7.x.
+ * validates it (docs/catalog.md). Its dated sessions are in `public-sessions`; orders come with M7.
  */
 export const Trainings: CollectionConfig = {
   slug: "trainings",
@@ -44,6 +62,7 @@ export const Trainings: CollectionConfig = {
     beforeValidate: [refuseOtherSites],
     beforeChange: [rememberLiveBeforeChange("trainings")],
     afterChange: [revalidateAfterChange("trainings")],
+    beforeDelete: [keepPlannedTrainings],
     afterDelete: [revalidateAfterDelete("trainings")],
   },
   indexes: [{ fields: ["tenant", "slug"], unique: true }],

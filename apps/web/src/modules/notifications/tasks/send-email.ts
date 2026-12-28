@@ -1,7 +1,13 @@
 import type { Payload, PayloadRequest, TaskConfig } from "payload";
 
 import { TENANT_SLUGS, type TenantSlug } from "../../core";
-import { EMAIL_TEMPLATES, renderEmail, type EmailTemplate } from "../templates";
+import {
+  contentFor,
+  EMAIL_TEMPLATES,
+  renderContent,
+  type EmailContent,
+  type EmailTemplate,
+} from "../templates";
 
 export const SEND_EMAIL_TASK = "sendEmail";
 
@@ -37,6 +43,27 @@ async function siteNameFor(payload: Payload, site: TenantSlug): Promise<string> 
   return settings.docs[0]?.siteName ?? FALLBACK_SITE_NAMES[site];
 }
 
+/** For job handlers only (ADR-012): sends now, under the site's own name. Requests queue a job instead. */
+export async function sendSiteEmail(
+  payload: Payload,
+  {
+    site,
+    to,
+    content,
+  }: { site: TenantSlug; to: string; content: (siteName: string) => EmailContent },
+): Promise<void> {
+  const siteName = await siteNameFor(payload, site);
+  const email = renderContent(content(siteName), siteName);
+  await payload.sendEmail({
+    // Each site sends under its own name (01_ARCHITECTURE.md §6), from the one configured address.
+    from: { name: siteName, address: payload.email.defaultFromAddress },
+    to,
+    subject: email.subject,
+    html: email.html,
+    text: email.text,
+  });
+}
+
 /**
  * Sends one transactional email (ADR-012, Task 3.4a). Runs in the worker only; requests queue it with
  * `queueEmail`. Retried with an exponential delay (30 s, 1 min, 2 min, 4 min, 8 min), which rides out a short
@@ -66,19 +93,15 @@ export const sendEmailTask: TaskConfig<"sendEmail"> = {
   ],
   outputSchema: [{ name: "sentAt", type: "date", required: true }],
   handler: async ({ input, req }) => {
-    const siteName = await siteNameFor(req.payload, input.site);
-    const email = renderEmail(input.template, {
-      siteName,
-      url: input.url ?? undefined,
-      reference: input.reference ?? undefined,
-    });
-    await req.payload.sendEmail({
-      // Each site sends under its own name (01_ARCHITECTURE.md §6), from the one configured address.
-      from: { name: siteName, address: req.payload.email.defaultFromAddress },
+    await sendSiteEmail(req.payload, {
+      site: input.site,
       to: input.to,
-      subject: email.subject,
-      html: email.html,
-      text: email.text,
+      content: (siteName) =>
+        contentFor(input.template, {
+          siteName,
+          url: input.url ?? undefined,
+          reference: input.reference ?? undefined,
+        }),
     });
     return { output: { sentAt: new Date().toISOString() } };
   },

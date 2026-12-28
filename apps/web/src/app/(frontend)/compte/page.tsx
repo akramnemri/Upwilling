@@ -1,8 +1,9 @@
-import { Alert, Stack, SubmitButton, Text } from "@upwilling/design-system/react";
+import { Alert, Link, Stack, SubmitButton, Text } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getPayloadClient } from "../../../lib/payload-client";
+import { CATALOG_SITE, RESERVATIONS_PATH } from "../../../modules/catalog";
 import {
   ACCOUNT_PATHS,
   currentUser,
@@ -29,6 +30,11 @@ export default async function AccountPage() {
       <Text>
         Vous êtes connecté avec l’adresse <strong>{user.email}</strong>.
       </Text>
+      {tenant === CATALOG_SITE && (
+        <Text>
+          <Link href={RESERVATIONS_PATH}>Mes réservations</Link>
+        </Text>
+      )}
       {/* PLACEHOLDER — wording to be written and validated by the PO (Task 3.4, decision Q5; legal content). */}
       <Alert tone="info" title="Un compte commun aux deux sites (texte provisoire)">
         Ce compte vous permet de vous connecter sur le site d’UpWilling Académie et sur celui de

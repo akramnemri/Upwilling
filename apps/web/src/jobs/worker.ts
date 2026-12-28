@@ -8,6 +8,7 @@ import { getLogger, type Logger } from "../lib/logger";
 // Imported directly: core/payload loads every collection, and the worker loads Payload only after checking env.
 import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
+import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner } from "./run-jobs";
@@ -24,6 +25,8 @@ const OPERATION = "worker.loop";
 const JOBS_PER_PASS = 5;
 /** Housekeeping (Tasks 3.4d, 3.5a): once a day is plenty for hour-long windows and a 90-day retention. */
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
+/** Seats kept past their payment deadline go to the waitlist (Task 6.2): late by a minute at most. */
+const EXPIRY_EVERY_MS = 60 * 1000;
 
 /**
  * Payload, started on first use rather than at import: the environment is validated first (a clear message
@@ -103,6 +106,12 @@ async function main(): Promise<void> {
     ],
     everyMs: MAINTENANCE_EVERY_MS,
   });
+  const expireReservationsIfDue = createMaintenance({
+    loadPayload,
+    logger,
+    steps: [{ name: "overdue-reservations", run: expireOverdueReservations }],
+    everyMs: EXPIRY_EVERY_MS,
+  });
   logger.info({ intervalMs: WORKER_HEARTBEAT_INTERVAL_MS }, "worker started");
   await runWorkerLoop({
     signal: controller.signal,
@@ -110,6 +119,8 @@ async function main(): Promise<void> {
     runIteration: async () => {
       await writeWorkerHeartbeat();
       logger.debug("worker heartbeat");
+      // Before the jobs: the emails it queues leave in the same pass.
+      await expireReservationsIfDue();
       await runDueJobs();
       await runMaintenanceIfDue();
     },

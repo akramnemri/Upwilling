@@ -572,6 +572,13 @@
           "notNull": false,
           "default": true
         },
+        "features_seat_booking": {
+          "name": "features_seat_booking",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -3890,8 +3897,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.news": {
-      "name": "news",
+    "public.public_sessions": {
+      "name": "public_sessions",
       "schema": "",
       "columns": {
         "id": {
@@ -3906,37 +3913,59 @@
           "primaryKey": false,
           "notNull": false
         },
-        "slug": {
-          "name": "slug",
-          "type": "varchar",
+        "status": {
+          "name": "status",
+          "type": "enum_public_sessions_status",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'draft'"
         },
-        "image_id": {
-          "name": "image_id",
+        "training_id": {
+          "name": "training_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "published_on": {
-          "name": "published_on",
+        "starts_at": {
+          "name": "starts_at",
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "featured": {
-          "name": "featured",
-          "type": "boolean",
+        "startsat_tz": {
+          "name": "startsat_tz",
+          "type": "enum_public_sessions_startsat_tz",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false,
-          "default": false
+          "notNull": true,
+          "default": "'Europe/Paris'"
         },
-        "highlight_on_other_site": {
-          "name": "highlight_on_other_site",
-          "type": "boolean",
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
-          "notNull": false,
-          "default": false
+          "notNull": true
+        },
+        "endsat_tz": {
+          "name": "endsat_tz",
+          "type": "enum_public_sessions_endsat_tz",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Europe/Paris'"
+        },
+        "location": {
+          "name": "location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
         },
         "updated_at": {
           "name": "updated_at",
@@ -3951,19 +3980,11 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "_status": {
-          "name": "_status",
-          "type": "enum_news_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'draft'"
         }
       },
       "indexes": {
-        "news_tenant_idx": {
-          "name": "news_tenant_idx",
+        "public_sessions_tenant_idx": {
+          "name": "public_sessions_tenant_idx",
           "columns": [
             {
               "expression": "tenant_id",
@@ -3977,11 +3998,11 @@
           "method": "btree",
           "with": {}
         },
-        "news_slug_idx": {
-          "name": "news_slug_idx",
+        "public_sessions_status_idx": {
+          "name": "public_sessions_status_idx",
           "columns": [
             {
-              "expression": "slug",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3992,11 +4013,11 @@
           "method": "btree",
           "with": {}
         },
-        "news_image_idx": {
-          "name": "news_image_idx",
+        "public_sessions_training_idx": {
+          "name": "public_sessions_training_idx",
           "columns": [
             {
-              "expression": "image_id",
+              "expression": "training_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4007,23 +4028,8 @@
           "method": "btree",
           "with": {}
         },
-        "news_published_on_idx": {
-          "name": "news_published_on_idx",
-          "columns": [
-            {
-              "expression": "published_on",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "news_updated_at_idx": {
-          "name": "news_updated_at_idx",
+        "public_sessions_updated_at_idx": {
+          "name": "public_sessions_updated_at_idx",
           "columns": [
             {
               "expression": "updated_at",
@@ -4037,8 +4043,8 @@
           "method": "btree",
           "with": {}
         },
-        "news_created_at_idx": {
-          "name": "news_created_at_idx",
+        "public_sessions_created_at_idx": {
+          "name": "public_sessions_created_at_idx",
           "columns": [
             {
               "expression": "created_at",
@@ -4051,48 +4057,12 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "news__status_idx": {
-          "name": "news__status_idx",
-          "columns": [
-            {
-              "expression": "_status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "tenant_slug_3_idx": {
-          "name": "tenant_slug_3_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "slug",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
-        "news_tenant_id_tenants_id_fk": {
-          "name": "news_tenant_id_tenants_id_fk",
-          "tableFrom": "news",
+        "public_sessions_tenant_id_tenants_id_fk": {
+          "name": "public_sessions_tenant_id_tenants_id_fk",
+          "tableFrom": "public_sessions",
           "tableTo": "tenants",
           "columnsFrom": [
             "tenant_id"
@@ -4103,12 +4073,12 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "news_image_id_media_id_fk": {
-          "name": "news_image_id_media_id_fk",
-          "tableFrom": "news",
-          "tableTo": "media",
+        "public_sessions_training_id_trainings_id_fk": {
+          "name": "public_sessions_training_id_trainings_id_fk",
+          "tableFrom": "public_sessions",
+          "tableTo": "trainings",
           "columnsFrom": [
-            "image_id"
+            "training_id"
           ],
           "columnsTo": [
             "id"
@@ -4123,109 +4093,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.news_locales": {
-      "name": "news_locales",
-      "schema": "",
-      "columns": {
-        "title": {
-          "name": "title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "summary": {
-          "name": "summary",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "content": {
-          "name": "content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_locale": {
-          "name": "_locale",
-          "type": "_locales",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "news_locales_locale_parent_id_unique": {
-          "name": "news_locales_locale_parent_id_unique",
-          "columns": [
-            {
-              "expression": "_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "news_locales_parent_id_idx": {
-          "name": "news_locales_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "news_locales_parent_id_fk": {
-          "name": "news_locales_parent_id_fk",
-          "tableFrom": "news_locales",
-          "tableTo": "news",
-          "columnsFrom": [
-            "_parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._news_v": {
-      "name": "_news_v",
+    "public.seat_reservations": {
+      "name": "seat_reservations",
       "schema": "",
       "columns": {
         "id": {
@@ -4234,76 +4103,36 @@
           "primaryKey": true,
           "notNull": true
         },
-        "parent_id": {
-          "name": "parent_id",
+        "tenant_id": {
+          "name": "tenant_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "version_tenant_id": {
-          "name": "version_tenant_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_slug": {
-          "name": "version_slug",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_image_id": {
-          "name": "version_image_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_published_on": {
-          "name": "version_published_on",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_featured": {
-          "name": "version_featured",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_highlight_on_other_site": {
-          "name": "version_highlight_on_other_site",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "version_updated_at": {
-          "name": "version_updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_created_at": {
-          "name": "version_created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version__status": {
-          "name": "version__status",
-          "type": "enum__news_v_version_status",
+        "status": {
+          "name": "status",
+          "type": "enum_seat_reservations_status",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false,
-          "default": "'draft'"
+          "notNull": true
         },
-        "created_at": {
-          "name": "created_at",
+        "session_id": {
+          "name": "session_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "participant_id": {
+          "name": "participant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
           "type": "timestamp(3) with time zone",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -4312,32 +4141,20 @@
           "notNull": true,
           "default": "now()"
         },
-        "snapshot": {
-          "name": "snapshot",
-          "type": "boolean",
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
           "primaryKey": false,
-          "notNull": false
-        },
-        "published_locale": {
-          "name": "published_locale",
-          "type": "enum__news_v_published_locale",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "latest": {
-          "name": "latest",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "_news_v_parent_idx": {
-          "name": "_news_v_parent_idx",
+        "seat_reservations_tenant_idx": {
+          "name": "seat_reservations_tenant_idx",
           "columns": [
             {
-              "expression": "parent_id",
+              "expression": "tenant_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4348,11 +4165,11 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_version_version_tenant_idx": {
-          "name": "_news_v_version_version_tenant_idx",
+        "seat_reservations_status_idx": {
+          "name": "seat_reservations_status_idx",
           "columns": [
             {
-              "expression": "version_tenant_id",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4363,11 +4180,11 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_version_version_slug_idx": {
-          "name": "_news_v_version_version_slug_idx",
+        "seat_reservations_session_idx": {
+          "name": "seat_reservations_session_idx",
           "columns": [
             {
-              "expression": "version_slug",
+              "expression": "session_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4378,11 +4195,11 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_version_version_image_idx": {
-          "name": "_news_v_version_version_image_idx",
+        "seat_reservations_participant_idx": {
+          "name": "seat_reservations_participant_idx",
           "columns": [
             {
-              "expression": "version_image_id",
+              "expression": "participant_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4393,11 +4210,11 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_version_version_published_on_idx": {
-          "name": "_news_v_version_version_published_on_idx",
+        "seat_reservations_expires_at_idx": {
+          "name": "seat_reservations_expires_at_idx",
           "columns": [
             {
-              "expression": "version_published_on",
+              "expression": "expires_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4408,68 +4225,8 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_version_version_updated_at_idx": {
-          "name": "_news_v_version_version_updated_at_idx",
-          "columns": [
-            {
-              "expression": "version_updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_version_version_created_at_idx": {
-          "name": "_news_v_version_version_created_at_idx",
-          "columns": [
-            {
-              "expression": "version_created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_version_version__status_idx": {
-          "name": "_news_v_version_version__status_idx",
-          "columns": [
-            {
-              "expression": "version__status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_created_at_idx": {
-          "name": "_news_v_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_updated_at_idx": {
-          "name": "_news_v_updated_at_idx",
+        "seat_reservations_updated_at_idx": {
+          "name": "seat_reservations_updated_at_idx",
           "columns": [
             {
               "expression": "updated_at",
@@ -4483,62 +4240,11 @@
           "method": "btree",
           "with": {}
         },
-        "_news_v_snapshot_idx": {
-          "name": "_news_v_snapshot_idx",
+        "seat_reservations_created_at_idx": {
+          "name": "seat_reservations_created_at_idx",
           "columns": [
             {
-              "expression": "snapshot",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_published_locale_idx": {
-          "name": "_news_v_published_locale_idx",
-          "columns": [
-            {
-              "expression": "published_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_latest_idx": {
-          "name": "_news_v_latest_idx",
-          "columns": [
-            {
-              "expression": "latest",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "version_tenant_version_slug_3_idx": {
-          "name": "version_tenant_version_slug_3_idx",
-          "columns": [
-            {
-              "expression": "version_tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "version_slug",
+              "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -4551,25 +4257,12 @@
         }
       },
       "foreignKeys": {
-        "_news_v_parent_id_news_id_fk": {
-          "name": "_news_v_parent_id_news_id_fk",
-          "tableFrom": "_news_v",
-          "tableTo": "news",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "_news_v_version_tenant_id_tenants_id_fk": {
-          "name": "_news_v_version_tenant_id_tenants_id_fk",
-          "tableFrom": "_news_v",
+        "seat_reservations_tenant_id_tenants_id_fk": {
+          "name": "seat_reservations_tenant_id_tenants_id_fk",
+          "tableFrom": "seat_reservations",
           "tableTo": "tenants",
           "columnsFrom": [
-            "version_tenant_id"
+            "tenant_id"
           ],
           "columnsTo": [
             "id"
@@ -4577,118 +4270,30 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "_news_v_version_image_id_media_id_fk": {
-          "name": "_news_v_version_image_id_media_id_fk",
-          "tableFrom": "_news_v",
-          "tableTo": "media",
+        "seat_reservations_session_id_public_sessions_id_fk": {
+          "name": "seat_reservations_session_id_public_sessions_id_fk",
+          "tableFrom": "seat_reservations",
+          "tableTo": "public_sessions",
           "columnsFrom": [
-            "version_image_id"
+            "session_id"
           ],
           "columnsTo": [
             "id"
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public._news_v_locales": {
-      "name": "_news_v_locales",
-      "schema": "",
-      "columns": {
-        "version_title": {
-          "name": "version_title",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
         },
-        "version_summary": {
-          "name": "version_summary",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "version_content": {
-          "name": "version_content",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "_locale": {
-          "name": "_locale",
-          "type": "_locales",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "_parent_id": {
-          "name": "_parent_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "_news_v_locales_locale_parent_id_unique": {
-          "name": "_news_v_locales_locale_parent_id_unique",
-          "columns": [
-            {
-              "expression": "_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "_news_v_locales_parent_id_idx": {
-          "name": "_news_v_locales_parent_id_idx",
-          "columns": [
-            {
-              "expression": "_parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "_news_v_locales_parent_id_fk": {
-          "name": "_news_v_locales_parent_id_fk",
-          "tableFrom": "_news_v_locales",
-          "tableTo": "_news_v",
+        "seat_reservations_participant_id_users_id_fk": {
+          "name": "seat_reservations_participant_id_users_id_fk",
+          "tableFrom": "seat_reservations",
+          "tableTo": "users",
           "columnsFrom": [
-            "_parent_id"
+            "participant_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -5260,8 +4865,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "news_id": {
-          "name": "news_id",
+        "public_sessions_id": {
+          "name": "public_sessions_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seat_reservations_id": {
+          "name": "seat_reservations_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -5433,11 +5044,26 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_news_id_idx": {
-          "name": "payload_locked_documents_rels_news_id_idx",
+        "payload_locked_documents_rels_public_sessions_id_idx": {
+          "name": "payload_locked_documents_rels_public_sessions_id_idx",
           "columns": [
             {
-              "expression": "news_id",
+              "expression": "public_sessions_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_seat_reservations_id_idx": {
+          "name": "payload_locked_documents_rels_seat_reservations_id_idx",
+          "columns": [
+            {
+              "expression": "seat_reservations_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5567,12 +5193,25 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "payload_locked_documents_rels_news_fk": {
-          "name": "payload_locked_documents_rels_news_fk",
+        "payload_locked_documents_rels_public_sessions_fk": {
+          "name": "payload_locked_documents_rels_public_sessions_fk",
           "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "news",
+          "tableTo": "public_sessions",
           "columnsFrom": [
-            "news_id"
+            "public_sessions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_seat_reservations_fk": {
+          "name": "payload_locked_documents_rels_seat_reservations_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "seat_reservations",
+          "columnsFrom": [
+            "seat_reservations_id"
           ],
           "columnsTo": [
             "id"
@@ -6085,28 +5724,39 @@
         "weekly"
       ]
     },
-    "public.enum_news_status": {
-      "name": "enum_news_status",
+    "public.enum_public_sessions_status": {
+      "name": "enum_public_sessions_status",
       "schema": "public",
       "values": [
         "draft",
-        "published"
+        "open",
+        "cancelled"
       ]
     },
-    "public.enum__news_v_version_status": {
-      "name": "enum__news_v_version_status",
+    "public.enum_public_sessions_startsat_tz": {
+      "name": "enum_public_sessions_startsat_tz",
       "schema": "public",
       "values": [
-        "draft",
-        "published"
+        "Europe/Paris"
       ]
     },
-    "public.enum__news_v_published_locale": {
-      "name": "enum__news_v_published_locale",
+    "public.enum_public_sessions_endsat_tz": {
+      "name": "enum_public_sessions_endsat_tz",
       "schema": "public",
       "values": [
-        "fr",
-        "en"
+        "Europe/Paris"
+      ]
+    },
+    "public.enum_seat_reservations_status": {
+      "name": "enum_seat_reservations_status",
+      "schema": "public",
+      "values": [
+        "held",
+        "waitlisted",
+        "offered",
+        "confirmed",
+        "released",
+        "expired"
       ]
     },
     "public.enum_payload_jobs_log_task_slug": {
@@ -6115,7 +5765,8 @@
       "values": [
         "inline",
         "sendEmail",
-        "revalidate"
+        "revalidate",
+        "seatNotification"
       ]
     },
     "public.enum_payload_jobs_log_state": {
@@ -6132,7 +5783,8 @@
       "values": [
         "inline",
         "sendEmail",
-        "revalidate"
+        "revalidate",
+        "seatNotification"
       ]
     }
   },
@@ -6146,6 +5798,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "7d352a7d-c2a4-46c0-b4a0-908dbe98ba16",
+  "id": "9ad0c741-1064-4468-a07b-9875dc63b215",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
