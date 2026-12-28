@@ -287,7 +287,7 @@ export interface SiteSetting {
     forms?: boolean | null;
     seatBooking?: boolean | null;
     /**
-     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
+     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
      */
     audienceMeasurement?: boolean | null;
     /**

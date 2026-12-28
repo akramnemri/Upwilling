@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { Container, Section } from "@upwilling/design-system/react";
+
+import { RefusalButton } from "../../../modules/analytics";
 import {
   buildPageMetadata,
   buildRouteMetadata,
@@ -8,6 +11,7 @@ import {
   isLegalPageSlug,
   legalTemplate,
   LegalTemplatePage,
+  PRIVACY_PAGE_SLUG,
 } from "../../../modules/content";
 import {
   followRedirect,
@@ -64,6 +68,7 @@ export default async function CmsPage({ params }: { params: Params }) {
     return (
       <SiteLayout tenant={tenant}>
         <PageContent page={page} />
+        <MeasurementChoice slug={slug} />
       </SiteLayout>
     );
   }
@@ -75,6 +80,18 @@ export default async function CmsPage({ params }: { params: Params }) {
   return (
     <SiteLayout tenant={tenant}>
       <LegalTemplatePage template={legalTemplate(slug, tenant, legal)} />
+      <MeasurementChoice slug={slug} />
     </SiteLayout>
   );
+}
+
+/** On the privacy page, whoever wrote it: the button that refuses the audience measurement (Task 5.8b). */
+function MeasurementChoice({ slug }: Readonly<{ slug: string }>) {
+  return slug === PRIVACY_PAGE_SLUG ? (
+    <Section spacing="lg" aria-labelledby="mesure-audience">
+      <Container width="prose">
+        <RefusalButton />
+      </Container>
+    </Section>
+  ) : null;
 }

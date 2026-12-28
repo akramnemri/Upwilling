@@ -45,6 +45,8 @@ const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "formateurs",
   "formation-entreprise",
   "formations",
+  // Receives the page views (Task 5.8b).
+  "mesure",
 ]);
 
 export const isReservedSlug = (slug: string): boolean => RESERVED_SLUGS.has(slug);

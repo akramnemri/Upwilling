@@ -84,7 +84,7 @@ describe("resolveHost — environments are isolated", () => {
     ["recette", "upwilling.fr", "a production host"],
     ["recette", "admin.upwilling.fr", "a production host"],
     ["recette", "upwilling.localhost", "a local host"],
-    ["recette", "recette-stats.upwilling.fr", "the stats host (Caddy routes it to Umami)"],
+    ["recette", "recette-stats.upwilling.fr", "a stats host (none exists: ADR-028)"],
   ] as const)("%s: refuses %s, %s", (deployEnv, host, _reason) => {
     expect(resolveHost(host, deployEnv)).toBeNull();
   });
