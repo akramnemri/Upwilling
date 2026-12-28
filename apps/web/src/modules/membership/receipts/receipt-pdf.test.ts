@@ -1,19 +1,23 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 
-import { receiptContent, receiptNumber, receiptYear, type ReceiptFacts } from "./receipt-content";
+import { membershipSubject, receiptContent, receiptNumber, receiptYear, type ReceiptFacts } from "./receipt-content";
 import { renderReceiptPdf } from "./receipt-pdf";
 
 const issuedAt = new Date("2026-12-28T10:00:00Z");
+const subject = (planName: string) =>
+  membershipSubject({
+    planName,
+    durationMonths: 12,
+    startsAt: issuedAt,
+    endsAt: new Date("2027-12-27T23:00:00Z"),
+  });
 const facts = (overrides: Partial<ReceiptFacts> = {}): ReceiptFacts => ({
   number: "CB-2026-0001",
   issuedAt,
   issuer: ["Association Exemple", "[À compléter : adresse du siège]"],
   payerName: "Éléonore Œuvré-Żółć",
-  planName: "Étudiant",
-  durationMonths: 12,
-  startsAt: issuedAt,
-  endsAt: new Date("2027-12-27T23:00:00Z"),
+  subject: subject("Étudiant"),
   amountCents: 3_050,
   paidAt: issuedAt,
   orderReference: "adhesion-exemple",
@@ -64,7 +68,7 @@ describe("the receipt's PDF", () => {
 
   it("stays on one page with the longest names allowed", async () => {
     const { pages } = await readBack(
-      await render({ payerName: "Prénom ".repeat(28), planName: "Formule ".repeat(10) }),
+      await render({ payerName: "Prénom ".repeat(28), subject: subject("Formule ".repeat(10)) }),
     );
     expect(pages).toBe(1);
   });

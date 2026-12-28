@@ -1,6 +1,8 @@
 // Server entry of the `membership` module: services that read the database through Payload (see content/server.ts).
 export { JoinForm } from "./components/join-form";
 export { anonymizeMemberships, exportMemberships } from "./services/data-requests";
+export { mayOpenPayments } from "./services/legal-readiness";
+export { serveReceipt } from "./services/receipt-file";
 export { requireMembershipSite } from "./services/membership-site";
 export {
   findMembershipOverview,

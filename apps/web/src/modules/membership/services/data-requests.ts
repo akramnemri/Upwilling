@@ -3,6 +3,7 @@ import type { Payload, Where } from "payload";
 import type { Membership } from "../../../payload-types";
 import { inTransaction } from "../../commerce/server";
 import { findMemberships, lockMember } from "./member-lock";
+import { findReceiptsByOrder } from "./receipts";
 
 /**
  * Data subject requests (02_CODING_STANDARDS.md §8). System operations for a future super admin screen, which must check
@@ -11,7 +12,13 @@ import { findMemberships, lockMember } from "./member-lock";
 export type ExportedMembership = Pick<
   Membership,
   "id" | "status" | "planName" | "amountCents" | "durationMonths" | "createdAt"
-> & { toRefund: boolean; startsAt: string | null; endsAt: string | null; paidAt: string | null };
+> & {
+  toRefund: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  paidAt: string | null;
+  receiptNumber: string | null;
+};
 
 const ofMember = (tenantId: number, userId: number): Where => ({
   and: [{ tenant: { equals: tenantId } }, { member: { equals: userId } }],
@@ -30,6 +37,12 @@ export async function exportMemberships(
     pagination: false,
     overrideAccess: true,
   });
+  // The receipts' text is what is here and on the orders; the PDF can be downloaded from the account.
+  const receipts = await findReceiptsByOrder(
+    payload,
+    tenantId,
+    docs.map(({ orderReference }) => orderReference),
+  );
   return docs.map((doc) => ({
     id: doc.id,
     status: doc.status,
@@ -41,6 +54,7 @@ export async function exportMemberships(
     startsAt: doc.startsAt ?? null,
     endsAt: doc.endsAt ?? null,
     paidAt: doc.paidAt ?? null,
+    receiptNumber: receipts.get(doc.orderReference)?.number ?? null,
   }));
 }
 

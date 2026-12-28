@@ -43,6 +43,8 @@ async function siteNameFor(payload: Payload, site: TenantSlug): Promise<string> 
   return settings.docs[0]?.siteName ?? FALLBACK_SITE_NAMES[site];
 }
 
+export type EmailAttachment = { filename: string; content: Buffer; contentType: string };
+
 /** For job handlers only (ADR-012): sends now, under the site's own name. Requests queue a job instead. */
 export async function sendSiteEmail(
   payload: Payload,
@@ -50,7 +52,13 @@ export async function sendSiteEmail(
     site,
     to,
     content,
-  }: { site: TenantSlug; to: string; content: (siteName: string) => EmailContent },
+    attachments = [],
+  }: {
+    site: TenantSlug;
+    to: string;
+    content: (siteName: string) => EmailContent;
+    attachments?: EmailAttachment[];
+  },
 ): Promise<void> {
   const siteName = await siteNameFor(payload, site);
   const email = renderContent(content(siteName), siteName);
@@ -61,6 +69,7 @@ export async function sendSiteEmail(
     subject: email.subject,
     html: email.html,
     text: email.text,
+    ...(attachments.length === 0 ? {} : { attachments }),
   });
 }
 

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Payload, TypedUser } from "payload";
 import type Stripe from "stripe";
 
+import { getEnv, type DeployEnv } from "../../../lib/env";
 import type { Membership, MembershipPlan, Order } from "../../../payload-types";
 import {
   closePaymentPage,
@@ -14,6 +15,7 @@ import {
 } from "../../commerce/server";
 import { ACTIVE_PLANS } from "../access";
 import { canRenew, formatDuration, lastToEnd, PAYMENT_PAGE_MS } from "../definitions";
+import { mayOpenPayments } from "./legal-readiness";
 import {
   findMemberships,
   idOf,
@@ -33,6 +35,8 @@ export type JoinRequest = {
 };
 
 export type JoinRefusal =
+  /** Production, and the association's legal details are missing: they are printed on the receipt (ADR-030). */
+  | "notReady"
   /** The plan is not on sale (any more). */
   | "planClosed"
   /** Already a member, and too early to renew. */
@@ -84,7 +88,11 @@ export async function startMembership(
   site: CommerceSite,
   request: JoinRequest,
   now: Date = new Date(),
+  deployEnv: DeployEnv = getEnv().DEPLOY_ENV,
 ): Promise<JoinResult> {
+  if (!(await mayOpenPayments(payload, site.tenantId, deployEnv))) {
+    return refused("notReady");
+  }
   const memberId = request.user.id;
   const plans = await payload.find({
     collection: "membership-plans",

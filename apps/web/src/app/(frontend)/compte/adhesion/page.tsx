@@ -20,6 +20,7 @@ import {
   JOIN_PATH,
   MEMBERSHIP_STATUS_LABELS,
   PAYMENT_PARAM,
+  receiptPath,
 } from "../../../../modules/membership";
 import {
   findMembershipOverview,
@@ -110,7 +111,7 @@ function PendingPayment({
 }
 
 function MembershipItem({ membership }: Readonly<{ membership: OwnMembership }>) {
-  const { planName, amountCents, status, startsAt, endsAt, toRefund } = membership;
+  const { planName, amountCents, status, startsAt, endsAt, toRefund, receipt } = membership;
   return (
     <Card as="div">
       <CardBody>
@@ -123,6 +124,11 @@ function MembershipItem({ membership }: Readonly<{ membership: OwnMembership }>)
           {startsAt !== null && endsAt !== null && (
             <Text>
               Du {formatDay(startsAt)} au {formatLastDay(endsAt)} inclus.
+            </Text>
+          )}
+          {receipt !== null && (
+            <Text>
+              <Link href={receiptPath(receipt.id)}>Reçu de paiement n° {receipt.number} (PDF)</Link>
             </Text>
           )}
           {toRefund && (

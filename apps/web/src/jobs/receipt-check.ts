@@ -1,4 +1,4 @@
-import { receiptContent } from "../modules/membership/receipts/receipt-content";
+import { membershipSubject, receiptContent } from "../modules/membership/receipts/receipt-content";
 import { renderReceiptPdf } from "../modules/membership/receipts/receipt-pdf";
 
 /**
@@ -13,10 +13,12 @@ const pdf = await renderReceiptPdf(
     issuedAt: day,
     issuer: ["Association Exemple", "[À compléter : adresse du siège]"],
     payerName: "Éléonore Œuvré-Żółć",
-    planName: "Étudiant",
-    durationMonths: 12,
-    startsAt: day,
-    endsAt: new Date("2027-12-27T23:00:00Z"),
+    subject: membershipSubject({
+      planName: "Étudiant",
+      durationMonths: 12,
+      startsAt: day,
+      endsAt: new Date("2027-12-27T23:00:00Z"),
+    }),
     amountCents: 3_000,
     paidAt: day,
     orderReference: "adhesion-exemple",

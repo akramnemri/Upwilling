@@ -1,7 +1,10 @@
-import type { CollectionConfig, TextareaField, TextField } from "payload";
+import type { CheckboxFieldValidation, CollectionConfig, TextareaField, TextField } from "payload";
 
 import { FEATURE_COPY, FEATURE_DEFAULTS, SITE_FEATURES } from "../features/definitions";
 import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
+import { getEnv } from "../../../lib/env";
+import type { SiteSetting } from "../../../payload-types";
+import { checkMembershipSwitch } from "../legal-details";
 import { revalidateSiteSettingsAfterChange } from "../revalidation/hooks";
 import { refuseSecondDocument } from "./one-per-site";
 
@@ -22,6 +25,10 @@ const legalField = <T extends "text" | "textarea">(
   description: string,
 ) =>
   ({ name, label, type, admin: { description } }) as T extends "text" ? TextField : TextareaField;
+
+/** Managers learn here why nobody could pay, rather than from visitors. */
+const validateMembershipSwitch: CheckboxFieldValidation = (value, { data }) =>
+  checkMembershipSwitch(value, (data as Partial<SiteSetting>).legal, getEnv().DEPLOY_ENV);
 
 /** Visitors follow this link: a web address, never a script or an unencrypted page. */
 export function isAppointmentUrl(value: unknown): true | string {
@@ -156,6 +163,7 @@ export const SiteSettings: CollectionConfig = {
           label: copy.label,
           type: "checkbox" as const,
           defaultValue: FEATURE_DEFAULTS[feature],
+          ...(feature === "membership" ? { validate: validateMembershipSwitch } : {}),
           ...("help" in copy ? { admin: { description: copy.help } } : {}),
         };
       }),

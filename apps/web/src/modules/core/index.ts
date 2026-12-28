@@ -23,6 +23,12 @@ export {
   type SiteFeature,
   type SiteFeatures,
 } from "./features/definitions";
+export {
+  legalIdentity,
+  legalValueOr,
+  missingLegalValue,
+  missingReceiptDetails,
+} from "./legal-details";
 export { TENANT_SLUGS, type HostTarget, type TenantSlug } from "./tenancy/hosts";
 export { normalizeHost, resolveHost } from "./tenancy/resolve-host";
 export {

@@ -1,0 +1,547 @@
+import { sql } from "@payloadcms/db-postgres";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getPayload, type Payload, type SendEmailOptions } from "payload";
+import type Stripe from "stripe";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SEED_ADMIN, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
+import { processStripeEvent } from "../../src/modules/commerce/jobs/process-stripe-event";
+import { checkMembershipSwitch } from "../../src/modules/core/legal-details";
+import { exportMemberships } from "../../src/modules/membership/services/data-requests";
+import { startMembership } from "../../src/modules/membership/services/join";
+import { applyOrderToMembership } from "../../src/modules/membership/services/order-changes";
+import { findMembershipOverview } from "../../src/modules/membership/services/overview";
+import { issueReceipt, queueMissingReceipts } from "../../src/modules/membership/services/receipts";
+import config from "../../src/payload.config";
+import type { Membership, MembershipReceipt } from "../../src/payload-types";
+import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
+
+// Receipts (Task 5.5 PR B, ADR-030) against a real database. Stripe is a stand-in here: paying is covered by
+// membership.test.ts, and these tests start where a payment is confirmed.
+const request = { host: "careerboost.localhost:3000" };
+vi.mock("next/headers", () => ({
+  headers: () => Promise.resolve(new Headers({ host: request.host })),
+}));
+const acting = vi.hoisted((): { user: unknown } => ({ user: null }));
+vi.mock("../../src/modules/core/accounts/session", () => ({
+  currentUser: () => Promise.resolve(acting.user),
+}));
+vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: vi.fn() }));
+const drawing = vi.hoisted(() => ({ fails: false }));
+vi.mock("../../src/modules/membership/receipts/receipt-pdf", async (original) => {
+  const real = await original<typeof import("../../src/modules/membership/receipts/receipt-pdf")>();
+  return {
+    renderReceiptPdf: (...args: Parameters<typeof real.renderReceiptPdf>) =>
+      drawing.fails ? Promise.reject(new Error("no font")) : real.renderReceiptPdf(...args),
+  };
+});
+
+const { GET } = await import("../../src/app/(frontend)/compte/adhesion/recu/[id]/route");
+
+const DAY_MS = 86_400_000;
+const LEGAL = {
+  entityName: "Association Exemple",
+  legalForm: "Association loi 1901",
+  address: "1 rue de l’Exemple\n00000 Exempleville",
+  registration: "RNA W000000000",
+};
+
+let payload: Payload;
+const tenantId = {} as Record<Site, number>;
+const settingsId = {} as Record<Site, number>;
+const staff = {} as Record<"admin" | "manager" | "editor" | "academy" | "trainer", ActingUser>;
+let planId: number;
+let member: ActingUser;
+let counter = 0;
+let emails: SendEmailOptions[];
+let sendEmail: (message: SendEmailOptions) => Promise<unknown>;
+
+const stripe = {
+  checkout: {
+    sessions: {
+      create: () => {
+        const id = `cs_sim_${String(++counter)}`;
+        return Promise.resolve({ id, url: `http://pay.localhost/${id}` });
+      },
+      expire: () => Promise.reject(new Error("stripe is down")),
+      retrieve: () => Promise.reject(new Error("stripe is down")),
+    },
+  },
+} as unknown as Stripe;
+
+async function newMember(): Promise<ActingUser> {
+  const email = `recu-${String(++counter)}@example.test`;
+  await payload.create({
+    collection: "users",
+    data: { email, password: "synthetic-password-1", name: "Éléonore Exemple", _verified: true },
+    overrideAccess: true,
+  });
+  return findActingUser(payload, email);
+}
+
+const start = (user = member, name = "Éléonore Exemple", deployEnv?: "production") =>
+  startMembership(
+    payload,
+    stripe,
+    { tenant: "careerboost", tenantId: tenantId.careerboost },
+    { user, planId, name, successUrl: "http://x.localhost/a", cancelUrl: "http://x.localhost/b" },
+    new Date(),
+    deployEnv,
+  );
+
+async function membershipsOf(user: ActingUser): Promise<Membership[]> {
+  const { docs } = await payload.find({
+    collection: "memberships",
+    where: { member: { equals: user.id } },
+    sort: "id",
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs;
+}
+
+/** Confirms the payment of a membership, as the webhook and its job do. */
+async function confirm(membership: Membership): Promise<void> {
+  const event = await payload.create({
+    collection: "stripe-events",
+    data: {
+      tenant: tenantId.careerboost,
+      eventId: `evt_receipt_${String(++counter)}`,
+      type: "checkout.session.completed",
+      sessionId: "cs_sim",
+      orderReference: membership.orderReference,
+      paymentStatus: "paid",
+      amountCents: membership.amountCents,
+      currency: "eur",
+    },
+    overrideAccess: true,
+  });
+  await processStripeEvent(payload, event.id, [applyOrderToMembership]);
+}
+
+/** A paid membership whose receipt is still to be made. */
+async function paid(user = member): Promise<Membership> {
+  expect(await start(user)).toMatchObject({ ok: true });
+  const pending = (await membershipsOf(user)).at(-1);
+  if (pending === undefined) {
+    throw new Error("no membership");
+  }
+  await confirm(pending);
+  return payload.findByID({
+    collection: "memberships",
+    id: pending.id,
+    depth: 0,
+    overrideAccess: true,
+  });
+}
+
+async function receipts(): Promise<MembershipReceipt[]> {
+  const { docs } = await payload.find({
+    collection: "membership-receipts",
+    sort: "id",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    showHiddenFields: true,
+  });
+  return docs;
+}
+async function receiptOf(membership: Membership): Promise<MembershipReceipt> {
+  const found = (await receipts()).find((doc) => doc.membership === membership.id);
+  if (found === undefined) {
+    throw new Error("no receipt");
+  }
+  return found;
+}
+const runJobs = async () => {
+  // The receipt first, then the email it queued.
+  await payload.jobs.run({ limit: 50 });
+  await payload.jobs.run({ limit: 50 });
+};
+const jobs = async () => {
+  const { docs } = await payload.find({
+    collection: "payload-jobs",
+    where: { taskSlug: { in: ["issueMembershipReceipt", "membershipEmail"] } },
+    sort: "id",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  return docs.map(({ taskSlug, input }) => ({ taskSlug, input }));
+};
+const execute = (query: ReturnType<typeof sql>) =>
+  (
+    payload.db as unknown as { drizzle: { execute: (q: unknown) => Promise<unknown> } }
+  ).drizzle.execute(query);
+
+async function textOf(receipt: MembershipReceipt): Promise<string> {
+  const pdf = await getDocument({ data: new Uint8Array(Buffer.from(receipt.pdf, "base64")) })
+    .promise;
+  const { items } = await (await pdf.getPage(1)).getTextContent();
+  return items
+    .map((item) => ("str" in item ? item.str : ""))
+    .join(" ")
+    .replace(/\s+/gu, " ");
+}
+
+const setLegal = (legal: Partial<Record<keyof typeof LEGAL, string | null>>) =>
+  payload.update({
+    collection: "site-settings",
+    id: settingsId.careerboost,
+    data: { legal },
+    overrideAccess: true,
+  });
+
+beforeAll(async () => {
+  payload = await getPayload({ config });
+  await payload.db.migrateFresh({ forceAcceptWarning: true });
+  await seed(payload);
+  await loadSiteIds(payload, tenantId, settingsId);
+  await payload.create({
+    collection: "users",
+    data: {
+      email: "responsable@example.test",
+      password: "synthetic-password-1",
+      roles: ["staff"],
+      tenants: [{ tenant: tenantId.careerboost, role: "manager" }],
+      _verified: true,
+    },
+    overrideAccess: true,
+  });
+  staff.admin = await findActingUser(payload, SEED_ADMIN.email);
+  staff.manager = await findActingUser(payload, "responsable@example.test");
+  staff.editor = await findActingUser(payload, SEED_STAFF.careerboost.email);
+  staff.academy = await findActingUser(payload, SEED_STAFF.upwilling.email);
+  staff.trainer = await findActingUser(payload, SEED_TRAINER.email);
+  const plans = await payload.find({
+    collection: "membership-plans",
+    sort: "position",
+    limit: 1,
+    overrideAccess: true,
+  });
+  planId = plans.docs[0]?.id ?? 0;
+}, 120_000);
+
+beforeEach(async () => {
+  await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+  await payload.delete({ collection: "membership-receipts", where: {}, overrideAccess: true });
+  drawing.fails = false;
+  request.host = "careerboost.localhost:3000";
+  emails = [];
+  sendEmail = (message) => {
+    emails.push(message);
+    return Promise.resolve();
+  };
+  vi.spyOn(payload, "sendEmail").mockImplementation((message) => sendEmail(message));
+  await setLegal(LEGAL);
+  member = await newMember();
+});
+
+afterAll(async () => {
+  await payload.destroy();
+});
+
+describe("issuing", () => {
+  it("a paid membership gives one numbered receipt, emailed with its PDF", async () => {
+    const membership = await paid();
+    expect(await receipts()).toEqual([]);
+    await runJobs();
+    const receipt = await receiptOf(membership);
+    expect(receipt.number).toMatch(/^CB-\d{4}-0001$/);
+    expect(receipt.emailedAt).toBeTruthy();
+    const text = await textOf(receipt);
+    for (const part of [
+      "Association Exemple",
+      "1 rue de l’Exemple, 00000 Exempleville",
+      "RNA W000000000",
+      receipt.number,
+      "Éléonore Exemple",
+      "10 €",
+      membership.orderReference,
+      "Ce n’est pas un reçu fiscal",
+    ]) {
+      expect(text).toContain(part);
+    }
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toMatchObject({
+      to: member.email,
+      attachments: [
+        {
+          filename: `recu-${receipt.number}.pdf`,
+          content: Buffer.from(receipt.pdf, "base64"),
+          contentType: "application/pdf",
+        },
+      ],
+    });
+    expect(emails[0]?.text).toContain("/compte/adhesion");
+  });
+
+  it("jobs hold numbers only", async () => {
+    const membership = await paid();
+    expect(await jobs()).toEqual([
+      { taskSlug: "issueMembershipReceipt", input: { membershipId: membership.id } },
+    ]);
+    await payload.jobs.run({ limit: 1 });
+    expect(await jobs()).toContainEqual({
+      taskSlug: "membershipEmail",
+      input: { membershipId: membership.id, message: "receipt" },
+    });
+  });
+
+  it("running twice, or at the same moment, gives one receipt", async () => {
+    const { id } = await paid();
+    const issued = await Promise.all([issueReceipt(payload, id), issueReceipt(payload, id)]);
+    expect(issued.filter(Boolean)).toHaveLength(1);
+    expect(await issueReceipt(payload, id)).toBe(false);
+    expect(await receipts()).toHaveLength(1);
+  });
+
+  it("several at the same moment: neither gap nor double", async () => {
+    const paidOnes: Membership[] = [];
+    for (let index = 0; index < 5; index += 1) {
+      paidOnes.push(await paid(await newMember()));
+    }
+    await Promise.all(paidOnes.map(({ id }) => issueReceipt(payload, id)));
+    const sequences = (await receipts()).map(({ sequence }) => sequence);
+    expect(sequences.toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("a failure gives its number back", async () => {
+    const first = await paid();
+    const second = await paid(await newMember());
+    drawing.fails = true;
+    await expect(issueReceipt(payload, first.id)).rejects.toThrow("no font");
+    expect(await receipts()).toEqual([]);
+    drawing.fails = false;
+    await issueReceipt(payload, second.id);
+    await issueReceipt(payload, first.id);
+    expect((await receiptOf(second)).sequence).toBe(1);
+    expect((await receiptOf(first)).sequence).toBe(2);
+  });
+
+  it("numbers start again with the year in Paris", async () => {
+    const people = [await paid(), await paid(await newMember()), await paid(await newMember())];
+    const moments = ["2026-12-31T22:59:00Z", "2026-12-31T23:01:00Z", "2027-01-05T10:00:00Z"];
+    for (const [index, membership] of people.entries()) {
+      await issueReceipt(payload, membership.id, new Date(moments[index] ?? ""));
+    }
+    expect((await receipts()).map(({ number }) => number)).toEqual([
+      "CB-2026-0001",
+      "CB-2027-0001",
+      "CB-2027-0002",
+    ]);
+  });
+
+  it("nothing entered or changed later alters it", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    const before = await receiptOf(membership);
+    await setLegal({ entityName: "Autre nom", address: "Ailleurs" });
+    await payload.update({
+      collection: "users",
+      id: member.id,
+      data: { name: "Autre personne" },
+      overrideAccess: true,
+    });
+    await payload.update({
+      collection: "membership-plans",
+      id: planId,
+      data: { description: "Autre texte" },
+      overrideAccess: true,
+    });
+    await issueReceipt(payload, membership.id);
+    expect(await receiptOf(membership)).toEqual(before);
+  });
+
+  it("shows an empty legal detail as a placeholder", async () => {
+    await setLegal({ ...LEGAL, address: null });
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    expect(await textOf(await receiptOf(membership))).toContain("[À compléter : adresse du siège]");
+  });
+});
+
+describe("the email", () => {
+  it("a refused email is tried again with the same receipt", async () => {
+    const membership = await paid();
+    const works = sendEmail;
+    sendEmail = () => Promise.reject(new Error("smtp is down"));
+    await runJobs();
+    const receipt = await receiptOf(membership);
+    expect(receipt.emailedAt).toBeFalsy();
+    sendEmail = works;
+    // The next attempt is planned for later: now, for the test.
+    await execute(sql`UPDATE "payload_jobs" SET "wait_until" = NULL`);
+    await runJobs();
+    expect(emails).toHaveLength(1);
+    expect(await receipts()).toHaveLength(1);
+    expect((await receiptOf(membership)).number).toBe(receipt.number);
+  });
+
+  it("queued twice, it leaves once", async () => {
+    const { id } = await paid();
+    await issueReceipt(payload, id);
+    for (let index = 0; index < 3; index += 1) {
+      await payload.jobs.queue({
+        task: "membershipEmail",
+        input: { membershipId: id, message: "receipt" },
+      });
+    }
+    await runJobs();
+    expect(emails).toHaveLength(1);
+  });
+});
+
+describe("a payment to refund", () => {
+  it("gives no receipt; the payer is told once", async () => {
+    // Two pages open, because Stripe did not answer when the first one was to be closed.
+    await start();
+    await start(member, "Éléonore Autrement");
+    const [first, second] = await membershipsOf(member);
+    if (first === undefined || second === undefined) {
+      throw new Error("two memberships expected");
+    }
+    await confirm(second);
+    await confirm(first);
+    await runJobs();
+    expect((await receipts()).map(({ membership }) => membership)).toEqual([second.id]);
+    const refund = emails.filter(({ subject }) => subject?.includes("à rembourser"));
+    expect(refund).toHaveLength(1);
+    expect(refund[0]?.to).toBe(member.email);
+    expect(refund[0]?.text).toContain(first.orderReference);
+    expect(refund[0]?.attachments).toBeUndefined();
+    // Not even if somebody asks for one, and the daily step leaves it out.
+    expect(await issueReceipt(payload, first.id)).toBe(false);
+    expect(await queueMissingReceipts(payload, new Date(Date.now() + 2 * DAY_MS))).toBe(0);
+  });
+});
+
+describe("the daily step", () => {
+  const tomorrow = () => new Date(Date.now() + DAY_MS);
+
+  /** Only this test's own membership: the others of the file have lost their receipts to the clean-up. */
+  const missing = async (membership: Membership, now: Date) => {
+    await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+    await queueMissingReceipts(payload, now);
+    return (await jobs()).filter(
+      ({ input }) => (input as { membershipId: number }).membershipId === membership.id,
+    );
+  };
+
+  it("queues a missing receipt again, but not one that was just paid", async () => {
+    const membership = await paid();
+    expect(await missing(membership, new Date())).toEqual([]);
+    expect(await missing(membership, tomorrow())).toMatchObject([
+      { taskSlug: "issueMembershipReceipt" },
+    ]);
+  });
+
+  it("queues an email that never left, for a week; never one that did", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    expect(await missing(membership, tomorrow())).toMatchObject([{ taskSlug: "membershipEmail" }]);
+    expect(await missing(membership, new Date(Date.now() + 8 * DAY_MS))).toEqual([]);
+    await missing(membership, tomorrow());
+    await runJobs();
+    expect(await missing(membership, tomorrow())).toEqual([]);
+  });
+});
+
+describe("downloading", () => {
+  const download = async (user: ActingUser | null, id: number | string) => {
+    acting.user = user;
+    return GET(new Request("http://careerboost.localhost:3000/x"), {
+      params: Promise.resolve({ id: String(id) }),
+    });
+  };
+
+  it("the member, the association's managers and super admins; 404 for anybody and anything else", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    const receipt = await receiptOf(membership);
+    for (const user of [member, staff.manager, staff.admin]) {
+      const response = await download(user, receipt.id);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+      expect(Buffer.from(await response.arrayBuffer()).toString("base64")).toBe(receipt.pdf);
+    }
+    const refusals: Response[] = [];
+    for (const user of [null, await newMember(), staff.editor, staff.academy, staff.trainer]) {
+      refusals.push(await download(user, receipt.id));
+    }
+    for (const id of [999_999, "0", "1 OR 1", "99999999999"]) {
+      refusals.push(await download(member, id));
+    }
+    for (const response of refusals) {
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe("");
+      expect([...response.headers]).toEqual([["cache-control", "private, no-store"]]);
+    }
+  });
+
+  it("does not exist on the academy's site", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    request.host = "upwilling.localhost:3000";
+    await expect(download(member, (await receiptOf(membership)).id)).rejects.toMatchObject({
+      digest: expect.stringContaining("404") as string,
+    });
+  });
+
+  it("the API never gives the file, and nobody writes a receipt", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    const { id } = await receiptOf(membership);
+    for (const user of [member, staff.manager, staff.admin]) {
+      const as = { collection: "membership-receipts", user, overrideAccess: false } as const;
+      const seen = await payload.find({ ...as, where: { id: { equals: id } }, depth: 0 });
+      expect(seen.docs).toHaveLength(1);
+      expect(seen.docs[0]).not.toHaveProperty("pdf");
+      await expect(payload.update({ ...as, id, data: { number: "CB-1" } })).rejects.toThrow();
+      await expect(payload.delete({ ...as, id })).rejects.toThrow();
+    }
+  });
+
+  it("the account lists its receipt; the export gives its number", async () => {
+    const membership = await paid();
+    await issueReceipt(payload, membership.id);
+    const { id, number } = await receiptOf(membership);
+    const overview = await findMembershipOverview(payload, tenantId.careerboost, member);
+    expect(overview.memberships[0]?.receipt).toEqual({ id, number });
+    const exported = await exportMemberships(payload, tenantId.careerboost, member.id);
+    expect(exported[0]?.receiptNumber).toBe(number);
+    // Somebody without any membership.
+    const other = await findMembershipOverview(payload, tenantId.careerboost, await newMember());
+    expect(other.memberships).toEqual([]);
+  });
+});
+
+describe("in production, while the association's details are missing", () => {
+  it("no payment opens; one already made is recorded", async () => {
+    await start();
+    await setLegal({ ...LEGAL, registration: "  " });
+    const other = await newMember();
+    expect(await start(other, "Autre Exemple", "production")).toEqual({
+      ok: false,
+      reason: "notReady",
+    });
+    expect(await membershipsOf(other)).toEqual([]);
+    const [membership] = await membershipsOf(member);
+    if (membership === undefined) {
+      throw new Error("a membership was expected");
+    }
+    await confirm(membership);
+    expect((await membershipsOf(member)).map(({ status }) => status)).toEqual(["active"]);
+  });
+
+  it("the switch says what to fill in", () => {
+    const check = (isOn: boolean, legal: Partial<typeof LEGAL>, deployEnv = "production") =>
+      checkMembershipSwitch(isOn, legal, deployEnv);
+    expect(check(true, { entityName: "Association Exemple" })).toContain(
+      "adresse du siège, immatriculation",
+    );
+    expect(check(true, LEGAL)).toBe(true);
+    expect(check(false, {})).toBe(true);
+    expect(check(true, {}, "recette")).toBe(true);
+  });
+});

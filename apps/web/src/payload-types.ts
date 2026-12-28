@@ -13,53 +13,53 @@
  * via the `definition` "supportedTimezones".
  */
 export type SupportedTimezones =
-  | 'Pacific/Midway'
-  | 'Pacific/Niue'
-  | 'Pacific/Honolulu'
-  | 'Pacific/Rarotonga'
-  | 'America/Anchorage'
-  | 'Pacific/Gambier'
-  | 'America/Los_Angeles'
-  | 'America/Tijuana'
-  | 'America/Denver'
-  | 'America/Phoenix'
-  | 'America/Chicago'
-  | 'America/Guatemala'
-  | 'America/New_York'
-  | 'America/Bogota'
-  | 'America/Caracas'
-  | 'America/Santiago'
-  | 'America/Buenos_Aires'
-  | 'America/Sao_Paulo'
-  | 'Atlantic/South_Georgia'
-  | 'Atlantic/Azores'
-  | 'Atlantic/Cape_Verde'
-  | 'Europe/London'
-  | 'Europe/Berlin'
-  | 'Africa/Lagos'
-  | 'Europe/Athens'
-  | 'Africa/Cairo'
-  | 'Europe/Moscow'
-  | 'Asia/Riyadh'
-  | 'Asia/Dubai'
-  | 'Asia/Baku'
-  | 'Asia/Karachi'
-  | 'Asia/Tashkent'
-  | 'Asia/Calcutta'
-  | 'Asia/Dhaka'
-  | 'Asia/Almaty'
-  | 'Asia/Jakarta'
-  | 'Asia/Bangkok'
-  | 'Asia/Shanghai'
-  | 'Asia/Singapore'
-  | 'Asia/Tokyo'
-  | 'Asia/Seoul'
-  | 'Australia/Brisbane'
-  | 'Australia/Sydney'
-  | 'Pacific/Guam'
-  | 'Pacific/Noumea'
-  | 'Pacific/Auckland'
-  | 'Pacific/Fiji';
+  | "Pacific/Midway"
+  | "Pacific/Niue"
+  | "Pacific/Honolulu"
+  | "Pacific/Rarotonga"
+  | "America/Anchorage"
+  | "Pacific/Gambier"
+  | "America/Los_Angeles"
+  | "America/Tijuana"
+  | "America/Denver"
+  | "America/Phoenix"
+  | "America/Chicago"
+  | "America/Guatemala"
+  | "America/New_York"
+  | "America/Bogota"
+  | "America/Caracas"
+  | "America/Santiago"
+  | "America/Buenos_Aires"
+  | "America/Sao_Paulo"
+  | "Atlantic/South_Georgia"
+  | "Atlantic/Azores"
+  | "Atlantic/Cape_Verde"
+  | "Europe/London"
+  | "Europe/Berlin"
+  | "Africa/Lagos"
+  | "Europe/Athens"
+  | "Africa/Cairo"
+  | "Europe/Moscow"
+  | "Asia/Riyadh"
+  | "Asia/Dubai"
+  | "Asia/Baku"
+  | "Asia/Karachi"
+  | "Asia/Tashkent"
+  | "Asia/Calcutta"
+  | "Asia/Dhaka"
+  | "Asia/Almaty"
+  | "Asia/Jakarta"
+  | "Asia/Bangkok"
+  | "Asia/Shanghai"
+  | "Asia/Singapore"
+  | "Asia/Tokyo"
+  | "Asia/Seoul"
+  | "Australia/Brisbane"
+  | "Australia/Sydney"
+  | "Pacific/Guam"
+  | "Pacific/Noumea"
+  | "Pacific/Auckland"
+  | "Pacific/Fiji";
 
 export interface Config {
   auth: {
@@ -69,65 +69,68 @@ export interface Config {
   collections: {
     users: User;
     tenants: Tenant;
-    'site-settings': SiteSetting;
+    "site-settings": SiteSetting;
     pages: Page;
     trainings: Training;
-    'trainer-profiles': TrainerProfile;
+    "trainer-profiles": TrainerProfile;
     media: Media;
-    'form-submissions': FormSubmission;
-    'public-sessions': PublicSession;
-    'seat-reservations': SeatReservation;
+    "form-submissions": FormSubmission;
+    "public-sessions": PublicSession;
+    "seat-reservations": SeatReservation;
     navigation: Navigation;
     redirects: Redirect;
     news: News;
     orders: Order;
-    'stripe-events': StripeEvent;
-    'commerce-settings': CommerceSetting;
-    'membership-plans': MembershipPlan;
+    "stripe-events": StripeEvent;
+    "commerce-settings": CommerceSetting;
+    "membership-plans": MembershipPlan;
     memberships: Membership;
-    'analytics-events': AnalyticsEvent;
+    "membership-receipts": MembershipReceipt;
+    "analytics-events": AnalyticsEvent;
     documents: Document;
-    'payload-kv': PayloadKv;
-    'payload-jobs': PayloadJob;
-    'payload-locked-documents': PayloadLockedDocument;
-    'payload-preferences': PayloadPreference;
-    'payload-migrations': PayloadMigration;
+    "payload-kv": PayloadKv;
+    "payload-jobs": PayloadJob;
+    "payload-locked-documents": PayloadLockedDocument;
+    "payload-preferences": PayloadPreference;
+    "payload-migrations": PayloadMigration;
   };
   collectionsJoins: {};
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     tenants: TenantsSelect<false> | TenantsSelect<true>;
-    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    "site-settings": SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     trainings: TrainingsSelect<false> | TrainingsSelect<true>;
-    'trainer-profiles': TrainerProfilesSelect<false> | TrainerProfilesSelect<true>;
+    "trainer-profiles": TrainerProfilesSelect<false> | TrainerProfilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
-    'public-sessions': PublicSessionsSelect<false> | PublicSessionsSelect<true>;
-    'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
+    "form-submissions": FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    "public-sessions": PublicSessionsSelect<false> | PublicSessionsSelect<true>;
+    "seat-reservations": SeatReservationsSelect<false> | SeatReservationsSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
-    'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
-    'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
-    'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
+    "stripe-events": StripeEventsSelect<false> | StripeEventsSelect<true>;
+    "commerce-settings": CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
+    "membership-plans": MembershipPlansSelect<false> | MembershipPlansSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
-    'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
+    "membership-receipts": MembershipReceiptsSelect<false> | MembershipReceiptsSelect<true>;
+    "analytics-events": AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
-    'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
+    "payload-jobs": PayloadJobsSelect<false> | PayloadJobsSelect<true>;
+    "payload-locked-documents":
+      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    "payload-preferences": PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    "payload-migrations": PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('fr' | 'en') | ('fr' | 'en')[];
+  fallbackLocale: ("false" | "none" | "null") | false | null | ("fr" | "en") | ("fr" | "en")[];
   globals: {};
   globalsSelect: {};
-  locale: 'fr' | 'en';
+  locale: "fr" | "en";
   widgets: {
     collections: CollectionsWidget;
   };
@@ -138,6 +141,8 @@ export interface Config {
       revalidate: TaskRevalidate;
       seatNotification: TaskSeatNotification;
       processStripeEvent: TaskProcessStripeEvent;
+      issueMembershipReceipt: TaskIssueMembershipReceipt;
+      membershipEmail: TaskMembershipEmail;
       inline: {
         input: unknown;
         output: unknown;
@@ -176,14 +181,14 @@ export interface User {
   /**
    * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous.
    */
-  roles?: ('superAdmin' | 'staff' | 'trainer')[] | null;
+  roles?: ("superAdmin" | "staff" | "trainer")[] | null;
   /**
    * Sites sur lesquels ce compte travaille (rôle « Équipe »), avec son niveau sur chacun.
    */
   tenants?:
     | {
         tenant: number | Tenant;
-        role: 'editor' | 'manager';
+        role: "editor" | "manager";
         id?: string | null;
       }[]
     | null;
@@ -207,7 +212,7 @@ export interface User {
       }[]
     | null;
   password?: string | null;
-  collection: 'users';
+  collection: "users";
 }
 /**
  * Les deux sites servis par l'application. Ils sont créés par l'équipe technique.
@@ -218,7 +223,7 @@ export interface User {
 export interface Tenant {
   id: number;
   name: string;
-  slug: 'upwilling' | 'careerboost';
+  slug: "upwilling" | "careerboost";
   updatedAt: string;
   createdAt: string;
 }
@@ -322,8 +327,8 @@ export interface Page {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -367,7 +372,7 @@ export interface Page {
   slug: string;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  _status?: ("draft" | "published") | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -422,14 +427,14 @@ export interface HeroBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'hero';
+  blockType: "hero";
 }
 /**
  * Images et fichiers publics du site sélectionné, visibles par tous les visiteurs.
@@ -494,8 +499,8 @@ export interface RichTextBlock {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -504,14 +509,14 @@ export interface RichTextBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'richText';
+  blockType: "richText";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -533,26 +538,26 @@ export interface FeaturesBlock {
      */
     icon?:
       | (
-          | 'award'
-          | 'book'
-          | 'calendar'
-          | 'check'
-          | 'clock'
-          | 'compass'
-          | 'cpu'
-          | 'flask'
-          | 'git'
-          | 'graduation'
-          | 'handshake'
-          | 'heart'
-          | 'help'
-          | 'lightbulb'
-          | 'mapPin'
-          | 'message'
-          | 'puzzle'
-          | 'target'
-          | 'terminal'
-          | 'users'
+          | "award"
+          | "book"
+          | "calendar"
+          | "check"
+          | "clock"
+          | "compass"
+          | "cpu"
+          | "flask"
+          | "git"
+          | "graduation"
+          | "handshake"
+          | "heart"
+          | "help"
+          | "lightbulb"
+          | "mapPin"
+          | "message"
+          | "puzzle"
+          | "target"
+          | "terminal"
+          | "users"
         )
       | null;
     title: string;
@@ -566,14 +571,14 @@ export interface FeaturesBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'features';
+  blockType: "features";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -617,14 +622,14 @@ export interface AudienceTracksBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'audienceTracks';
+  blockType: "audienceTracks";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -655,14 +660,14 @@ export interface StepsBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'steps';
+  blockType: "steps";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -689,14 +694,14 @@ export interface StatsBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted' | 'primary') | null;
+  background?: ("surface" | "muted" | "primary") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'stats';
+  blockType: "stats";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -753,14 +758,14 @@ export interface PricingBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'pricing';
+  blockType: "pricing";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -782,26 +787,26 @@ export interface PainPointsBlock {
      */
     icon?:
       | (
-          | 'award'
-          | 'book'
-          | 'calendar'
-          | 'check'
-          | 'clock'
-          | 'compass'
-          | 'cpu'
-          | 'flask'
-          | 'git'
-          | 'graduation'
-          | 'handshake'
-          | 'heart'
-          | 'help'
-          | 'lightbulb'
-          | 'mapPin'
-          | 'message'
-          | 'puzzle'
-          | 'target'
-          | 'terminal'
-          | 'users'
+          | "award"
+          | "book"
+          | "calendar"
+          | "check"
+          | "clock"
+          | "compass"
+          | "cpu"
+          | "flask"
+          | "git"
+          | "graduation"
+          | "handshake"
+          | "heart"
+          | "help"
+          | "lightbulb"
+          | "mapPin"
+          | "message"
+          | "puzzle"
+          | "target"
+          | "terminal"
+          | "users"
         )
       | null;
     title: string;
@@ -811,14 +816,14 @@ export interface PainPointsBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'painPoints';
+  blockType: "painPoints";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -856,14 +861,14 @@ export interface TestimonialsBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'testimonials';
+  blockType: "testimonials";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -887,14 +892,14 @@ export interface FaqBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'faq';
+  blockType: "faq";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -916,26 +921,26 @@ export interface LogoStripBlock {
      */
     icon?:
       | (
-          | 'award'
-          | 'book'
-          | 'calendar'
-          | 'check'
-          | 'clock'
-          | 'compass'
-          | 'cpu'
-          | 'flask'
-          | 'git'
-          | 'graduation'
-          | 'handshake'
-          | 'heart'
-          | 'help'
-          | 'lightbulb'
-          | 'mapPin'
-          | 'message'
-          | 'puzzle'
-          | 'target'
-          | 'terminal'
-          | 'users'
+          | "award"
+          | "book"
+          | "calendar"
+          | "check"
+          | "clock"
+          | "compass"
+          | "cpu"
+          | "flask"
+          | "git"
+          | "graduation"
+          | "handshake"
+          | "heart"
+          | "help"
+          | "lightbulb"
+          | "mapPin"
+          | "message"
+          | "puzzle"
+          | "target"
+          | "terminal"
+          | "users"
         )
       | null;
     id?: string | null;
@@ -943,14 +948,14 @@ export interface LogoStripBlock {
   /**
    * Facultatif. Sans choix, le fond habituel de ce bloc est utilisé.
    */
-  background?: ('surface' | 'muted') | null;
+  background?: ("surface" | "muted") | null;
   /**
    * Facultatif. Un mot (par exemple « contact ») pour qu'un lien « #contact » mène à ce bloc.
    */
   anchor?: string | null;
   id?: string | null;
   blockName?: string | null;
-  blockType: 'logoStrip';
+  blockType: "logoStrip";
 }
 /**
  * Formations du catalogue de l’académie. Une formation n’est visible sur le site qu’une fois publiée.
@@ -970,9 +975,9 @@ export interface Training {
    * Une ou deux phrases, affichées dans le catalogue (300 caractères au plus).
    */
   summary: string;
-  theme: 'embeddedLinux' | 'buildSystems' | 'realTime' | 'programming';
-  level: 'beginner' | 'intermediate' | 'advanced';
-  format: 'onSite' | 'remote' | 'hybrid';
+  theme: "embeddedLinux" | "buildSystems" | "realTime" | "programming";
+  level: "beginner" | "intermediate" | "advanced";
+  format: "onSite" | "remote" | "hybrid";
   /**
    * Durée totale de la formation, par exemple 14 pour deux jours de 7 heures.
    */
@@ -996,8 +1001,8 @@ export interface Training {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -1014,8 +1019,8 @@ export interface Training {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -1032,8 +1037,8 @@ export interface Training {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -1045,7 +1050,7 @@ export interface Training {
   trainer?: (number | null) | TrainerProfile;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  _status?: ("draft" | "published") | null;
 }
 /**
  * Présentation publique des formateurs. Tout ce qui est écrit ici devient visible par tous après « Publier » : n’y mettez ni adresse e-mail, ni téléphone, ni information privée, et publiez avec l’accord de la personne.
@@ -1083,8 +1088,8 @@ export interface TrainerProfile {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -1092,7 +1097,7 @@ export interface TrainerProfile {
   };
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  _status?: ("draft" | "published") | null;
 }
 /**
  * Demandes envoyées depuis les formulaires du site. Chaque message est supprimé automatiquement 12 mois après sa réception.
@@ -1103,12 +1108,12 @@ export interface TrainerProfile {
 export interface FormSubmission {
   id: number;
   tenant?: (number | null) | Tenant;
-  status: 'new' | 'inProgress' | 'done';
+  status: "new" | "inProgress" | "done";
   /**
    * Nouvelle → Devis envoyé → Acceptée ou Refusée. Une demande peut aussi être refusée sans devis. Pour corriger une erreur, revenez à l’étape précédente.
    */
-  requestStatus?: ('new' | 'quoteSent' | 'accepted' | 'refused') | null;
-  kind: 'contact' | 'volunteer' | 'inCompanyRequest';
+  requestStatus?: ("new" | "quoteSent" | "accepted" | "refused") | null;
+  kind: "contact" | "volunteer" | "inCompanyRequest";
   name?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -1116,8 +1121,8 @@ export interface FormSubmission {
   participants?: number | null;
   training?: (number | null) | Training;
   subject?: string | null;
-  interests?: ('mentoring' | 'events' | 'communication' | 'admin' | 'other')[] | null;
-  availability?: ('occasional' | 'monthly' | 'weekly') | null;
+  interests?: ("mentoring" | "events" | "communication" | "admin" | "other")[] | null;
+  availability?: ("occasional" | "monthly" | "weekly") | null;
   message?: string | null;
   anonymizedAt?: string | null;
   dedupeKey?: string | null;
@@ -1136,15 +1141,15 @@ export interface PublicSession {
   /**
    * « Annulée » annule aussi toutes les réservations et prévient les participants par e-mail. C’est définitif.
    */
-  status: 'draft' | 'open' | 'cancelled';
+  status: "draft" | "open" | "cancelled";
   /**
    * Ne peut plus être changée une fois la session enregistrée.
    */
   training: number | Training;
   startsAt: string;
-  startsAt_tz: 'Europe/Paris';
+  startsAt_tz: "Europe/Paris";
   endsAt: string;
-  endsAt_tz: 'Europe/Paris';
+  endsAt_tz: "Europe/Paris";
   /**
    * Visible sur le site, par exemple « Paris 12e » ou « À distance ». N’y mettez pas de lien de visioconférence.
    */
@@ -1165,7 +1170,7 @@ export interface PublicSession {
 export interface SeatReservation {
   id: number;
   tenant?: (number | null) | Tenant;
-  status: 'held' | 'waitlisted' | 'offered' | 'confirmed' | 'released' | 'expired';
+  status: "held" | "waitlisted" | "offered" | "confirmed" | "released" | "expired";
   session: number | PublicSession;
   participant?: (number | null) | User;
   participantEmail?: string | null;
@@ -1291,8 +1296,8 @@ export interface News {
         version: number;
         [k: string]: unknown;
       }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      direction: ("ltr" | "rtl") | null;
+      format: "left" | "start" | "center" | "right" | "end" | "justify" | "";
       indent: number;
       version: number;
     };
@@ -1312,7 +1317,7 @@ export interface News {
   highlightOnOtherSite?: boolean | null;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
+  _status?: ("draft" | "published") | null;
 }
 /**
  * L’état d’une commande change seulement quand Stripe confirme le paiement.
@@ -1324,7 +1329,7 @@ export interface Order {
   id: number;
   tenant?: (number | null) | Tenant;
   reference: string;
-  status: 'awaiting_payment' | 'processing' | 'paid' | 'payment_failed' | 'cancelled';
+  status: "awaiting_payment" | "processing" | "paid" | "payment_failed" | "cancelled";
   items: {
     label: string;
     quantity: number;
@@ -1370,7 +1375,7 @@ export interface CommerceSetting {
   tenant?: (number | null) | Tenant;
   confirmed?: boolean | null;
   confirmedBy?: string | null;
-  vatRegime: 'exempt_training' | 'not_applicable' | 'standard';
+  vatRegime: "exempt_training" | "not_applicable" | "standard";
   vatMention: string;
   paymentTermsDays: number;
   withdrawalDays: number;
@@ -1412,7 +1417,7 @@ export interface MembershipPlan {
 export interface Membership {
   id: number;
   tenant?: (number | null) | Tenant;
-  status: 'pending_payment' | 'active' | 'expired' | 'cancelled';
+  status: "pending_payment" | "active" | "expired" | "cancelled";
   /**
    * Payée alors que la personne avait déjà une adhésion active, ou plus de compte : rien n’a été activé ni prolongé.
    */
@@ -1432,6 +1437,38 @@ export interface Membership {
   createdAt: string;
 }
 /**
+ * Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, le bouton « Aperçu » ouvre le PDF.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-receipts".
+ */
+export interface MembershipReceipt {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  number: string;
+  payerName: string;
+  issuedAt: string;
+  /**
+   * Vide : l’e-mail n’est pas encore parti.
+   */
+  emailedAt?: string | null;
+  membership: number | Membership;
+  year: number;
+  sequence: number;
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1440,7 +1477,7 @@ export interface Membership {
 export interface AnalyticsEvent {
   id: number;
   tenant?: (number | null) | Tenant;
-  eventName: 'volunteer_application_received' | 'contact_message_received';
+  eventName: "volunteer_application_received" | "contact_message_received";
   occurredAt: string;
   properties?:
     | {
@@ -1465,7 +1502,7 @@ export interface Document {
    * Tel qu’affiché dans la liste, par exemple « Statuts 2027 ».
    */
   title: string;
-  category: 'statutes' | 'generalMeetings' | 'activityReports' | 'financialReports' | 'other';
+  category: "statutes" | "generalMeetings" | "activityReports" | "financialReports" | "other";
   /**
    * Affichée dans la liste, où les plus récents viennent d’abord.
    */
@@ -1555,7 +1592,14 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent';
+        taskSlug:
+          | "inline"
+          | "sendEmail"
+          | "revalidate"
+          | "seatNotification"
+          | "processStripeEvent"
+          | "issueMembershipReceipt"
+          | "membershipEmail";
         taskID: string;
         input?:
           | {
@@ -1575,7 +1619,7 @@ export interface PayloadJob {
           | number
           | boolean
           | null;
-        state: 'failed' | 'succeeded';
+        state: "failed" | "succeeded";
         error?:
           | {
               [k: string]: unknown;
@@ -1588,7 +1632,17 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent') | null;
+  taskSlug?:
+    | (
+        | "inline"
+        | "sendEmail"
+        | "revalidate"
+        | "seatNotification"
+        | "processStripeEvent"
+        | "issueMembershipReceipt"
+        | "membershipEmail"
+      )
+    | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -1603,88 +1657,92 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
+        relationTo: "users";
         value: number | User;
       } | null)
     | ({
-        relationTo: 'tenants';
+        relationTo: "tenants";
         value: number | Tenant;
       } | null)
     | ({
-        relationTo: 'site-settings';
+        relationTo: "site-settings";
         value: number | SiteSetting;
       } | null)
     | ({
-        relationTo: 'pages';
+        relationTo: "pages";
         value: number | Page;
       } | null)
     | ({
-        relationTo: 'trainings';
+        relationTo: "trainings";
         value: number | Training;
       } | null)
     | ({
-        relationTo: 'trainer-profiles';
+        relationTo: "trainer-profiles";
         value: number | TrainerProfile;
       } | null)
     | ({
-        relationTo: 'media';
+        relationTo: "media";
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'form-submissions';
+        relationTo: "form-submissions";
         value: number | FormSubmission;
       } | null)
     | ({
-        relationTo: 'public-sessions';
+        relationTo: "public-sessions";
         value: number | PublicSession;
       } | null)
     | ({
-        relationTo: 'seat-reservations';
+        relationTo: "seat-reservations";
         value: number | SeatReservation;
       } | null)
     | ({
-        relationTo: 'navigation';
+        relationTo: "navigation";
         value: number | Navigation;
       } | null)
     | ({
-        relationTo: 'redirects';
+        relationTo: "redirects";
         value: number | Redirect;
       } | null)
     | ({
-        relationTo: 'news';
+        relationTo: "news";
         value: number | News;
       } | null)
     | ({
-        relationTo: 'orders';
+        relationTo: "orders";
         value: number | Order;
       } | null)
     | ({
-        relationTo: 'stripe-events';
+        relationTo: "stripe-events";
         value: number | StripeEvent;
       } | null)
     | ({
-        relationTo: 'commerce-settings';
+        relationTo: "commerce-settings";
         value: number | CommerceSetting;
       } | null)
     | ({
-        relationTo: 'membership-plans';
+        relationTo: "membership-plans";
         value: number | MembershipPlan;
       } | null)
     | ({
-        relationTo: 'memberships';
+        relationTo: "memberships";
         value: number | Membership;
       } | null)
     | ({
-        relationTo: 'analytics-events';
+        relationTo: "membership-receipts";
+        value: number | MembershipReceipt;
+      } | null)
+    | ({
+        relationTo: "analytics-events";
         value: number | AnalyticsEvent;
       } | null)
     | ({
-        relationTo: 'documents';
+        relationTo: "documents";
         value: number | Document;
       } | null);
   globalSlug?: string | null;
   user: {
-    relationTo: 'users';
+    relationTo: "users";
     value: number | User;
   };
   updatedAt: string;
@@ -1697,7 +1755,7 @@ export interface PayloadLockedDocument {
 export interface PayloadPreference {
   id: number;
   user: {
-    relationTo: 'users';
+    relationTo: "users";
     value: number | User;
   };
   key?: string | null;
@@ -2403,6 +2461,24 @@ export interface MembershipsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-receipts_select".
+ */
+export interface MembershipReceiptsSelect<T extends boolean = true> {
+  tenant?: T;
+  number?: T;
+  payerName?: T;
+  issuedAt?: T;
+  emailedAt?: T;
+  membership?: T;
+  year?: T;
+  sequence?: T;
+  content?: T;
+  pdf?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events_select".
  */
 export interface AnalyticsEventsSelect<T extends boolean = true> {
@@ -2510,7 +2586,7 @@ export interface CollectionsWidget {
   data?: {
     [k: string]: unknown;
   };
-  width: 'full';
+  width: "full";
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2520,14 +2596,14 @@ export interface TaskSendEmail {
   input: {
     to: string;
     template:
-      | 'test'
-      | 'verifyEmail'
-      | 'accountExists'
-      | 'resetPassword'
-      | 'contactReceived'
-      | 'volunteerReceived'
-      | 'inCompanyRequestReceived';
-    site: 'upwilling' | 'careerboost';
+      | "test"
+      | "verifyEmail"
+      | "accountExists"
+      | "resetPassword"
+      | "contactReceived"
+      | "volunteerReceived"
+      | "inCompanyRequestReceived";
+    site: "upwilling" | "careerboost";
     url?: string | null;
     reference?: string | null;
   };
@@ -2541,7 +2617,7 @@ export interface TaskSendEmail {
  */
 export interface TaskRevalidate {
   input: {
-    site: 'upwilling' | 'careerboost';
+    site: "upwilling" | "careerboost";
     tags: string[];
   };
   output?: unknown;
@@ -2553,7 +2629,7 @@ export interface TaskRevalidate {
 export interface TaskSeatNotification {
   input: {
     reservationId: number;
-    message: 'held' | 'waitlisted' | 'offered' | 'expired' | 'sessionCancelled';
+    message: "held" | "waitlisted" | "offered" | "expired" | "sessionCancelled";
   };
   output: {
     sent: boolean;
@@ -2571,13 +2647,37 @@ export interface TaskProcessStripeEvent {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskIssueMembershipReceipt".
+ */
+export interface TaskIssueMembershipReceipt {
+  input: {
+    membershipId: number;
+  };
+  output: {
+    issued: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskMembershipEmail".
+ */
+export interface TaskMembershipEmail {
+  input: {
+    membershipId: number;
+    message: "receipt" | "refund";
+  };
+  output: {
+    sent: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "auth".
  */
 export interface Auth {
   [k: string]: unknown;
 }
 
-
-declare module 'payload' {
+declare module "payload" {
   export interface GeneratedTypes extends Config {}
 }
