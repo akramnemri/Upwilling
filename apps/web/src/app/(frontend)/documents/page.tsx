@@ -67,7 +67,7 @@ export default async function DocumentsPage() {
         </Container>
       </Section>
       {categories.map(({ value, label, items }) => (
-        <DocumentList key={value} title={label} items={items} />
+        <DocumentList key={value} title={label} items={items} width="xl" />
       ))}
     </BreadcrumbLayout>
   );
