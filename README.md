@@ -141,6 +141,8 @@ the `app_test` database from the migrations on every run, so they never touch yo
 
 End-to-end tests read site pages from the `app_test` database (Task 3.2): start the local PostgreSQL and run
 `pnpm test` (or `pnpm --filter @upwilling/web seed` with `DATABASE_URL` pointing at `app_test`) before `pnpm e2e`.
+If the image of the blocks page is missing, `pnpm test` kept its record without its file: empty `app_test`, migrate and seed
+it again, as CI does (`.github/workflows/ci.yml`).
 
 End-to-end tests run the **production build** with `next start` on port 3100 (`DEPLOY_ENV=local`), so they do not
 clash with `pnpm dev` on 3000. They open the local hosts (`upwilling.localhost:3100`, …) in Chromium. Install the
