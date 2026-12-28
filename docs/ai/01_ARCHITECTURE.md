@@ -67,7 +67,7 @@ Format: context, decision, consequences, revisit-when.
 | 007 | Background jobs: Payload Jobs Queue (stored in Postgres), executed by the worker container | No Redis, no extra broker | Job volume or latency needs grow |
 | 008 | Media, private files and backups on Cloudflare R2; app containers are stateless | Enables future replicas; cheap | — |
 | 009 | Content source of truth = Payload (structured blocks), with Markdown import and scheduled Markdown export | Trainers are non-developers and need draft/review/publish; portability kept via export | — |
-| 010 | Analytics: self-hosted Umami (cookieless, configured for CNIL consent exemption, self-assessed) + server-side domain events; Metabase deferred to Milestone 9 | Lightweight (~2 KB script vs ~46 KB), runs on our Postgres, no PHP/MariaDB | If the PO requires vendor-provided CNIL documentation → switch to Matomo behind the same `analytics` module |
+| 010, 028 | Analytics: our own daily page counters (no visitor data) + server-side domain events; Metabase deferred to Milestone 9 | Umami's settings alone cannot meet the CNIL criteria; nothing more to run | If the PO wants visitor statistics → consent banner, or Matomo behind the same `analytics` module |
 | 011 | Payments: Stripe, **two separate Stripe accounts** (academy company, association) | Two legal entities must not mix revenue | — |
 | 012 | Email: Brevo transactional, sent only from worker jobs; Mailpit locally | Free tier, never blocks requests | Volume > free tier |
 | 013 | Error tracking: Sentry free tier, EU data region, PII scrubbing; external uptime monitor | Cheap, independent from the VPS | — |
@@ -101,7 +101,7 @@ Upwilling/
 │  ├─ config/                      shared tsconfig, eslint, prettier presets
 │  └─ design-system/               tokens (base + brands), generated CSS, React components, brand assets
 ├─ infra/
-│  ├─ local/compose.yaml           postgres, mailpit, (umami)
+│  ├─ local/compose.yaml           postgres, mailpit
 │  └─ server/                      compose.production.yaml, compose.recette.yaml, Caddyfile, scripts/
 ├─ docs/
 │  ├─ ai/                          these prompts
@@ -110,7 +110,7 @@ Upwilling/
 │  ├─ phase0/                      Essai reports
 │  ├─ runbooks/                    server setup, deploy, rollback, restore, incident
 │  ├─ analytics/                   event catalogue, CNIL self-assessment
-│  ├─ integrations/                stripe.md, brevo.md, umami.md, r2.md (verified requirements)
+│  ├─ integrations/                stripe.md, brevo.md, r2.md (verified requirements)
 │  └─ sources/                     source PDFs (human)
 ├─ .github/workflows/
 ├─ turbo.json
@@ -133,14 +133,13 @@ Reserved for later, do NOT create now: `apps/vlab/`, `packages/auth/` (token ver
 | `web-careerboost` | app | `APP_ROLE=web`, `SITE=careerboost` | `careerboost.upwilling.fr` | Same |
 | `cms` | app | `APP_ROLE=cms` | `admin.upwilling.fr` (Payload admin + API), `hooks.upwilling.fr` (webhooks only) | Editors never slow down public sites |
 | `worker` | app | `APP_ROLE=worker` | Nothing (no HTTP except an internal health port if needed) | Runs the Payload Jobs Queue: emails, PDFs, webhook processing, exports, retention |
-| `postgres` | postgres (pinned major) | — | Databases `app`, `umami` (later `analytics`) | Not exposed publicly |
-| `umami` | umami | — | Umami dashboard (behind Cloudflare Access) + tracker endpoint | Tracker proxied first-party through each site path |
+| `postgres` | postgres (pinned major) | — | Database `app` (later `analytics`) | Not exposed publicly |
 
 Recette runs the same set as a separate compose project (`upwilling-recette`) with its own Postgres
 container, its own volumes, its own secrets and lower memory limits.
 
 Starting memory limits (tune after measurement): web 384–512 MB each, cms 512 MB, worker 384 MB,
-postgres 1 GB, umami 256 MB, caddy 64 MB; recette roughly 60 % of these.
+postgres 1 GB, caddy 64 MB; recette roughly 60 % of these.
 Metabase (M9) adds ~1.5 GB. An 8 GB VPS fits all of this; move to 16 GB when VLAB or load arrives.
 
 ### 5.2 Hostnames
@@ -153,7 +152,6 @@ Production:
 | `careerboost.upwilling.fr` | `web-careerboost` |
 | `admin.upwilling.fr` | `cms` (behind Cloudflare Access) |
 | `hooks.upwilling.fr` | `cms`, only `/api/webhooks/*`, everything else 404 |
-| `stats.upwilling.fr` | `umami` dashboard (behind Cloudflare Access) |
 | `vlab.upwilling.fr` | not routed by this project |
 
 Recette: same structure on a **separate registrable domain** chosen by the human
@@ -204,7 +202,7 @@ tag keys are a slug, `*` (a site's whole collection) or `settings`; the shared s
   Not tenant-scoped: `users`, `tenants`.
 - Staff users are assigned to one or more tenants. A Career Boost volunteer editor never sees academy data (Essai 4 criterion).
 - Per-tenant settings (tenant-scoped settings document): site name, logos, contact addresses, email sender name,
-  social links, Umami website ID, legal entity details (company name, SIRET, address, VAT number,
+  social links, legal entity details (company name, SIRET, address, VAT number,
   training organization declaration number for the academy), feature flags / kill switches.
 - **Secrets are never stored in the database.** Per-tenant secrets are environment variables, e.g.
   `STRIPE_SECRET_KEY__UPWILLING`, `STRIPE_WEBHOOK_SECRET__CAREERBOOST`.
@@ -228,7 +226,7 @@ Each module could later be extracted into its own service because its boundary i
 | `commerce` | orders, Stripe checkout, payments, bank transfer / purchase orders, invoices, credit notes, promo codes | M5 (association minimal) / M7 |
 | `lms` | courses, modules, lessons, enrollments, progress, review workflow, quizzes, certificates | M8–M10 |
 | `notifications` | email templates, sending jobs, delivery logging | M3+ |
-| `analytics` | Umami integration, server-side domain events, exports | M5+ |
+| `analytics` | Page counters, server-side domain events, exports | M5+ |
 
 Module folder:
 
@@ -288,7 +286,7 @@ Rules:
 
 ## 9. Data and persistence
 
-- Production Postgres container with databases `app` and `umami` (later `analytics`). Pin the major version
+- Production Postgres container with database `app` (later `analytics`). Pin the major version
   after checking what Payload's Postgres adapter supports.
 - Every schema change is a committed Payload migration. Development may use schema push locally, but a task that
   changes the schema is not done until its migration exists and runs on a clean database. CI fails on pending schema changes.
@@ -312,7 +310,7 @@ Rules:
 1. **Process level.** Each container has `restart: unless-stopped`, a liveness healthcheck, a memory limit and log rotation.
 2. **Page level.** Every route segment that can fail has an `error.tsx`; a `global-error.tsx` exists; `not-found.tsx` per site.
 3. **Block level.** Independent page blocks that fetch their own data are wrapped in `<Suspense>` plus an error boundary with a small fallback.
-4. **Dependency level.** Every external call (Stripe, Brevo, R2, Umami, future VLAB) has a timeout, a typed error and a fallback.
+4. **Dependency level.** Every external call (Stripe, Brevo, R2, future VLAB) has a timeout, a typed error and a fallback.
 5. **Async by default.** Anything the visitor does not need in the response goes to the jobs queue
    (emails, PDFs, webhook processing, exports, analytics forwarding). Webhooks verify, persist the raw event
    with its unique provider ID, acknowledge fast, then process in a job, idempotently.
@@ -377,17 +375,16 @@ Rules:
 
 ---
 
-## 13. Analytics and measurement (ADR-010)
+## 13. Analytics and measurement (ADR-028)
 
-- **Umami**, self-hosted, cookieless. The tracker script is served first-party (proxied path on each site).
-  Configuration follows the CNIL consent-exemption criteria (strictly audience measurement, publisher's exclusive account,
-  anonymous statistics, limited retention). The CNIL no longer publishes a list of exempt tools: we fill the CNIL
-  self-assessment ourselves in `docs/analytics/cnil-self-assessment.md`. The PO validates it.
+- **Page counters**, in the app database: one number per site, page and day, and one per site, referrer domain and day.
+  No cookie, no visitor, no time of visit; reports are rounded. Nothing is sent to another product. We fill the CNIL
+  self-assessment ourselves in `docs/analytics/cnil-self-assessment.md`. The PO validates it before production.
 - What we do NOT do client-side: link analytics to a user account, e-commerce tracking tied to a visitor,
   session replay, heatmaps, A/B testing. Those fall outside the exemption.
 - **Server-side domain events** cover business funnels (DA-02, DA-03, DA-06): an append-only `analytics_events` table
-  in the app database with `occurred_at`, `tenant`, `event_name`, a pseudonymous subject hash (HMAC with a server secret),
-  and whitelisted properties (no free text, no PII).
+  in the app database with `occurred_at`, `tenant`, `event_name` and whitelisted properties
+  (no free text, no PII, no identifier even hashed: ADR-028).
 - Event names are defined in `docs/analytics/events.md`, which the data analyst validates (Phase 0 §8.3 deliverable).
 - Retention and anonymisation per DA-09 are implemented as scheduled jobs.
 - The separate analytics database, nightly copy and Metabase dashboards come in Milestone 9.

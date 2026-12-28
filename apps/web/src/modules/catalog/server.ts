@@ -1,0 +1,17 @@
+// Server entry of the `catalog` module: services that read the database through Payload (see content/server.ts).
+export { requireCatalogSite } from "./services/catalog-site";
+// What the public pages call: the same reads as below, cached in the web container.
+export {
+  getCatalogPage,
+  getPublishedTrainer,
+  getPublishedTraining,
+} from "./services/cached-catalog";
+export {
+  countPublishedTrainings,
+  findPublishedTraining,
+  findPublishedTrainings,
+  TRAININGS_PER_PAGE,
+  type TrainingCard,
+  type TrainingDetail,
+} from "./services/trainings";
+export { findPublishedTrainer, type TrainerDetail } from "./services/trainers";
