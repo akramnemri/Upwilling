@@ -339,7 +339,7 @@ export interface Page {
     image?: (number | null) | Media;
   };
   /**
-   * Partie de l'adresse après le nom du site, par exemple « a-propos ». « accueil » : la page d'accueil du site. « mentions-legales », « confidentialite » et « cookies » remplacent les modèles de pages légales.
+   * Partie de l'adresse après le nom du site, par exemple « a-propos ». « accueil » : la page d'accueil du site. Pour remplacer le modèle d'une page légale du pied de page, reprenez son adresse, par exemple « mentions-legales ».
    */
   slug: string;
   updatedAt: string;
