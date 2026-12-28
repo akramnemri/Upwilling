@@ -40,7 +40,7 @@ course. The level shown on that row gives a trainer no right on the site's pages
 
 | Task | Place |
 |---|---|
-| 8.2 enrollment, learner access | `access.ts` (a learner rule in `readCourse`, `readCoursePart`), `accessResultOverride` in `payload.config.ts`, files: a checked address passed to `LessonContent` as `hrefOf`. Learners must only get the live row, of a published course |
+| 8.2 enrollment, learner access | `access.ts` (a learner rule in `readCourse`, `readCoursePart`), `accessResultOverride` in `payload.config.ts`, files: a checked address passed to `LessonContent` as `hrefOf`. Learners must only get the live row, of a published course. A paid company order opens the course to its participants through the empty list of `applyOrderToCompanySeats([])` in `payload.config.ts` (Task 7.1) |
 | 8.3 learner pages | `LessonContent`; lists sorted by `position`, then `id` |
 | 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments |
 | 8.5 Markdown | the blocks in `lesson-editor.ts` (add their `jsx` converters); code languages are Markdown names |
