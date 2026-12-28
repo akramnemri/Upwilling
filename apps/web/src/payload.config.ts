@@ -52,8 +52,17 @@ import {
   Tenants,
   Users,
 } from "./modules/core/payload";
+import { requireSite } from "./modules/core/tenancy/missing-site";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
+import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
+import {
+  ACTIVE_PLANS,
+  applyOrderToMembership,
+  MembershipPlans,
+  Memberships,
+  ownMembershipsOnAnySite,
+} from "./modules/membership/payload";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
 
@@ -61,6 +70,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const settings = getPayloadSettings();
 const mediaUpload = typeof Media.upload === "object" ? Media.upload : {};
+const documentsUpload =
+  typeof OfficialDocuments.upload === "object" ? OfficialDocuments.upload : {};
 
 /**
  * Payload CMS (Task 3.1). One configuration for the whole application; collections live in their module
@@ -136,7 +147,11 @@ export default buildConfig({
     Orders,
     StripeEvents,
     CommerceSettings,
+    MembershipPlans,
+    Memberships,
     AnalyticsEvents,
+    // Private unless published: a folder of their own, never the public media one (ADR-029).
+    { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -173,7 +188,13 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask, seatNotificationTask, processStripeEventTask],
+    tasks: [
+      sendEmailTask,
+      revalidateTask,
+      seatNotificationTask,
+      // What each kind of order gives once paid: commerce does not know what it sells.
+      processStripeEventTask([applyOrderToMembership]),
+    ],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -233,8 +254,15 @@ export default buildConfig({
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
         [CommerceSettings.slug]: { isGlobal: true },
+        // Association only (Task 5.5): the collections' own access refuses the academy's staff.
+        [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },
+        [Memberships.slug]: { accessResultOverride: ownMembershipsOnAnySite },
         // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
         [AnalyticsEvents.slug]: {},
+        // Association only (Task 5.7): the collection's own access refuses everybody but its managers.
+        [OfficialDocuments.slug]: {
+          accessResultOverride: visitorAccessForNonStaff(PUBLIC_DOCUMENTS),
+        },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,
@@ -271,6 +299,8 @@ export default buildConfig({
         },
       },
     }),
+    // After the multi-tenant plugin: no content without a site, whatever the admin or the API sent.
+    requireSite,
     // After the multi-tenant plugin: French labels for the site list it adds to accounts.
     frenchSiteListLabels(Users.slug),
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.

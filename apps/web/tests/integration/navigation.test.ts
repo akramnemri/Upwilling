@@ -82,7 +82,12 @@ describe("navigation", () => {
 
   it("shows the default links until the site has its own", async () => {
     const { chrome } = await findSiteFrame("careerboost");
-    expect(chrome.items.map(({ href }) => href)).toEqual(["/", "/actualites", "/benevolat"]);
+    expect(chrome.items.map(({ href }) => href)).toEqual([
+      "/",
+      "/actualites",
+      "/documents",
+      "/benevolat",
+    ]);
   });
 
   it("is written by an editor of the site, for that site only, and refreshes it", async () => {

@@ -35,6 +35,8 @@ export type PayloadSettings = {
   secret: string;
   /** Where uploads are written when R2 is not configured. */
   mediaDir: string;
+  /** Where the official documents are written, private ones included (ADR-029). Never inside `mediaDir`. */
+  documentsDir: string;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
   /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
@@ -47,11 +49,19 @@ export type PayloadSettings = {
 // Default local upload folder: apps/web/media (gitignored). Resolved from the working directory, which is
 // apps/web for `pnpm dev`, the Payload CLI and the tests.
 const DEFAULT_MEDIA_DIR = "media";
+// Same for the official documents: apps/web/documents.
+const DEFAULT_DOCUMENTS_DIR = "documents";
 
 // `next build` imports every route module, so payload.config.ts is evaluated at build time too, where no
 // runtime environment exists (the Docker build has none on purpose). Building never opens a database
 // connection, so placeholders are safe there; at runtime the real values are validated below.
 const NEXT_BUILD_PHASE = "phase-production-build";
+
+/** Every file under the media folder is public: a private folder there would be public too. */
+function isSameOrInside(parent: string, folder: string): boolean {
+  const relative = path.relative(parent, folder);
+  return relative === "" || (!path.isAbsolute(relative) && relative.split(path.sep)[0] !== "..");
+}
 
 /**
  * Payload's configuration values, validated. Throws an EnvValidationError naming every missing variable,
@@ -64,6 +74,7 @@ export function getPayloadSettings(): PayloadSettings {
       databaseUrl: "postgres://build-placeholder",
       secret: "build-placeholder",
       mediaDir: DEFAULT_MEDIA_DIR,
+      documentsDir: DEFAULT_DOCUMENTS_DIR,
       r2: undefined,
       email: undefined,
       authCookies: { domain: undefined, secure: true },
@@ -81,10 +92,17 @@ export function getPayloadSettings(): PayloadSettings {
     );
   }
 
+  const mediaDir = path.resolve(env.MEDIA_DIR ?? DEFAULT_MEDIA_DIR);
+  const documentsDir = path.resolve(env.DOCUMENTS_DIR ?? DEFAULT_DOCUMENTS_DIR);
+  if (isSameOrInside(mediaDir, documentsDir)) {
+    throw new EnvValidationError(["DOCUMENTS_DIR is invalid: it must be outside MEDIA_DIR"]);
+  }
+
   return {
     databaseUrl: env.DATABASE_URL,
     secret: env.PAYLOAD_SECRET,
-    mediaDir: path.resolve(env.MEDIA_DIR ?? DEFAULT_MEDIA_DIR),
+    mediaDir,
+    documentsDir,
     // parseEnv guarantees the four R2 variables are all set or all unset.
     r2:
       env.R2_ENDPOINT !== undefined &&

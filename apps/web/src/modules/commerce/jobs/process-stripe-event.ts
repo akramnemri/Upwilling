@@ -1,20 +1,38 @@
-import type { Payload, TaskConfig } from "payload";
+import type { Payload, PayloadRequest, TaskConfig } from "payload";
 
+import type { Order } from "../../../payload-types";
 import { lockOrder, updateLockedOrder } from "../services/orders";
-import { isHandledEvent, nextStatus } from "../services/order-status";
+import { isHandledEvent, nextStatus, type OrderStatus } from "../services/order-status";
 import { inTransaction } from "../services/transaction";
 
 export const PROCESS_STRIPE_EVENT_TASK = "processStripeEvent";
+
+export type OrderStatusChange = {
+  tenantId: number;
+  order: Pick<Order, "id" | "reference">;
+  status: OrderStatus;
+  /** When the payment was recorded: set with `paid` only. */
+  paidAt: Date | null;
+};
+
+/**
+ * Told of every change of an order's status, in the same transaction and with the order locked: the payment and what
+ * it bought are saved together, or not at all. A handler ignores the orders that are not its own. It throws only for a
+ * real fault, which undoes the payment's processing until the job runs again: « cannot be given, to refund » is a
+ * result to save, not an error. The configuration lists the handlers, so this module knows nothing of what it sells.
+ */
+export type OrderStatusHandler = (req: PayloadRequest, change: OrderStatusChange) => Promise<void>;
 
 /**
  * Applies one stored Stripe event to its order. Runs as the system in the worker: Stripe's signature was checked on
  * receipt and the event is tied to its site, so the order is only searched on that site. The order's lock and the
  * event's `processedAt` make it safe to run twice, or at the same time as another event of the same order.
- *
- * What a paid order gives (a membership, Task 5.5) belongs where the status becomes `paid`, in this transaction:
- * the payment and what it bought are saved together, once.
  */
-export async function processStripeEvent(payload: Payload, eventRecordId: number): Promise<void> {
+export async function processStripeEvent(
+  payload: Payload,
+  eventRecordId: number,
+  handlers: readonly OrderStatusHandler[],
+): Promise<void> {
   await inTransaction(payload, async (req) => {
     const found = await payload.findByID({
       collection: "stripe-events",
@@ -51,11 +69,15 @@ export async function processStripeEvent(payload: Payload, eventRecordId: number
       paymentStatus: event.paymentStatus,
     });
     if (status !== order.status) {
+      const paidAt = status === "paid" ? new Date() : null;
       await updateLockedOrder(req, order, {
         status,
         stripeSessionId: event.sessionId,
-        ...(status === "paid" ? { paidAt: new Date().toISOString() } : {}),
+        ...(paidAt === null ? {} : { paidAt: paidAt.toISOString() }),
       });
+      for (const handler of handlers) {
+        await handler(req, { tenantId, order, status, paidAt });
+      }
     }
     await payload.update({
       collection: "stripe-events",
@@ -68,13 +90,15 @@ export async function processStripeEvent(payload: Payload, eventRecordId: number
   });
 }
 
-export const processStripeEventTask: TaskConfig<"processStripeEvent"> = {
+export const processStripeEventTask = (
+  handlers: readonly OrderStatusHandler[],
+): TaskConfig<"processStripeEvent"> => ({
   slug: PROCESS_STRIPE_EVENT_TASK,
   label: "Traiter un paiement Stripe",
   retries: { attempts: 5, backoff: { type: "exponential", delay: 10_000 } },
   inputSchema: [{ name: "eventRecordId", type: "number", required: true }],
   handler: async ({ input, req }) => {
-    await processStripeEvent(req.payload, input.eventRecordId);
+    await processStripeEvent(req.payload, input.eventRecordId, handlers);
     return { output: {} };
   },
-};
+});
