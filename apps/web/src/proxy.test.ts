@@ -70,4 +70,15 @@ describe("proxy", () => {
       "noindex, nofollow",
     );
   });
+
+  it("sends a Content-Security-Policy with a new nonce each time, and the same one to the page", () => {
+    const [first, second] = [1, 2].map(() => proxy(requestFor("careerboost.localhost:3000")));
+    const policy = first?.headers.get("content-security-policy");
+    expect(policy).toMatch(/script-src 'self' 'nonce-[0-9a-f]{32}'/);
+    expect(first?.headers.get("x-middleware-request-content-security-policy")).toBe(policy);
+    expect(second?.headers.get("content-security-policy")).not.toBe(policy);
+    expect(
+      proxy(requestFor("unknown.localhost:3000")).headers.get("content-security-policy"),
+    ).toContain("frame-ancestors 'none'");
+  });
 });

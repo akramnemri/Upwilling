@@ -4,12 +4,11 @@ import {
   canMoveCompanyOrder,
   COMPANY_ORDER_STATUSES,
   type CompanyOrderValues,
-  isSiren,
   MAX_SEATS_PER_ORDER,
   ORDER_LEAD_MINUTES,
-  parseCompanyOrder,
   PAYMENT_PAGE_MINUTES,
 } from "./definitions";
+import { isSiren, parseCompanyOrder } from "./validation";
 import { HOLD_MS } from "../sessions/definitions";
 
 const valid = (changes: Partial<CompanyOrderValues> = {}): CompanyOrderValues => ({

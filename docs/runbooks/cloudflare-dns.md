@@ -14,7 +14,7 @@
 | Always Use HTTPS | On | |
 | Minimum TLS version | 1.2 | |
 | Automatic HTTPS Rewrites | On | |
-| HSTS | **Off for now** | Hard to undo; enabled at each site's launch (Task 5.9 / 9.5) |
+| HSTS | **Off, and stays off** | Hard to undo, and this setting covers the whole zone (`vlab`, the current site). Each site gets its own header in Caddy after its launch (`launch-careerboost.md` §5) |
 | DNSSEC | On, if the registrar supports it | |
 | Authenticated Origin Pulls (zone-level) | On, after uploading our client certificate (`compose-stacks.md` §1) | The server only accepts connections from Cloudflare (ADR-023) |
 
