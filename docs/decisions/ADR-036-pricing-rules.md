@@ -1,4 +1,4 @@
-# ADR-034 — Pricing rules: one reduction, off the price of a person, uses counted from the orders
+# ADR-036 — Pricing rules: one reduction, off the price of a person, uses counted from the orders
 
 - Status: Accepted provisionally (the PO was not available on 2026-12-29 and may change any of it)
 - Date: 2026-12-29

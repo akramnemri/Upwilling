@@ -7,7 +7,7 @@ import { MAX_SEATS_PER_ORDER } from "../company-orders/definitions";
 import { percentField, wholeNumber } from "./fields";
 
 /**
- * The academy's rates for members of the association and for groups (Task 7.2; AC-10, ADR-034), in one document. Without it, or
+ * The academy's rates for members of the association and for groups (Task 7.2; AC-10, ADR-036), in one document. Without it, or
  * empty, nobody gets either. PROVISIONAL: the same rates for every training.
  */
 export const ReducedRates: CollectionConfig = {

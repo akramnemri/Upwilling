@@ -48,7 +48,7 @@ const keepUsedCodes: CollectionBeforeDeleteHook = async ({ id, req }) => {
 };
 
 /**
- * Codes that give a reduction on a company's order (Task 7.2; AC-10, ADR-034). Prices are the managers' business: the academy's
+ * Codes that give a reduction on a company's order (Task 7.2; AC-10, ADR-036). Prices are the managers' business: the academy's
  * editors do not see them. Changing a code never changes the orders already made with it.
  */
 export const PromoCodes: CollectionConfig = {

@@ -2,7 +2,7 @@ import type { LegalSettings } from "../../commerce/server";
 import type { TrainingPrice } from "../price";
 
 /**
- * PROVISIONAL — the only place where a company's price, its reductions (Task 7.2, ADR-034) and its VAT wording are decided
+ * PROVISIONAL — the only place where a company's price, its reductions (Task 7.2, ADR-036) and its VAT wording are decided
  * (Task 7.1), until the accountant has answered questions 2 and 3 of docs/phase0/po-legal-brief.md.
  *
  * A reduction is taken off the price of one person, in whole cents, and the total is that price times the seats: what the page

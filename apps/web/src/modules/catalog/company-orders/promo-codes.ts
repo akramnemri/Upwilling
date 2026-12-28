@@ -2,7 +2,7 @@ import type { PromoCode } from "../../../payload-types";
 import type { CompanyOrderStatus } from "./definitions";
 import { reductionOf, type ReductionValue } from "./amounts";
 
-/** Promo codes of the academy (Task 7.2; AC-10): how they are written and when one is refused. Limits are PROVISIONAL (ADR-034). */
+/** Promo codes of the academy (Task 7.2; AC-10): how they are written and when one is refused. Limits are PROVISIONAL (ADR-036). */
 
 export const PROMO_CODE_MAX_LENGTH = 32;
 /** Shown to the buyer, on Stripe's page too: commerce's line has 250 characters for everything. */

@@ -39,4 +39,5 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [031](ADR-031-donations-without-account.md) | Donating without an account | Accepted (amends 01_ARCHITECTURE §8 for donations; the PO may reverse it) |
 | [032](ADR-032-company-orders.md) | Company orders: seats held first, card only, all or nothing | Accepted provisionally (PO to confirm) |
 | [033](ADR-033-online-courses-structure.md) | Online courses: published as a whole, trainers on drafts, private files | Accepted (provisional choices: PO to confirm) |
-| [034](ADR-034-pricing-rules.md) | Pricing rules: one reduction, off the price of a person, uses counted from the orders | Accepted provisionally (PO to confirm) |
+| [034](ADR-034-production-restore.md) | Restoring production: separate command, old database set aside | Accepted provisionally (completes 026) |
+| [036](ADR-036-pricing-rules.md) | Pricing rules: one reduction, off the price of a person, uses counted from the orders | Accepted provisionally (PO to confirm) |

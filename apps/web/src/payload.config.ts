@@ -41,6 +41,7 @@ import {
   Pages,
   Redirects,
   safeLinkFeature,
+  withPublicAddress,
 } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -154,7 +155,11 @@ const config = buildConfig({
     Trainings,
     TrainerProfiles,
     // The upload folder depends on the environment, so it is set here rather than in the module.
-    { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+    // The media collection only may get a public address: the other files below are private (ADR-008).
+    withPublicAddress(
+      { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
+      settings.mediaPublicUrl,
+    ),
     FormSubmissions,
     PublicSessions,
     SeatReservations,

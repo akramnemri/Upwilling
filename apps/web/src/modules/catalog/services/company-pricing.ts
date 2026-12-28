@@ -17,7 +17,7 @@ import { toTrainingPrice } from "../price";
 import { countCodeUses } from "./promo-code-uses";
 
 /**
- * What the price of a company's seats depends on (Task 7.2; AC-10, ADR-034), read from the database. The calculation itself is in
+ * What the price of a company's seats depends on (Task 7.2; AC-10, ADR-036), read from the database. The calculation itself is in
  * company-orders/amounts.ts. System reads: codes and rates are closed to buyers, who learn only what applies to them.
  */
 

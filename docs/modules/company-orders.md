@@ -27,7 +27,7 @@ The payment's job is the only thing that confirms (`applyOrderToCompanySeats`). 
 attempts an hour per IP address. The price comes from the database. The price the buyer saw is only compared with it: if it
 changed, the order stops.
 
-## Reductions (Task 7.2, AC-10, ADR-034)
+## Reductions (Task 7.2, AC-10, ADR-036)
 
 One reduction per order: the best of the three. It is taken off the price of each person, and the order keeps a copy of it.
 
