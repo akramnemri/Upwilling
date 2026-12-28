@@ -34,7 +34,11 @@ beforeEach(() => {
 describe("getSiteFeatures (cached, Task 3.5c)", () => {
   it("reads the site's settings as a visitor and caches them under the settings tag", async () => {
     find.mockResolvedValue({ docs: [{ features: { signUp: false, demoSection: true } }] });
-    expect(await getSiteFeatures("careerboost")).toEqual({ signUp: false, demoSection: true });
+    expect(await getSiteFeatures("careerboost")).toEqual({
+      signUp: false,
+      demoSection: true,
+      forms: true,
+    });
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: "site-settings",
@@ -55,19 +59,31 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
 
   it("keeps every feature on when the database cannot be read (fail-open)", async () => {
     find.mockRejectedValue(new Error("database down"));
-    expect(await getSiteFeatures("upwilling")).toEqual({ signUp: true, demoSection: true });
+    expect(await getSiteFeatures("upwilling")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
   });
 });
 
 describe("currentSiteFeatures (server actions)", () => {
   it("reads the database without the cache", async () => {
     find.mockResolvedValue({ docs: [{ features: { signUp: false } }] });
-    expect(await currentSiteFeatures("upwilling")).toEqual({ signUp: false, demoSection: true });
+    expect(await currentSiteFeatures("upwilling")).toEqual({
+      signUp: false,
+      demoSection: true,
+      forms: true,
+    });
     expect(cacheCalls).toEqual([]);
   });
 
   it("keeps every feature on when the database cannot be read (fail-open)", async () => {
     find.mockRejectedValue(new Error("database down"));
-    expect(await currentSiteFeatures("upwilling")).toEqual({ signUp: true, demoSection: true });
+    expect(await currentSiteFeatures("upwilling")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
   });
 });

@@ -7,17 +7,21 @@ describe("featuresFromSettings (Task 3.5c)", () => {
     expect(featuresFromSettings(undefined)).toEqual(ALL_FEATURES_ON);
     expect(featuresFromSettings(null)).toEqual(ALL_FEATURES_ON);
     expect(featuresFromSettings({})).toEqual(ALL_FEATURES_ON);
-    expect(featuresFromSettings({ signUp: null, demoSection: null })).toEqual(ALL_FEATURES_ON);
+    expect(featuresFromSettings({ signUp: null, demoSection: null, forms: null })).toEqual(
+      ALL_FEATURES_ON,
+    );
   });
 
   it("turns a feature off only when it is explicitly false", () => {
     expect(featuresFromSettings({ signUp: false, demoSection: true })).toEqual({
       signUp: false,
       demoSection: true,
+      forms: true,
     });
-    expect(featuresFromSettings({ demoSection: false })).toEqual({
+    expect(featuresFromSettings({ demoSection: false, forms: false })).toEqual({
       signUp: true,
       demoSection: false,
+      forms: false,
     });
   });
 

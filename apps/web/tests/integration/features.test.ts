@@ -71,18 +71,38 @@ const setFeatures = (site: Site, features: Record<string, boolean>, user: Acting
 describe("per-site kill switches", () => {
   it("are all on for a site whose settings never mentioned them", async () => {
     for (const site of ["upwilling", "careerboost"] as const) {
-      expect(await findSiteFeatures(site)).toEqual({ signUp: true, demoSection: true });
+      expect(await findSiteFeatures(site)).toEqual({
+        signUp: true,
+        demoSection: true,
+        forms: true,
+      });
     }
   });
 
   it("can be turned off by the site's manager, for that site only, and on again", async () => {
     await setFeatures("upwilling", { signUp: false, demoSection: false }, staff.upwilling);
-    expect(await findSiteFeatures("upwilling")).toEqual({ signUp: false, demoSection: false });
-    expect(await currentSiteFeatures("upwilling")).toEqual({ signUp: false, demoSection: false });
-    expect(await findSiteFeatures("careerboost")).toEqual({ signUp: true, demoSection: true });
+    expect(await findSiteFeatures("upwilling")).toEqual({
+      signUp: false,
+      demoSection: false,
+      forms: true,
+    });
+    expect(await currentSiteFeatures("upwilling")).toEqual({
+      signUp: false,
+      demoSection: false,
+      forms: true,
+    });
+    expect(await findSiteFeatures("careerboost")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
 
     await setFeatures("upwilling", { signUp: true, demoSection: true }, staff.upwilling);
-    expect(await findSiteFeatures("upwilling")).toEqual({ signUp: true, demoSection: true });
+    expect(await findSiteFeatures("upwilling")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
   });
 
   it("queue the site's settings tag, which the cached reads of its pages carry", async () => {
@@ -105,7 +125,11 @@ describe("per-site kill switches", () => {
       setFeatures("careerboost", { signUp: false }, staff.careerboost),
     ).rejects.toThrow();
     await expect(setFeatures("careerboost", { signUp: false }, staff.upwilling)).rejects.toThrow();
-    expect(await findSiteFeatures("careerboost")).toEqual({ signUp: true, demoSection: true });
+    expect(await findSiteFeatures("careerboost")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
   });
 
   it("stay on when a site has no settings document (fail-open)", async () => {
@@ -115,7 +139,15 @@ describe("per-site kill switches", () => {
       id: settingsId.careerboost,
       overrideAccess: true,
     });
-    expect(await findSiteFeatures("careerboost")).toEqual({ signUp: true, demoSection: true });
-    expect(await currentSiteFeatures("careerboost")).toEqual({ signUp: true, demoSection: true });
+    expect(await findSiteFeatures("careerboost")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
+    expect(await currentSiteFeatures("careerboost")).toEqual({
+      signUp: true,
+      demoSection: true,
+      forms: true,
+    });
   });
 });

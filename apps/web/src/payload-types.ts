@@ -74,6 +74,7 @@ export interface Config {
     trainings: Training;
     'trainer-profiles': TrainerProfile;
     media: Media;
+    'form-submissions': FormSubmission;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -89,6 +90,7 @@ export interface Config {
     trainings: TrainingsSelect<false> | TrainingsSelect<true>;
     'trainer-profiles': TrainerProfilesSelect<false> | TrainerProfilesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -211,6 +213,7 @@ export interface SiteSetting {
   features?: {
     signUp?: boolean | null;
     demoSection?: boolean | null;
+    forms?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -417,6 +420,29 @@ export interface Media {
   focalY?: number | null;
 }
 /**
+ * Demandes de contact et candidatures bénévoles envoyées depuis le site. Chaque message est supprimé automatiquement 12 mois après sa réception.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions".
+ */
+export interface FormSubmission {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  status: 'new' | 'inProgress' | 'done';
+  kind: 'contact' | 'volunteer';
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  subject?: string | null;
+  interests?: ('mentoring' | 'events' | 'communication' | 'admin' | 'other')[] | null;
+  availability?: ('occasional' | 'monthly' | 'weekly') | null;
+  message?: string | null;
+  anonymizedAt?: string | null;
+  dedupeKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -561,6 +587,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'form-submissions';
+        value: number | FormSubmission;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -661,6 +691,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         signUp?: T;
         demoSection?: T;
+        forms?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -735,6 +766,26 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "form-submissions_select".
+ */
+export interface FormSubmissionsSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  kind?: T;
+  name?: T;
+  email?: T;
+  phone?: T;
+  subject?: T;
+  interests?: T;
+  availability?: T;
+  message?: T;
+  anonymizedAt?: T;
+  dedupeKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -824,9 +875,10 @@ export interface CollectionsWidget {
 export interface TaskSendEmail {
   input: {
     to: string;
-    template: 'test' | 'verifyEmail' | 'accountExists' | 'resetPassword';
+    template: 'test' | 'verifyEmail' | 'accountExists' | 'resetPassword' | 'contactReceived' | 'volunteerReceived';
     site: 'upwilling' | 'careerboost';
     url?: string | null;
+    reference?: string | null;
   };
   output: {
     sentAt: string;

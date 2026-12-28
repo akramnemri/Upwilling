@@ -8,6 +8,7 @@ import { getLogger, type Logger } from "../lib/logger";
 // Imported directly: core/payload loads every collection, and the worker loads Payload only after checking env.
 import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
+import { deleteOldSubmissions } from "../modules/forms/services/retention";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
@@ -98,6 +99,7 @@ async function main(): Promise<void> {
     steps: [
       { name: "rate-limits", run: deleteExpiredRateLimits },
       { name: "old-jobs", run: deleteOldJobs },
+      { name: "old-form-submissions", run: deleteOldSubmissions },
     ],
     everyMs: MAINTENANCE_EVERY_MS,
   });

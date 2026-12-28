@@ -6,7 +6,8 @@ import * as migration_20261207_231951_accounts from "./20261207_231951_accounts"
 import * as migration_20261208_160000_rate_limits from "./20261208_160000_rate_limits";
 import * as migration_20261210_152620_revalidate_job from "./20261210_152620_revalidate_job";
 import * as migration_20261210_162953_site_features from "./20261210_162953_site_features";
-import * as migration_20261227_233211_catalogue from "./20261227_233211_catalogue";
+import * as migration_20261227_233206_form_submissions from "./20261227_233206_form_submissions";
+import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogue";
 
 export const migrations = [
   {
@@ -50,8 +51,13 @@ export const migrations = [
     name: "20261210_162953_site_features",
   },
   {
-    up: migration_20261227_233211_catalogue.up,
-    down: migration_20261227_233211_catalogue.down,
-    name: "20261227_233211_catalogue",
+    up: migration_20261227_233206_form_submissions.up,
+    down: migration_20261227_233206_form_submissions.down,
+    name: "20261227_233206_form_submissions",
+  },
+  {
+    up: migration_20261228_002221_catalogue.up,
+    down: migration_20261228_002221_catalogue.down,
+    name: "20261228_002221_catalogue",
   },
 ];

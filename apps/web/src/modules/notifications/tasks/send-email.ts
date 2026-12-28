@@ -11,6 +11,8 @@ export type SendEmailInput = {
   template: EmailTemplate;
   site: TenantSlug;
   url?: string | undefined;
+  /** Number of the message in the admin (`contactReceived`, `volunteerReceived`). */
+  reference?: string | undefined;
 };
 
 // Used when a site has no settings document yet (a fresh database before the seed or the admin fills it).
@@ -60,11 +62,16 @@ export const sendEmailTask: TaskConfig<"sendEmail"> = {
       options: TENANT_SLUGS.map((value) => ({ value, label: value })),
     },
     { name: "url", type: "text" },
+    { name: "reference", type: "text" },
   ],
   outputSchema: [{ name: "sentAt", type: "date", required: true }],
   handler: async ({ input, req }) => {
     const siteName = await siteNameFor(req.payload, input.site);
-    const email = renderEmail(input.template, { siteName, url: input.url ?? undefined });
+    const email = renderEmail(input.template, {
+      siteName,
+      url: input.url ?? undefined,
+      reference: input.reference ?? undefined,
+    });
     await req.payload.sendEmail({
       // Each site sends under its own name (01_ARCHITECTURE.md §6), from the one configured address.
       from: { name: siteName, address: req.payload.email.defaultFromAddress },
@@ -88,7 +95,7 @@ export async function queueEmail(
 ): Promise<void> {
   await payload.jobs.queue({
     task: SEND_EMAIL_TASK,
-    input: { ...input, url: input.url ?? null },
+    input: { ...input, url: input.url ?? null, reference: input.reference ?? null },
     // Inside the caller's transaction when given: the email is queued only if the rest is saved too.
     ...(options.req === undefined ? {} : { req: options.req }),
   });
