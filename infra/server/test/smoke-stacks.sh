@@ -235,7 +235,9 @@ expect_header hooks.upwilling.fr /api/webhooks/smoke "$REQUEST_ID" present
 echo "== Security headers"
 for host in upwilling.fr careerboost.upwilling.fr admin.upwilling.fr; do
   expect_header "$host" / '^x-content-type-options: nosniff$' present
-  expect_header "$host" / '^x-frame-options: DENY$' present
+  # The admin frames its own previews (Task 5.1); nothing frames the sites.
+  if [[ $host == admin.* ]]; then frames=SAMEORIGIN; else frames=DENY; fi
+  expect_header "$host" / "^x-frame-options: $frames\$" present
   expect_header "$host" / '^referrer-policy: strict-origin-when-cross-origin$' present
   expect_header "$host" / '^permissions-policy: ' present
   expect_header "$host" / '^server:' absent
@@ -290,6 +292,17 @@ if recette exec -T cms sh -c 'touch /data/media/.write-test && rm /data/media/.w
 else
   fail "recette cms cannot write /data/media"
 fi
+# The sites serve the uploaded files (Task 5.1): they read what cms wrote, and cannot change it.
+recette exec -T cms sh -c 'echo smoke > /data/media/.read-test'
+for service in web-upwilling web-careerboost; do
+  if [[ $(recette exec -T "$service" cat /data/media/.read-test | tr -d '\r') == "smoke" ]] \
+    && ! recette exec -T "$service" sh -c 'touch /data/media/.write-test' 2>/dev/null; then
+    pass "recette $service reads the media volume and cannot write it"
+  else
+    fail "recette $service: wrong access to /data/media"
+  fi
+done
+recette exec -T cms rm /data/media/.read-test
 # Readiness follows the database (Task 0.4's deferred check): stopped -> 503, back -> 200.
 recette stop postgres >/dev/null 2>&1
 expect_status 503 recette-admin.upwilling.fr /api/ready "readiness with the database stopped" "${AUTH[@]}"

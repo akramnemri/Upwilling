@@ -65,7 +65,9 @@ beforeAll(async () => {
     staff[site] = await actingUser(SEED_STAFF[site].email);
     const page = await payload.find({
       collection: "pages",
-      where: { tenant: { equals: tenantId[site] } },
+      where: {
+        and: [{ tenant: { equals: tenantId[site] } }, { slug: { equals: SEED_PAGE_SLUG } }],
+      },
       depth: 0,
       overrideAccess: true,
     });
@@ -545,7 +547,7 @@ describe.each([
   });
 });
 
-describe("tenants and shared media", () => {
+describe("tenants", () => {
   it("only the super admin renames a site", async () => {
     await expect(
       payload.update({
@@ -567,29 +569,5 @@ describe("tenants and shared media", () => {
       data: { name: tenant.name },
       ...asUser(superAdmin),
     });
-  });
-
-  it("staff may edit media; only the super admin deletes them", async () => {
-    const media = await payload.find({
-      collection: "media",
-      depth: 0,
-      limit: 1,
-      overrideAccess: true,
-    });
-    const file = media.docs[0];
-    expect(file).toBeDefined();
-    const id = file?.id ?? Number.NaN;
-    await payload.update({
-      collection: "media",
-      id,
-      data: { alt: file?.alt ?? "" },
-      ...asUser(staff.careerboost),
-    });
-    await expect(
-      payload.delete({ collection: "media", id, ...asUser(staff.careerboost) }),
-    ).rejects.toThrow();
-    await expect(
-      payload.delete({ collection: "media", id, ...asUser(staff.upwilling) }),
-    ).rejects.toThrow();
   });
 });

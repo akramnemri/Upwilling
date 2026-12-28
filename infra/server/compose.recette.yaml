@@ -26,9 +26,13 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
       STRIPE_SECRET_KEY__UPWILLING: ${STRIPE_SECRET_KEY__UPWILLING:-}
+      # The site serves the files uploaded in the admin (Task 5.1), read-only.
+      MEDIA_DIR: /data/media
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - media:/data/media:ro
     mem_limit: 320m
     networks:
       default: {}
@@ -54,9 +58,13 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
       STRIPE_SECRET_KEY__CAREERBOOST: ${STRIPE_SECRET_KEY__CAREERBOOST:-}
+      # The site serves the files uploaded in the admin (Task 5.1), read-only.
+      MEDIA_DIR: /data/media
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - media:/data/media:ro
     mem_limit: 320m
     networks:
       default: {}

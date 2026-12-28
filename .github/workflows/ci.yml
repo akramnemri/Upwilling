@@ -119,8 +119,8 @@ jobs:
       - name: Storybook build
         run: pnpm storybook:build
 
-      # The end-to-end tests read site pages from the test database (Task 3.2): the integration tests left it
-      # migrated; the seed adds the pages (idempotent).
+      # The end-to-end tests read site pages from the test database (Task 3.2). It is emptied first: the integration
+      # tests leave seeded image records whose files are in their own temporary folder, and the seed would keep them.
       - name: Seed the end-to-end database
         working-directory: apps/web
         env:
@@ -128,7 +128,10 @@ jobs:
           DATABASE_URL: postgres://app@127.0.0.1:55432/app_test
           PGPASSWORD: app-local-only
           PAYLOAD_SECRET: ci-only-placeholder-secret-not-used-anywhere
-        run: pnpm seed
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+          pnpm migrate
+          pnpm seed
 
       - name: Install Playwright browser
         run: pnpm --filter @upwilling/web exec playwright install --with-deps chromium --only-shell

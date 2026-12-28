@@ -44,7 +44,8 @@ Options for the certificate:
   It owns two internal networks (`upwilling-edge-prod`, `upwilling-edge-recette`); each stack's web and cms
   containers join their own one with prefixed aliases (`prod-*`, `recette-*`), so Caddy never resolves an
   ambiguous service name and recette containers cannot resolve production ones.
-- **Headers set by Caddy:** `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`,
+- **Headers set by Caddy:** `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`
+  (admin hosts: `SAMEORIGIN` since Task 5.1, see the update),
   `Cross-Origin-Opener-Policy`; `Server` and `X-Powered-By` removed; `X-Robots-Tag: noindex, nofollow` on recette.
   **No HSTS yet** (enabled at each site's launch, Task 5.9 / 9.5). The Content-Security-Policy belongs to the app
   (nonces), later.
@@ -77,3 +78,10 @@ Options for the certificate:
 
 - The recette domain is bought (second zone), or Cloudflare stops proxying any host.
 - The site needs to be reachable without Cloudflare (then a publicly trusted certificate is required).
+
+## Update 2026-12-28 — Task 5.1: the admin may frame itself
+
+Payload's live preview shows the draft in a frame. The preview is served by the admin host itself (ADR-009 update),
+so only the two admin hosts answer `X-Frame-Options: SAMEORIGIN`; the sites keep `DENY`. Both Caddyfiles
+(`Caddyfile`, `Caddyfile.funnel`) are copied to the server by hand: until then the live preview frame stays
+empty, and the "Aperçu" button (a new tab) works.
