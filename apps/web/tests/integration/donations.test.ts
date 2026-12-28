@@ -20,10 +20,12 @@ import { openPaymentPage } from "../../src/modules/commerce/services/checkout";
 import { lockOrder, updateLockedOrder } from "../../src/modules/commerce/services/orders";
 import { stripeFor } from "../../src/modules/commerce/services/stripe-client";
 import { inTransaction } from "../../src/modules/commerce/services/transaction";
+import { checkPaymentSwitch } from "../../src/modules/core/legal-details";
 import { TURNSTILE_VERIFY_URL } from "../../src/modules/core/anti-bot/turnstile";
 import type { DonationValues } from "../../src/modules/membership/donations/rules";
 import { startDonation } from "../../src/modules/membership/services/donate";
 import { applyOrderToDonation } from "../../src/modules/membership/services/donation-order-changes";
+import { issueReceipt, queueMissingReceipts } from "../../src/modules/membership/services/receipts";
 import { eraseUnpaidDonors } from "../../src/modules/membership/services/unpaid-donors";
 import config from "../../src/payload.config";
 import type { Donation, Order } from "../../src/payload-types";
@@ -372,6 +374,84 @@ describe("from the form to a recorded donation", () => {
     await expect(start(down)).rejects.toThrow("momentanément indisponible");
     expect(await states()).toEqual(["pending_payment"]);
     expect(await events()).toEqual([]);
+  });
+});
+
+describe("in production, while the association's details are missing", () => {
+  const LEGAL = {
+    entityName: "Association Exemple",
+    address: "1 rue de l’Exemple\n00000 Exempleville",
+    registration: "RNA W000000000",
+  };
+  const setLegal = (legal: Partial<Record<keyof typeof LEGAL, string | null>>) =>
+    payload.update({
+      collection: "site-settings",
+      id: settingsId.careerboost,
+      data: { legal },
+      overrideAccess: true,
+    });
+  const startIn = (deployEnv: "production" | "recette" | "local") =>
+    startDonation(payload, stripe, site(), donor(), RETURN_TO, deployEnv);
+
+  it.each(["entityName", "address", "registration"] as const)(
+    "without %s: refused in plain words, nothing created or counted",
+    async (missing) => {
+      await setLegal({ ...LEGAL, [missing]: "  " });
+      await expect(startIn("production")).rejects.toMatchObject({
+        name: "AppError",
+        message: expect.stringContaining("momentanément fermés") as string,
+      });
+      expect(await orders()).toEqual([]);
+      expect(await donations()).toEqual([]);
+      expect(await events()).toEqual([]);
+    },
+  );
+
+  it("with them, opens; outside production they are not needed", async () => {
+    await setLegal(LEGAL);
+    expect(await startIn("production")).toContain(simulator.origin);
+    await setLegal({ entityName: null, address: null, registration: null });
+    expect(await startIn("recette")).toContain(simulator.origin);
+    expect(await startIn("local")).toContain(simulator.origin);
+    expect(await states()).toEqual(["pending_payment", "pending_payment", "pending_payment"]);
+  });
+
+  it("a payment already made is recorded all the same", async () => {
+    await setLegal(LEGAL);
+    const url = await startIn("production");
+    await setLegal({ entityName: null, address: null, registration: null });
+    await choose(url, "pay");
+    await runJobs();
+    expect(await states()).toEqual(["received"]);
+  });
+
+  it("the switch says what to fill in", () => {
+    expect(checkPaymentSwitch("les dons", true, {}, "production")).toContain("d’ouvrir les dons");
+    expect(checkPaymentSwitch("les dons", true, LEGAL, "production")).toBe(true);
+    expect(checkPaymentSwitch("les dons", false, {}, "production")).toBe(true);
+    expect(checkPaymentSwitch("les dons", true, {}, "recette")).toBe(true);
+  });
+});
+
+describe("the receipts of memberships", () => {
+  it("leave a paid donation alone, without failing, even with the donor's name erased", async () => {
+    await choose(await start(), "pay");
+    await runJobs();
+    const { id } = await only(orders());
+    const later = new Date(Date.now() + DAY_MS);
+    for (const customerName of [donor().name, null]) {
+      await payload.update({
+        collection: "orders",
+        id,
+        data: { customerName },
+        overrideAccess: true,
+      });
+      expect(await issueReceipt(payload, id)).toBe(false);
+      expect(await queueMissingReceipts(payload, later)).toBe(0);
+    }
+    expect((await payload.count({ collection: "receipts", overrideAccess: true })).totalDocs).toBe(
+      0,
+    );
   });
 });
 

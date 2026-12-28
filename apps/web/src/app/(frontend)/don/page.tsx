@@ -2,12 +2,17 @@ import { Alert, Text } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
 
 import { getEnv } from "../../../lib/env";
+import { getPayloadClient } from "../../../lib/payload-client";
 import { buildRouteMetadata } from "../../../modules/content";
 import { requestedSite } from "../../../modules/content/server";
 import { FEATURE_COPY } from "../../../modules/core";
-import { getSiteFeatures, turnstileKeys } from "../../../modules/core/server";
+import { findTenantId, getSiteFeatures, turnstileKeys } from "../../../modules/core/server";
 import { DONATE_PATH, MEMBERSHIP_SITE } from "../../../modules/membership";
-import { DonationForm, requireMembershipSite } from "../../../modules/membership/server";
+import {
+  DonationForm,
+  mayOpenPayments,
+  requireMembershipSite,
+} from "../../../modules/membership/server";
 import { FormPage } from "../form-page";
 
 const TITLE = "Faire un don";
@@ -25,14 +30,19 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function DonatePage() {
   const tenant = await requireMembershipSite();
-  const features = await getSiteFeatures(tenant);
+  const [features, tenantId, payload] = await Promise.all([
+    getSiteFeatures(tenant),
+    findTenantId(tenant),
+    getPayloadClient(),
+  ]);
+  const isOpen = features.donations && (await mayOpenPayments(payload, tenantId));
   return (
     <FormPage
       tenant={tenant}
       title={TITLE}
       intro="Soutenez les actions de Career Boost par un don ponctuel, sans créer de compte."
     >
-      {features.donations ? (
+      {isOpen ? (
         <>
           <Text>L’association ne délivre pas de reçu fiscal pour ce don.</Text>
           <DonationForm turnstileSiteKey={turnstileKeys(getEnv()).siteKey} />

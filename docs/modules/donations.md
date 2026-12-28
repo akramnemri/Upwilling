@@ -15,7 +15,10 @@ receipt exists, donors get no message from us.
 1. « Réglages du site » → « Interrupteurs » → « Dons ouverts ». Off by default, also when the settings are missing or cannot be
    read. **It stays off until the lawyer has answered** (declaring a public appeal for donations). Closing it never touches
    payments already made.
-2. In production, « Réglages de vente » must be validated too (commerce).
+2. In production, « Réglages de vente » must be validated too (commerce), and « Informations légales » must hold the
+   association's name, address and registration number, as for memberships: until then the switch cannot be saved as ticked,
+   `/don` says donations are closed, and `startDonation` refuses before saving anything. A payment already made is always
+   recorded.
 
 ## From the form to the donation
 

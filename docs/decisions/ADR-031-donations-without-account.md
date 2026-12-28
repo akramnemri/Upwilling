@@ -17,7 +17,9 @@ personal data than the donation needs.
 2. **We send nothing before a payment.** Otherwise the form would let anybody make us write to somebody else.
 3. **What an account would have limited is limited otherwise:** Cloudflare Turnstile, 5 payment pages an hour per IP address, 60
    for the whole site, a minimum of 5 €, and a page that lives 35 minutes instead of 24 hours.
-4. **The donor's name and email are on the order only**, and are erased after 30 days when nothing was paid.
+4. **In production, no payment opens while the association's name, address or registration number is missing**, the rule
+   memberships follow (ADR-030): somebody without an account must at least know whom they paid.
+5. **The donor's name and email are on the order only**, and are erased after 30 days when nothing was paid.
 
 ## Alternatives
 

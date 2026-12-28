@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { SEED_ADMIN, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
 import { processStripeEvent } from "../../src/modules/commerce/jobs/process-stripe-event";
-import { checkMembershipSwitch } from "../../src/modules/core/legal-details";
+import { checkPaymentSwitch } from "../../src/modules/core/legal-details";
 import { exportMemberships } from "../../src/modules/membership/services/data-requests";
 import { startMembership } from "../../src/modules/membership/services/join";
 import { applyOrderToMembership } from "../../src/modules/membership/services/order-changes";
@@ -617,7 +617,7 @@ describe("in production, while the association's details are missing", () => {
 
   it("the switch says what to fill in", () => {
     const check = (isOn: boolean, legal: Partial<typeof LEGAL>, deployEnv = "production") =>
-      checkMembershipSwitch(isOn, legal, deployEnv);
+      checkPaymentSwitch("les adhésions", isOn, legal, deployEnv);
     expect(check(true, { entityName: "Association Exemple" })).toContain(
       "adresse du siège, immatriculation",
     );

@@ -28,8 +28,8 @@ export async function mayOpenPayments(
   const missing = missingReceiptDetails(docs[0]?.legal);
   if (missing.length > 0) {
     getLogger().warn(
-      { operation: "membership.join", missing },
-      "membership payments closed: legal details missing",
+      { operation: "association.mayOpenPayments", missing },
+      "payments closed, memberships and donations: legal details missing",
     );
   }
   return missing.length === 0;
