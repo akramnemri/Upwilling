@@ -46,7 +46,7 @@ for (const site of SITES) {
       await expect(page.getByRole("banner").getByRole("link", { name: site.cta })).toBeVisible();
 
       const footer = page.getByRole("contentinfo");
-      await expect(footer.getByText("[À compléter par le PO]")).toBeVisible();
+      await expect(footer.getByText("[À compléter : raison sociale]")).toBeVisible();
       await expect(
         footer.getByRole("navigation", { name: "Informations légales" }).getByRole("link"),
       ).toHaveCount(3);

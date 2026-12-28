@@ -3,16 +3,22 @@ import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../lib/env";
 import { getTrainingChoices } from "../../../modules/catalog/server";
+import { buildRouteMetadata } from "../../../modules/content";
+import { requestedSite } from "../../../modules/content/server";
 import { getSiteFeatures, requireSite, turnstileKeys } from "../../../modules/core/server";
 import { FORM_PATHS, siteOffersForm, TRAINING_PARAM } from "../../../modules/forms";
 import { FormClosed, InCompanyRequestForm } from "../../../modules/forms/server";
 import { FormPage } from "../form-page";
 
-export const metadata: Metadata = {
-  title: "Former vos équipes",
-  // One page, whichever training the address preselects.
-  alternates: { canonical: FORM_PATHS.inCompanyRequest },
-};
+const TITLE = "Former vos équipes";
+
+/** One address for search engines, whichever training the link preselects. */
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await requestedSite();
+  return site === null
+    ? {}
+    : buildRouteMetadata(site, { title: TITLE, path: FORM_PATHS.inCompanyRequest });
+}
 
 type Props = Readonly<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>;
 
@@ -32,7 +38,7 @@ export default async function InCompanyRequestPage({ searchParams }: Props) {
   return (
     <FormPage
       tenant={tenant}
-      title="Former vos équipes"
+      title={TITLE}
       intro="Nous organisons nos formations pour votre entreprise, aux dates qui vous conviennent. Décrivez votre besoin, nous vous répondrons avec un devis."
     >
       {features.forms ? (

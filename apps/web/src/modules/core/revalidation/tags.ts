@@ -13,6 +13,8 @@ export const REVALIDATED_COLLECTIONS = [
   "site-settings",
   "trainings",
   "trainer-profiles",
+  "navigation",
+  "redirects",
 ] as const;
 export type RevalidatedCollection = (typeof REVALIDATED_COLLECTIONS)[number];
 

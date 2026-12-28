@@ -1,57 +1,27 @@
-import { APIError, type CollectionBeforeChangeHook, type CollectionConfig } from "payload";
+import type { CollectionConfig, TextareaField, TextField } from "payload";
 
 import { SITE_FEATURES, FEATURE_COPY } from "../features/definitions";
 import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
 import { revalidateSiteSettingsAfterChange } from "../revalidation/hooks";
+import { refuseSecondDocument } from "./one-per-site";
 
 /** What an editor reads when the site already has its settings (M3 follow-up, Essai 4 report). */
 export const DUPLICATE_SETTINGS_MESSAGE =
   "Ce site a déjà ses réglages. Ouvrez « Réglages des sites » pour les modifier.";
 
-/** The tenant id of a document's `tenant` value: an id, or the tenant itself when populated. */
-function tenantIdOf(value: unknown): number | string | null {
-  if (typeof value === "number" || typeof value === "string") {
-    return value;
-  }
-  if (typeof value === "object" && value !== null && "id" in value) {
-    const { id } = value;
-    return typeof id === "number" || typeof id === "string" ? id : null;
-  }
-  return null;
-}
+/** One settings document per site, said in French (one-per-site.ts). */
+export const refuseDuplicateSettings = refuseSecondDocument(
+  "site-settings",
+  DUPLICATE_SETTINGS_MESSAGE,
+);
 
-/**
- * One settings document per site: the database's unique index refuses a second one, but Payload reports that as
- * « Le champ suivant n'est pas valide : tenant », which nobody understands. This check says it in French first.
- * The unique index stays the guard against two creations at the same moment.
- *
- * Counted as the system (`overrideAccess`): the question is whether the site has settings at all, whoever may read
- * them; only the yes/no answer leaves the hook. Same request, so the count runs in the create's transaction.
- */
-export const refuseDuplicateSettings: CollectionBeforeChangeHook = async ({
-  data,
-  operation,
-  req,
-}) => {
-  if (operation !== "create") {
-    return data;
-  }
-  const tenantId = tenantIdOf(data.tenant);
-  if (tenantId === null) {
-    // No site: the plugin's own validation refuses it.
-    return data;
-  }
-  const { totalDocs } = await req.payload.count({
-    collection: "site-settings",
-    where: { tenant: { equals: tenantId } },
-    overrideAccess: true,
-    req,
-  });
-  if (totalDocs > 0) {
-    throw new APIError(DUPLICATE_SETTINGS_MESSAGE, 400, undefined, true);
-  }
-  return data;
-};
+const legalField = <T extends "text" | "textarea">(
+  type: T,
+  name: string,
+  label: string,
+  description: string,
+) =>
+  ({ name, label, type, admin: { description } }) as T extends "text" ? TextField : TextareaField;
 
 /** Visitors follow this link: a web address, never a script or an unencrypted page. */
 export function isAppointmentUrl(value: unknown): true | string {
@@ -66,8 +36,7 @@ export function isAppointmentUrl(value: unknown): true | string {
 /**
  * Settings of one site (01_ARCHITECTURE.md §6, Task 3.2): one document per tenant (multi-tenant plugin,
  * `isGlobal`). Only public values belong here; secrets are environment variables, never stored in the database.
- * Holds the site's kill switches (« Interrupteurs », Task 3.5c). Logos and legal entity details join later
- * (Task 5.2).
+ * Holds the site's kill switches (« Interrupteurs », Task 3.5c) and who publishes the site (Task 5.2).
  */
 export const SiteSettings: CollectionConfig = {
   slug: "site-settings",
@@ -76,7 +45,7 @@ export const SiteSettings: CollectionConfig = {
     hidden: hiddenFromNonStaff,
     useAsTitle: "siteName",
     description:
-      "Nom et coordonnées du site affichés aux visiteurs, et interrupteurs des fonctions du site.",
+      "Nom, coordonnées et informations légales affichés aux visiteurs, et interrupteurs des fonctions du site.",
   },
   access: {
     // Public values only: the sites show them to every visitor.
@@ -116,6 +85,59 @@ export const SiteSettings: CollectionConfig = {
           "Site de l'académie uniquement, facultatif. Adresse complète (https://…) de votre page de réservation ; " +
           "la page « Nous contacter » affiche alors « Prendre rendez-vous ».",
       },
+    },
+    {
+      // Shown in the footer and on the legal page templates (content legal-pages.ts). Free text: the exact wording
+      // comes from the organization's own documents, never from the application.
+      name: "legal",
+      label: "Informations légales",
+      type: "group",
+      admin: {
+        description:
+          "Affichées dans le pied de page et sur les modèles de pages légales. Une case vide apparaît " +
+          "« [À compléter] » sur le site. Recopiez vos documents officiels et faites valider les textes.",
+      },
+      fields: [
+        legalField(
+          "text",
+          "entityName",
+          "Raison sociale",
+          "Nom de la société ou de l'association.",
+        ),
+        legalField(
+          "text",
+          "legalForm",
+          "Forme juridique",
+          "Avec le capital social s'il y en a un.",
+        ),
+        legalField("textarea", "address", "Adresse du siège", "Rue, code postal et ville."),
+        legalField(
+          "text",
+          "registration",
+          "Immatriculation",
+          "Numéro SIRET, RCS ou RNA, précédé de son nom.",
+        ),
+        legalField(
+          "text",
+          "vatNumber",
+          "Numéro de TVA",
+          "Site de l'académie uniquement, précédé de « TVA ».",
+        ),
+        legalField(
+          "text",
+          "trainingDeclaration",
+          "Déclaration d'activité de formation",
+          "Site de l'académie uniquement. Recopiez la mention officielle complète.",
+        ),
+        legalField("text", "contact", "Contact légal", "E-mail et téléphone de l'organisation."),
+        legalField(
+          "text",
+          "publicationDirector",
+          "Direction de la publication",
+          "Nom et fonction.",
+        ),
+        legalField("textarea", "host", "Hébergeur", "Nom, adresse et téléphone."),
+      ],
     },
     {
       // Kill switches (01_ARCHITECTURE.md §10.7): the site's managers turn a feature off when it misbehaves.

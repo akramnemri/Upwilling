@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../../lib/env";
-import { SiteLayout } from "../../../../modules/content";
-import { PageContent, PreviewRefresh } from "../../../../modules/content/server";
+import { SiteFrame } from "../../../../modules/content";
+import { findSiteFrame, PageContent, PreviewRefresh } from "../../../../modules/content/server";
 import { adminUrl } from "../../../../modules/core/server";
 import { requestedPreview } from "../../preview-request";
 
@@ -12,12 +12,14 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   if (preview === null) {
     notFound();
   }
+  // Not the sites' cached copy: nothing refreshes a cache in the admin's container.
+  const { chrome } = await findSiteFrame(preview.site);
   return (
     <>
       <PreviewRefresh adminOrigin={adminUrl(getEnv())} />
-      <SiteLayout tenant={preview.site}>
+      <SiteFrame tenant={preview.site} chrome={chrome}>
         <PageContent page={preview.page} />
-      </SiteLayout>
+      </SiteFrame>
     </>
   );
 }

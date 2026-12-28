@@ -13,7 +13,6 @@ import {
   Text,
 } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import {
@@ -32,6 +31,8 @@ import {
   requireCatalogSite,
   type TrainingDetail,
 } from "../../../../modules/catalog/server";
+import { buildRouteMetadata } from "../../../../modules/content";
+import { redirectOrNotFound, requestedSite } from "../../../../modules/content/server";
 import { inCompanyRequestHref } from "../../../../modules/forms";
 import { CATALOG_PARENT, CatalogShell } from "../catalog-shell";
 import { UpcomingSessions } from "./upcoming-sessions";
@@ -41,21 +42,23 @@ type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await requireCatalogSite();
   const training = await getPublishedTraining(tenant, (await params).slug);
-  return training === null
+  const site = await requestedSite();
+  return training === null || site === null
     ? {}
-    : {
+    : buildRouteMetadata(site, {
         title: training.title,
         description: training.summary,
-        alternates: { canonical: `${CATALOG_PATH}/${training.slug}` },
-      };
+        path: `${CATALOG_PATH}/${training.slug}`,
+      });
 }
 
 /** One training (Tasks 6.1, 6.2; AC-02, AC-05), with its next sessions. Payment comes with M7. */
 export default async function TrainingPage({ params }: Props) {
   const tenant = await requireCatalogSite();
-  const training = await getPublishedTraining(tenant, (await params).slug);
+  const { slug } = await params;
+  const training = await getPublishedTraining(tenant, slug);
   if (training === null) {
-    notFound();
+    return redirectOrNotFound(tenant, `${CATALOG_PATH}/${slug}`);
   }
 
   return (

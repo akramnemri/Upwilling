@@ -1,7 +1,7 @@
 // More would be a page nobody reads to the end, and a payload the preview redraws at every save.
 const MAX_BLOCKS = 30;
 
-/** Ids the page frame already uses (components/SiteLayout.tsx, components/PageContent.tsx). */
+/** Ids the page frame already uses (components/SiteFrame.tsx, components/PageContent.tsx). */
 const RESERVED_ANCHORS = new Set(["contenu", "titre-page"]);
 
 /**

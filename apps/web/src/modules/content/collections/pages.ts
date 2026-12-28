@@ -148,7 +148,8 @@ export const Pages: CollectionConfig = {
         position: "sidebar",
         description:
           `Partie de l'adresse après le nom du site, par exemple « a-propos ». « ${HOME_PAGE_SLUG} » : ` +
-          "la page d'accueil du site.",
+          "la page d'accueil du site. « mentions-legales », « confidentialite » et « cookies » remplacent les modèles " +
+          "de pages légales.",
       },
       validate: validatePageAddress,
       // « Dupliquer » would otherwise be refused: two pages cannot share an address.

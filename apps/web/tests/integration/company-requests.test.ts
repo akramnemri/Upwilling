@@ -256,14 +256,7 @@ describe("following a request", () => {
     const id = await receivedId();
     await expect(move(id, "accepted")).rejects.toMatchObject({
       status: 400,
-      data: {
-        errors: [
-          {
-            path: "requestStatus",
-            message: "Depuis « Nouvelle », étapes possibles : « Devis envoyé », « Refusée ».",
-          },
-        ],
-      },
+      message: "Depuis « Nouvelle », étapes possibles : « Devis envoyé », « Refusée ».",
     });
     expect((await stored())[0]).toMatchObject({ requestStatus: "new", status: "new" });
   });

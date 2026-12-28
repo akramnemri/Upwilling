@@ -1,5 +1,5 @@
 import {
-  ValidationError,
+  APIError,
   type CollectionBeforeChangeHook,
   type CollectionConfig,
   type Field,
@@ -113,10 +113,8 @@ const followRequestSteps: CollectionBeforeChangeHook<FormSubmission> = ({ data, 
   const from = originalDoc?.requestStatus ?? "new";
   const to = data.requestStatus ?? from;
   if (!canMoveRequest(from, to)) {
-    throw new ValidationError({
-      collection: "form-submissions",
-      errors: [{ path: "requestStatus", message: requestMoveRefused(from) }],
-    });
+    // Public: the admin shows this sentence, where a ValidationError would only name the field.
+    throw new APIError(requestMoveRefused(from), 400, undefined, true);
   }
   return { ...data, requestStatus: to, status: followUpOf(to) };
 };

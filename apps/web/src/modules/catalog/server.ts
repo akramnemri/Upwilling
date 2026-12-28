@@ -6,6 +6,7 @@ export {
   getPublishedTrainer,
   getPublishedTraining,
   getTrainingChoices,
+  listCatalogPaths,
 } from "./services/cached-catalog";
 export {
   countPublishedTrainings,
