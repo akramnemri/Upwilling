@@ -34,6 +34,9 @@ const MEDIA_FILES_PREFIX = "/api/media/file";
 // role, and answered only under the container's own service name (see internalRoute).
 const INTERNAL_API_PREFIX = "/api/internal";
 
+// Webhook receivers: answered on the hooks host only.
+const WEBHOOKS_API_PREFIX = "/api/webhooks";
+
 // Developer pages (test error page, token preview): never in production, on any host. The pages check
 // the environment themselves as well; this rule makes sure a new /dev page cannot forget it.
 const DEV_PAGES_PREFIX = "/dev";
@@ -162,10 +165,11 @@ function hostServesPath(target: HostTarget, path: string, deployEnv: DeployEnv):
       }
       return true;
     case "admin":
-      return true;
+      // Webhooks have their own host: the admin sits behind an access control that providers cannot pass.
+      return !isUnder(path, WEBHOOKS_API_PREFIX);
     case "hooks":
       // Webhook receivers only: providers never need anything else on this host.
-      return isUnder(path, "/api/webhooks");
+      return isUnder(path, WEBHOOKS_API_PREFIX);
   }
 }
 

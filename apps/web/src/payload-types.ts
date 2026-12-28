@@ -80,6 +80,9 @@ export interface Config {
     navigation: Navigation;
     redirects: Redirect;
     news: News;
+    orders: Order;
+    'stripe-events': StripeEvent;
+    'commerce-settings': CommerceSetting;
     documents: Document;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -102,6 +105,9 @@ export interface Config {
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
+    'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -125,6 +131,7 @@ export interface Config {
       sendEmail: TaskSendEmail;
       revalidate: TaskRevalidate;
       seatNotification: TaskSeatNotification;
+      processStripeEvent: TaskProcessStripeEvent;
       inline: {
         input: unknown;
         output: unknown;
@@ -1294,7 +1301,72 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Documents de l’association, en PDF (10 Mo au maximum). Un document reste privé tant que « Visible sur le site » n’est pas coché.
+ * L’état d’une commande change seulement quand Stripe confirme le paiement.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  reference: string;
+  status: 'awaiting_payment' | 'processing' | 'paid' | 'payment_failed' | 'cancelled';
+  items: {
+    label: string;
+    quantity: number;
+    unitPriceCents: number;
+    id?: string | null;
+  }[];
+  totalCents: number;
+  currency: string;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  stripeSessionId?: string | null;
+  paidAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stripe-events".
+ */
+export interface StripeEvent {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  eventId: string;
+  type: string;
+  sessionId: string;
+  orderReference: string;
+  paymentStatus: string;
+  amountCents: number;
+  currency: string;
+  outcome?: string | null;
+  processedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Choix juridiques et fiscaux de l’entité. Le site public ne vend rien tant qu’ils ne sont pas confirmés.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commerce-settings".
+ */
+export interface CommerceSetting {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  confirmed?: boolean | null;
+  confirmedBy?: string | null;
+  vatRegime: 'exempt_training' | 'not_applicable' | 'standard';
+  vatMention: string;
+  paymentTermsDays: number;
+  withdrawalDays: number;
+  firstPaymentMaxPercent: number;
+  individualsPayOnline?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Documents de l’association, en PDF (8 Mo au maximum). Un document reste privé tant que « Visible sur le site » n’est pas coché.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents".
@@ -1396,7 +1468,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'seatNotification';
+        taskSlug: 'inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent';
         taskID: string;
         input?:
           | {
@@ -1429,7 +1501,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'seatNotification') | null;
+  taskSlug?: ('inline' | 'sendEmail' | 'revalidate' | 'seatNotification' | 'processStripeEvent') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -1494,6 +1566,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'news';
         value: number | News;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'stripe-events';
+        value: number | StripeEvent;
+      } | null)
+    | ({
+        relationTo: 'commerce-settings';
+        value: number | CommerceSetting;
       } | null)
     | ({
         relationTo: 'documents';
@@ -2121,6 +2205,66 @@ export interface NewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  tenant?: T;
+  reference?: T;
+  status?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        quantity?: T;
+        unitPriceCents?: T;
+        id?: T;
+      };
+  totalCents?: T;
+  currency?: T;
+  customerName?: T;
+  customerEmail?: T;
+  stripeSessionId?: T;
+  paidAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stripe-events_select".
+ */
+export interface StripeEventsSelect<T extends boolean = true> {
+  tenant?: T;
+  eventId?: T;
+  type?: T;
+  sessionId?: T;
+  orderReference?: T;
+  paymentStatus?: T;
+  amountCents?: T;
+  currency?: T;
+  outcome?: T;
+  processedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commerce-settings_select".
+ */
+export interface CommerceSettingsSelect<T extends boolean = true> {
+  tenant?: T;
+  confirmed?: T;
+  confirmedBy?: T;
+  vatRegime?: T;
+  vatMention?: T;
+  paymentTermsDays?: T;
+  withdrawalDays?: T;
+  firstPaymentMaxPercent?: T;
+  individualsPayOnline?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents_select".
  */
 export interface DocumentsSelect<T extends boolean = true> {
@@ -2266,6 +2410,16 @@ export interface TaskSeatNotification {
   output: {
     sent: boolean;
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskProcessStripeEvent".
+ */
+export interface TaskProcessStripeEvent {
+  input: {
+    eventRecordId: number;
+  };
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

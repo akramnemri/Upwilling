@@ -17,6 +17,7 @@ const HOSTS_BY_ENV: Readonly<Record<DeployEnv, ReadonlyMap<string, HostTarget>>>
     ["upwilling.localhost", { kind: "site", tenant: "upwilling" }],
     ["careerboost.localhost", { kind: "site", tenant: "careerboost" }],
     ["admin.localhost", { kind: "admin" }],
+    ["hooks.localhost", { kind: "hooks" }],
   ]),
   // Test phase only (ADR-022): first-level hosts of upwilling.fr, so cookies must stay host-only.
   // Remove these when recette moves to its own domain (ADR-017), before accepting traffic.
