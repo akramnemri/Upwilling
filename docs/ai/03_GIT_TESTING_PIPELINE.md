@@ -219,7 +219,7 @@ Do not promote to `main` because only the latest feature passes.
 | Production | `main` | manual approval in GitHub environment `production` | GitHub environment `production` + `/srv/upwilling-prod/.env` on the server |
 
 Never commit: `.env*` files with values (only `.env.example`), Stripe keys, webhook secrets, Payload secret,
-database passwords, Brevo/R2/Cloudflare/Sentry/Umami credentials, SSH keys, backup encryption keys.
+database passwords, Brevo/R2/Cloudflare/Sentry credentials, SSH keys, backup encryption keys.
 If a secret is ever committed, STOP, tell the supervisor immediately: it must be rotated (removing the commit is not enough on a public repo).
 
 ## 12. CI/CD pipelines (GitHub Actions)

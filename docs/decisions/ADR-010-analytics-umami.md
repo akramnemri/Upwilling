@@ -1,6 +1,7 @@
 # ADR-010 — Analytics: self-hosted Umami plus server-side domain events; Metabase in M9
 
-- Status: Accepted (CNIL self-assessment to be validated by the PO)
+- Status: **Superseded by [ADR-028](ADR-028-analytics-own-counters.md)** for audience measurement (2026-12-28: Umami is
+  not used). The server-side events and Metabase in M9 stay. Was: Accepted
 - Date: 2026-10-18
 - Source: `docs/ai/01_ARCHITECTURE.md` §3, §13
 

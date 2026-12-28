@@ -21,7 +21,7 @@ Prefer a small robust solution over a clever general framework.
 - No `any` without a comment explaining the boundary. Prefer `unknown` + validation.
 - Explicit domain types. Payload generates collection types (`payload-types.ts`): use them for persistence,
   but keep domain types separate where the domain meaning differs.
-- Keep provider types (Stripe, Brevo, Umami) inside the integration layer. They never leak into UI or other modules.
+- Keep provider types (Stripe, Brevo) inside the integration layer. They never leak into UI or other modules.
 - Validate every external input at runtime with a schema library (Zod or the one chosen in M0):
   environment variables, route handler input, server action input, webhook payloads, query parameters, file metadata.
 - Discriminated unions for states with different shapes (`order.status`, `membership.state`, `job.result`).
@@ -70,7 +70,7 @@ UI (page / component)
 - Other modules are reached only through `modules/<name>/index.ts`.
 - Cross-module side effects use domain events and jobs (see `01_ARCHITECTURE.md` §7).
 
-## 5. External providers (Stripe, Brevo, R2, Umami, Cloudflare, Sentry)
+## 5. External providers (Stripe, Brevo, R2, Cloudflare, Sentry)
 
 Treat every provider as an unreliable, untrusted boundary. For every call, decide and implement:
 
