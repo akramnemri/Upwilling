@@ -25,6 +25,8 @@ services:
       # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
+      # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
+      STRIPE_SECRET_KEY__UPWILLING: ${STRIPE_SECRET_KEY__UPWILLING:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -53,6 +55,8 @@ services:
       # Turnstile on sign-up (Task 3.4e): one widget for both sites, created by a human in Cloudflare.
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY in .env}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
+      # Stripe (ADR-011): this site's own account. Empty = the site sells nothing online.
+      STRIPE_SECRET_KEY__CAREERBOOST: ${STRIPE_SECRET_KEY__CAREERBOOST:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,6 +80,9 @@ services:
       AUTH_COOKIE_DOMAIN: .upwilling.fr
       # Link in the admin's own password reset email (Task 3.4c).
       ADMIN_URL: https://admin.upwilling.fr
+      # Stripe webhooks (ADR-011), received on the hooks host. Empty = that account's events are refused.
+      STRIPE_WEBHOOK_SECRET__UPWILLING: ${STRIPE_WEBHOOK_SECRET__UPWILLING:-}
+      STRIPE_WEBHOOK_SECRET__CAREERBOOST: ${STRIPE_WEBHOOK_SECRET__CAREERBOOST:-}
       # Media on R2 only (ADR-008): the cms refuses to start without these four.
       R2_ENDPOINT: ${R2_ENDPOINT:?set R2_ENDPOINT in .env}
       R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:?set R2_ACCESS_KEY_ID in .env}

@@ -26,6 +26,25 @@ export const SITE_URL_VARIABLES = {
   careerboost: "SITE_URL_CAREERBOOST",
 } as const satisfies Record<(typeof TENANT_SLUGS)[number], string>;
 
+/** Stripe variables of each site: two separate accounts (ADR-011). */
+export const STRIPE_SECRET_KEY_VARIABLES = {
+  upwilling: "STRIPE_SECRET_KEY__UPWILLING",
+  careerboost: "STRIPE_SECRET_KEY__CAREERBOOST",
+} as const satisfies Record<(typeof TENANT_SLUGS)[number], string>;
+export const STRIPE_WEBHOOK_SECRET_VARIABLES = {
+  upwilling: "STRIPE_WEBHOOK_SECRET__UPWILLING",
+  careerboost: "STRIPE_WEBHOOK_SECRET__CAREERBOOST",
+} as const satisfies Record<(typeof TENANT_SLUGS)[number], string>;
+
+const stripeSecretKeySchema = z
+  .string()
+  .regex(/^(sk|rk)_(test|live)_\w+$/, "must be a Stripe secret key (sk_... or rk_...)")
+  .optional();
+const stripeWebhookSecretSchema = z
+  .string()
+  .regex(/^whsec_\w+$/, "must be a Stripe webhook secret (whsec_...)")
+  .optional();
+
 /** Cloudflare's published Turnstile test keys all start like this (1x, 2x, 3x followed by zeros). */
 export function isTurnstileTestKey(value: string): boolean {
   return /^[123]x0{10}/.test(value);
@@ -99,6 +118,15 @@ const envSchema = z
       .string()
       .regex(/^[0-9A-Za-z_-]{10,200}$/, "must be a Turnstile secret key")
       .optional(),
+    // Stripe (ADR-011), one account per site. A site without its secret key sells nothing online; without its
+    // webhook secret the cms container refuses that account's events. Web containers need their own site's secret
+    // key only, the cms the webhook secrets only.
+    STRIPE_SECRET_KEY__UPWILLING: stripeSecretKeySchema,
+    STRIPE_SECRET_KEY__CAREERBOOST: stripeSecretKeySchema,
+    STRIPE_WEBHOOK_SECRET__UPWILLING: stripeWebhookSecretSchema,
+    STRIPE_WEBHOOK_SECRET__CAREERBOOST: stripeWebhookSecretSchema,
+    // Address of the Stripe simulator (scripts/stripe-simulator.ts). Unset = the real Stripe.
+    STRIPE_API_URL: siteUrlSchema.optional(),
   })
   .superRefine((env, ctx) => {
     // A deployed container without a role would serve every host: the opposite of fault isolation.
@@ -241,6 +269,28 @@ const envSchema = z
                 : "is invalid: Cloudflare's test keys are not allowed in production",
           });
         }
+      }
+    }
+    // ADR-011 update, D5: production never takes simulated money, and no other environment touches real money.
+    if (env.DEPLOY_ENV === "production" && env.STRIPE_API_URL !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["STRIPE_API_URL"],
+        message: "is invalid: the Stripe simulator is not allowed in production",
+      });
+    }
+    const allowedMode = env.DEPLOY_ENV === "production" ? "live" : "test";
+    for (const variable of Object.values(STRIPE_SECRET_KEY_VARIABLES)) {
+      const key = env[variable];
+      if (key !== undefined && key.split("_")[1] !== allowedMode) {
+        ctx.addIssue({
+          code: "custom",
+          path: [variable],
+          message:
+            allowedMode === "live"
+              ? "is invalid: Stripe test keys are not allowed in production"
+              : "is invalid: Stripe live keys are only allowed in production",
+        });
       }
     }
     const r2Variables = R2_VARIABLES.filter((variable) => env[variable] !== undefined);

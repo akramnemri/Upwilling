@@ -7,6 +7,7 @@ describe("resolveHost — local", () => {
     ["upwilling.localhost", { kind: "site", tenant: "upwilling" }],
     ["careerboost.localhost", { kind: "site", tenant: "careerboost" }],
     ["admin.localhost", { kind: "admin" }],
+    ["hooks.localhost", { kind: "hooks" }],
   ])("resolves %s", (host, expected) => {
     expect(resolveHost(host, "local")).toEqual(expected);
   });

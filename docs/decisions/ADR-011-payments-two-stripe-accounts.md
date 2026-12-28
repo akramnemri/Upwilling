@@ -30,7 +30,7 @@ No foreseen trigger.
 
 Supervisor's decision after the Essai 6 report: the accountant's, lawyer's and PO's answers are not available, so work
 goes on with the report's defaults, on simulated accounts. The questions are collected in
-`docs/phase0/po-legal-brief.md`. Everything below is provisional and not built yet.
+`docs/phase0/po-legal-brief.md`. Everything below is provisional.
 
 - D1 **Same code, other address.** The application always uses the official `stripe` package and always checks webhook
   signatures. Until real accounts exist it talks to a small **Stripe simulator**, as it talks to Mailpit instead of
@@ -49,3 +49,14 @@ goes on with the report's defaults, on simulated accounts. The questions are col
   sells nothing for an entity whose legal settings are not marked as confirmed. A default can never reach a real
   customer or a real invoice.
 - First needed by Task 5.5 (membership, association account), then Milestone 7 (academy).
+
+Built the same day (`docs/modules/commerce.md`), with these precisions:
+
+- D1, D2, D4 and D5 are in place. D3 is the interface only, until Task 7.4.
+- The simulator is a script for a developer's computer, not a container: recette gets one, or Stripe's test mode, when a
+  page of the site sells something (Task 5.5).
+- D5 also covers events: production refuses a test event, every other environment a live one.
+- Webhooks are answered on the hooks host only; the admin host refuses them. The site in the address chooses which secret
+  is checked, and the signature proves the account: this is the one place where the host does not give the site.
+- We keep the facts read from an event, not Stripe's raw event (01 §10), which holds the customer's name and address.
+- Only a super admin changes the legal settings, and validating them requires saying who did, and when.
