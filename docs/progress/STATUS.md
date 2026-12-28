@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — server move **postponed**; 4.1, 4.2, 4.3 (document), 5.4 and 6.1
-merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel sessions.)
+Updated: 2026-12-28 by Claude (coordinating session — 5.1, 5.2, 5.3, 6.2, 6.3, 6.4 and the payment core merged; 5.8a in
+review, 5.5 starting; server move **postponed**.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,7 +13,7 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **Parallel feature PRs each carry a migration** (now 5.1, 5.2, 5.3, 6.2, payment core): merge one at a time; after each merge the others
+- **Parallel feature PRs each carry a migration** (now 5.8a, then 5.5): merge one at a time; after each merge the others
   update from `develop` and regenerate theirs.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -85,12 +85,14 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `e541896` (2026-12-28, PR #64).
+- `develop` = `e28fa5f` (2026-12-28, PR #74).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
-- **Running, one session and one PR each:** **5.1** page builder (PR #62, being updated on top of 5.4 and 6.1), **5.2**
-  navigation, legal pages and SEO, **5.3** news, **6.2** sessions, seats and waitlist, **payment core + Stripe simulator**
-  (base of 5.5, ADR-011 update), and the analytics event list for 5.8 (documents only).
+- **M5:** 5.1, 5.2, 5.3, 5.4 and the payment core (base of 5.5) merged. **Running:** 5.8a (analytics server events, PR #73) and
+  5.5 membership (plan approved; two PRs, the receipt comes second). Then 5.6, 5.7, 5.8b, 5.8c.
+- **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
+- **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
+  restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -275,6 +277,21 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
   passed. Module `catalog`, `docs/catalog.md`. Its review also fixed a bug in `pages`: a document unpublished while a
   draft was pending stayed online until its cache expired.
 - 4.3 — Phase 0 synthesis, document only — merged 2026-12-28 (PR #64, `e541896`): `docs/phase0/synthesis.md`.
+- 5.1 — Page builder, draft preview, per-site media — merged 2026-12-28 (PR #62, `4098f33`), manual test by the agent passed.
+  CI now empties, migrates and seeds the database again before the e2e tests.
+- 6.2 — Public sessions, seats and waitlist (AC-05, AC-06, no payment) — merged 2026-12-28 (PR #68, `2da2ae5`), manual test by
+  the agent passed (8 people at once on the last seat: one seat held, 7 on the waitlist). `docs/sessions.md`. For M7:
+  `confirmReservation`; the provisional payment notice on `/compte/reservations` becomes the payment button.
+- 5.2 — Navigation, legal page templates, redirects, SEO — merged 2026-12-28 (PR #69, `75d31d3`), manual test by the agent passed.
+- 5.3 — News, with highlighting on the other site (CB-05) — merged 2026-12-28 (PR #67, `1e26440`), manual test by the agent passed.
+  `docs/modules/news.md`. Its review also closed a gap: rich-text links (`javascript:`, `data:`) are now refused on save.
+- 6.3 — In-company requests and appointment link (AC-07, AC-17) — merged 2026-12-28 (PR #71, `88fd063`), manual test by the
+  agent passed. `docs/requests.md`.
+- 6.4 — Academy blog and regulatory pages (AC-14, AC-15) — merged 2026-12-28 (PR #72, `c2e5d05`), manual test by the agent
+  passed. The blog reuses `news`; three academy-only templates with visible gaps. `docs/modules/legal-pages.md`.
+- Payment core and Stripe simulator (base of 5.5, ADR-011) — merged 2026-12-28 (PR #74, `e28fa5f`, replaces #70), manual test by
+  the agent passed (forged, repeated and unordered events, wrong amounts, roles). Never run against the real Stripe.
+  `docs/modules/commerce.md`. Rule: an order is only updated under its lock (`lockOrder` then `updateLockedOrder`).
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -524,10 +541,21 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
 - Still open: a read-only backup role (backups run as the superuser), deferred by the supervisor on 2026-11-25.
 
 ## Open issues / risks
-- Provisional until the PO or a lawyer answers (5.4, 6.1): forms kept 12 months, privacy notice (placeholder), volunteer
+- Provisional until the PO or a lawyer answers (5.4, 6.1–6.3): forms kept 12 months, privacy notice (placeholder), volunteer
   lists, page copy; training fields, themes, levels and the VAT wording (placeholder). **None may go live as is.**
-- The footer's legal links answer 404, and `catalogChrome` / `formChrome` are temporary headers, until Task 5.2.
+- **The legal pages are templates with visible « [À compléter] » gaps** (5.2). No production home page before the real details
+  and the validated texts are in.
+- **Uploaded images in production:** how the public sites serve files stored on R2 is not decided (recommended: a public R2
+  domain). Needed before the first production deploy with images.
+- The worker needs `SITE_URL_UPWILLING` since 6.2 and the sites read an optional `OTHER_SITE_URL` since 5.3: the compose files
+  set both.
+- After an edit, the first request of each page or sitemap still gets the previous version, the next one the new version: this
+  is the `"max"` revalidation profile chosen in Task 3.5b, not a bug.
+- `secret-scan` reads the history of every remote branch: a key-shaped test string pushed on one branch fails CI on all of them,
+  even after a later fix. Never write synthetic keys that match a real format (PR #70 was closed for that reason).
 - Data export and anonymisation of form messages exist as services, without an admin screen.
+- The worker takes 5 jobs per pass, then waits 10 seconds: a burst of payments can take half a minute to apply. A fix is asked
+  for in 5.5.
 - Several merges close together: only the last CI run on `develop` completes, the earlier ones are cancelled.
 - Brand colors, role mapping, status colors and the neutral (slate) are provisional (TR-01b, PO's M2 design review).
   The academy primary passes 4.5:1 on `surface-muted` by a small margin (4.51): a darker muted surface moves it to
@@ -555,7 +583,6 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
   seen, and they run as root on servers. Change them when those scripts are next run on a real server, with their
   container test.
 - Task 3.1: verify Payload against PostgreSQL 18 (ADR-005); fall back to 17 before real data if needed.
-- `X-Frame-Options: DENY` from Caddy will block Payload's live preview (admin frames the sites): revisit in M5.
 - The server stacks have never run on a real server or on arm64; the first real start is the deferred 1.4 manual step.
 - Node 26 becomes LTS on 2026-10-28; we stay on 24 until Payload builds with 26 (ADR-018).
 - First `pnpm lint` after a fresh install can take minutes on Windows (antivirus); later runs ~25 s. Watch it in CI.
@@ -568,6 +595,10 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
   before `docker builder prune` (it removes other projects' build cache too).
 
 ## Waiting on human / PO
+- Supervisor: start recette again (`docker start`, database first), then **copy the new `Caddyfile.funnel`** to the laptop's funnel
+  folder and reload Caddy: without it, the live preview (5.1) stays empty on recette.
+- PO: validated legal texts and the logo files for the sharing images (5.2); the questions in `docs/sessions.md` (6.2) and
+  `docs/requests.md` (6.3); the academy's terms of sale, disability contact and results indicators (6.4, brief 12, 22, 23).
 - PO, accountant, lawyer: the questions in `docs/phase0/po-legal-brief.md` (VAT, invoice wording, payment by individuals,
   Stripe accounts). The accountant should also say whether the company must already be able to receive e-invoices.
 - PO: the decision session on `docs/phase0/synthesis.md`. Supervisor: the roadmap changes proposed there.
@@ -587,7 +618,7 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
   how that is allowed (ADR-026).
 - Supervisor (when wanted): whether the R2 checkout asks for a card; the Sentry organization, EU, for Task 1.6b.
 - PO: the legal details shown in each site's footer (01 §6: name, legal form, address, SIRET; for the academy
-  also the training declaration number). Until then `PLACEHOLDER_LEGAL_ENTITY` (Task 2.4b) keeps `/dev/site` only.
+  also the training declaration number). They are entered in the admin since 5.2; until then the footer shows a gap.
 - PO: public contact address for each site (organization mailbox, e.g. a `contact@` address); academy logo files
   (SVG, + favicon); vector source of the Career Boost logo; validation of the French copy in
   `apps/web/src/modules/content/under-construction.ts`. **Before go-live** the two `contactEmail: null` must be filled.
@@ -623,10 +654,9 @@ merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel se
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Coordinating session: review, test and merge PR #62 (5.1), then the PRs of the parallel sessions as they turn green.
-   After #62, the supervisor copies the new `Caddyfile.funnel` to the laptop's funnel folder and reloads Caddy: without
-   it, the live preview stays empty on recette.
-2. Then 5.5 membership (on the payment core), 5.7 documents, 5.8 analytics, 6.3 requests, 6.4 blog.
+1. Coordinating session: test and merge 5.8a (PR #73), then the two PRs of 5.5 membership (its "open" switch reuses 5.8a's
+   off-by-default mechanism), one at a time: each has a migration.
+2. Then 5.7 documents, 5.8b page counters, 5.6 donations.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
