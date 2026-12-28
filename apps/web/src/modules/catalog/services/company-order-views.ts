@@ -1,14 +1,15 @@
-import type { Payload, TypedUser } from "payload";
+import { createLocalReq, type Payload, type TypedUser } from "payload";
 
-import type { CompanyOrder, PublicSession } from "../../../payload-types";
-import { findLegalSettings, type CommerceSite } from "../../commerce/server";
-import { companyPrice } from "../company-orders/amounts";
+import type { CompanyOrder, PublicSession, Training } from "../../../payload-types";
+import type { CommerceSite } from "../../commerce/server";
+import type { AppliedReduction, CompanyPricing } from "../company-orders/amounts";
 import {
   payableUntil,
+  type AskedReductions,
   type CompanyOrderStatus,
   type Participant,
 } from "../company-orders/definitions";
-import { toTrainingPrice } from "../price";
+import { findPricing, type RefusedReductions } from "./company-pricing";
 import { countFreeSeats } from "./public-sessions";
 
 /** What the pages of the company orders show (Task 7.1). Never cached: it is personal, about money, or about seats. */
@@ -22,16 +23,19 @@ export type OrderableSession = {
   readonly location: string;
   readonly seatsLeft: number;
   /** Null when these seats are not sold online. */
-  readonly price: { readonly unitPriceCents: number; readonly vatNote: string } | null;
+  readonly pricing: CompanyPricing | null;
 };
 
-/** A session one may order seats in, read as a visitor. `null` when there is none. A snapshot: `startCompanyOrder` decides. */
-export async function findOrderableSession(
+/** An open session and its training, read as a visitor. */
+async function findOpenSession(
   payload: Payload,
   site: CommerceSite,
   sessionId: number,
-  now: Date = new Date(),
-): Promise<OrderableSession | null> {
+  now: Date,
+): Promise<{
+  session: PublicSession;
+  training: Pick<Training, "id" | "title" | "slug" | "onQuote" | "priceExclTaxCents">;
+} | null> {
   const { docs } = await payload.find({
     collection: "public-sessions",
     where: {
@@ -60,12 +64,24 @@ export async function findOrderableSession(
     overrideAccess: false,
   });
   const training = trainings.docs[0];
-  if (training === undefined) {
+  return training === undefined ? null : { session, training };
+}
+
+/** A session one may order seats in. `null` when there is none. A snapshot: `startCompanyOrder` decides. */
+export async function findOrderableSession(
+  payload: Payload,
+  site: CommerceSite,
+  sessionId: number,
+  now: Date = new Date(),
+): Promise<OrderableSession | null> {
+  const found = await findOpenSession(payload, site, sessionId, now);
+  if (found === null) {
     return null;
   }
-  const [free, legal] = await Promise.all([
+  const { session, training } = found;
+  const [free, { pricing }] = await Promise.all([
     countFreeSeats(payload, [session]),
-    findLegalSettings(payload, site),
+    findPricing(await createLocalReq({}, payload), site, training, null, now),
   ]);
   return {
     sessionId: session.id,
@@ -75,8 +91,28 @@ export async function findOrderableSession(
     endsAt: new Date(session.endsAt),
     location: session.location,
     seatsLeft: free.get(session.id) ?? 0,
-    price: companyPrice(toTrainingPrice(training), 1, legal),
+    pricing,
   };
+}
+
+/**
+ * The price with the reductions a buyer asks for (Task 7.2), and those they cannot have. For the caller to show: nothing is
+ * reserved, and `startCompanyOrder` checks everything again. `null`: the session is closed.
+ */
+export async function quoteCompanyOrder(
+  payload: Payload,
+  site: CommerceSite,
+  request: { user: Pick<TypedUser, "id">; sessionId: number; asked: AskedReductions },
+  now: Date = new Date(),
+): Promise<{ pricing: CompanyPricing | null; refused: RefusedReductions } | null> {
+  const found = await findOpenSession(payload, site, request.sessionId, now);
+  if (found === null) {
+    return null;
+  }
+  const buyer = { id: request.user.id, asked: request.asked };
+  const req = await createLocalReq({}, payload);
+  const { pricing, refused } = await findPricing(req, site, found.training, buyer, now);
+  return { pricing, refused };
 }
 
 export type OwnCompanyOrder = {
@@ -94,6 +130,8 @@ export type OwnCompanyOrder = {
   readonly seats: number;
   readonly unitPriceCents: number;
   readonly totalCents: number;
+  /** Already deducted from the price. */
+  readonly reduction: (AppliedReduction & { readonly code: string | null }) | null;
   readonly vatNote: string;
   readonly paidAt: Date | null;
   readonly reference: string;
@@ -167,6 +205,15 @@ function toView(order: CompanyOrder, session: PublicSession | undefined): OwnCom
     seats: order.seats,
     unitPriceCents: order.unitPriceCents,
     totalCents: order.totalCents,
+    reduction:
+      order.reductionKind && order.reductionLabel && order.reductionUnitCents
+        ? {
+            kind: order.reductionKind,
+            label: order.reductionLabel,
+            unitCents: order.reductionUnitCents,
+            code: order.reductionCode ?? null,
+          }
+        : null,
     vatNote: order.vatNote,
     paidAt: typeof order.paidAt === "string" ? new Date(order.paidAt) : null,
     reference: order.orderReference,
