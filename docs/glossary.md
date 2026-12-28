@@ -20,8 +20,9 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | profil public de formateur | `trainerProfile` | Public presentation (AC-22), apart from the login account. |
 | apprenant / apprenante | `learner` | A relationship (enrollment), not an admin role. |
 | inscription (à une formation) | `enrollment` | |
-| place (dans une session) | `seat` | |
-| liste d'attente | `waitlist` | |
+| place (dans une session) | `seat` | Capacity of a `publicSession`. |
+| réservation (d'une place) | `seatReservation` | One person's seat or waitlist place in one session (AC-05, AC-06). |
+| liste d'attente | `waitlist` | First come, first served; a freed seat is `offered` to the next person. |
 | bénévole | `volunteer` | Career Boost (CB-07). |
 | candidature bénévole | `volunteerApplication` | A `formSubmission` of kind `volunteer` (Task 5.4). |
 | message reçu | `formSubmission` | Anything sent through a public form: contact or volunteer application. |

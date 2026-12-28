@@ -626,6 +626,13 @@
           "notNull": false,
           "default": true
         },
+        "features_seat_booking": {
+          "name": "features_seat_booking",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -3944,6 +3951,412 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.public_sessions": {
+      "name": "public_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_public_sessions_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "training_id": {
+          "name": "training_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "startsat_tz": {
+          "name": "startsat_tz",
+          "type": "enum_public_sessions_startsat_tz",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Europe/Paris'"
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "endsat_tz": {
+          "name": "endsat_tz",
+          "type": "enum_public_sessions_endsat_tz",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Europe/Paris'"
+        },
+        "location": {
+          "name": "location",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capacity": {
+          "name": "capacity",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "public_sessions_tenant_idx": {
+          "name": "public_sessions_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "public_sessions_status_idx": {
+          "name": "public_sessions_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "public_sessions_training_idx": {
+          "name": "public_sessions_training_idx",
+          "columns": [
+            {
+              "expression": "training_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "public_sessions_updated_at_idx": {
+          "name": "public_sessions_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "public_sessions_created_at_idx": {
+          "name": "public_sessions_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "public_sessions_tenant_id_tenants_id_fk": {
+          "name": "public_sessions_tenant_id_tenants_id_fk",
+          "tableFrom": "public_sessions",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "public_sessions_training_id_trainings_id_fk": {
+          "name": "public_sessions_training_id_trainings_id_fk",
+          "tableFrom": "public_sessions",
+          "tableTo": "trainings",
+          "columnsFrom": [
+            "training_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.seat_reservations": {
+      "name": "seat_reservations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "enum_seat_reservations_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "participant_id": {
+          "name": "participant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "seat_reservations_tenant_idx": {
+          "name": "seat_reservations_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_status_idx": {
+          "name": "seat_reservations_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_session_idx": {
+          "name": "seat_reservations_session_idx",
+          "columns": [
+            {
+              "expression": "session_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_participant_idx": {
+          "name": "seat_reservations_participant_idx",
+          "columns": [
+            {
+              "expression": "participant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_expires_at_idx": {
+          "name": "seat_reservations_expires_at_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_updated_at_idx": {
+          "name": "seat_reservations_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "seat_reservations_created_at_idx": {
+          "name": "seat_reservations_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "seat_reservations_tenant_id_tenants_id_fk": {
+          "name": "seat_reservations_tenant_id_tenants_id_fk",
+          "tableFrom": "seat_reservations",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "seat_reservations_session_id_public_sessions_id_fk": {
+          "name": "seat_reservations_session_id_public_sessions_id_fk",
+          "tableFrom": "seat_reservations",
+          "tableTo": "public_sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "seat_reservations_participant_id_users_id_fk": {
+          "name": "seat_reservations_participant_id_users_id_fk",
+          "tableFrom": "seat_reservations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "participant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.navigation_items": {
       "name": "navigation_items",
       "schema": "",
@@ -5448,6 +5861,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "public_sessions_id": {
+          "name": "public_sessions_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "seat_reservations_id": {
+          "name": "seat_reservations_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "navigation_id": {
           "name": "navigation_id",
           "type": "integer",
@@ -5627,6 +6052,36 @@
           "method": "btree",
           "with": {}
         },
+        "payload_locked_documents_rels_public_sessions_id_idx": {
+          "name": "payload_locked_documents_rels_public_sessions_id_idx",
+          "columns": [
+            {
+              "expression": "public_sessions_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_seat_reservations_id_idx": {
+          "name": "payload_locked_documents_rels_seat_reservations_id_idx",
+          "columns": [
+            {
+              "expression": "seat_reservations_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "payload_locked_documents_rels_navigation_id_idx": {
           "name": "payload_locked_documents_rels_navigation_id_idx",
           "columns": [
@@ -5769,6 +6224,32 @@
           "tableTo": "form_submissions",
           "columnsFrom": [
             "form_submissions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_public_sessions_fk": {
+          "name": "payload_locked_documents_rels_public_sessions_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "public_sessions",
+          "columnsFrom": [
+            "public_sessions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_seat_reservations_fk": {
+          "name": "payload_locked_documents_rels_seat_reservations_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "seat_reservations",
+          "columnsFrom": [
+            "seat_reservations_id"
           ],
           "columnsTo": [
             "id"
@@ -6307,13 +6788,49 @@
         "weekly"
       ]
     },
+    "public.enum_public_sessions_status": {
+      "name": "enum_public_sessions_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "open",
+        "cancelled"
+      ]
+    },
+    "public.enum_public_sessions_startsat_tz": {
+      "name": "enum_public_sessions_startsat_tz",
+      "schema": "public",
+      "values": [
+        "Europe/Paris"
+      ]
+    },
+    "public.enum_public_sessions_endsat_tz": {
+      "name": "enum_public_sessions_endsat_tz",
+      "schema": "public",
+      "values": [
+        "Europe/Paris"
+      ]
+    },
+    "public.enum_seat_reservations_status": {
+      "name": "enum_seat_reservations_status",
+      "schema": "public",
+      "values": [
+        "held",
+        "waitlisted",
+        "offered",
+        "confirmed",
+        "released",
+        "expired"
+      ]
+    },
     "public.enum_payload_jobs_log_task_slug": {
       "name": "enum_payload_jobs_log_task_slug",
       "schema": "public",
       "values": [
         "inline",
         "sendEmail",
-        "revalidate"
+        "revalidate",
+        "seatNotification"
       ]
     },
     "public.enum_payload_jobs_log_state": {
@@ -6330,7 +6847,8 @@
       "values": [
         "inline",
         "sendEmail",
-        "revalidate"
+        "revalidate",
+        "seatNotification"
       ]
     }
   },
@@ -6344,6 +6862,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "1463e32a-ec01-4b2a-bccd-1e6871b34113",
+  "id": "401de672-96f6-4318-9154-2d7aa01510f3",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

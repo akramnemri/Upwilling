@@ -12,7 +12,15 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
-import { TrainerProfiles, Trainings } from "./modules/catalog/payload";
+import {
+  ownReservationsOnAnySite,
+  PublicSessions,
+  seatNotificationTask,
+  SeatReservations,
+  TrainerProfiles,
+  Trainings,
+  VISIBLE_SESSIONS,
+} from "./modules/catalog/payload";
 import { Media, NavigationMenus, Pages, Redirects } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
@@ -106,6 +114,8 @@ export default buildConfig({
     // The upload folder depends on the environment, so it is set here rather than in the module.
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
     FormSubmissions,
+    PublicSessions,
+    SeatReservations,
     NavigationMenus,
     Redirects,
   ],
@@ -138,7 +148,7 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask],
+    tasks: [sendEmailTask, revalidateTask, seatNotificationTask],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -177,6 +187,8 @@ export default buildConfig({
         // Academy only (Task 6.1): the collections' own access refuses the association's staff.
         [Trainings.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
+        [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
         // Old addresses of each site, and one header and footer per site (Task 5.2).
         [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
         [NavigationMenus.slug]: {

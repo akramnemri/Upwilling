@@ -41,5 +41,5 @@ public once published, so contact details, contracts and qualification documents
 
 ## Not here
 
-Sessions and seats (Task 6.2), requests (6.3), orders and payment (M7), navigation from the CMS (5.2): the catalogue
+Sessions and seats ([sessions.md](sessions.md)), requests (6.3), orders and payment (M7), navigation from the CMS (5.2): the catalogue
 pages show a reduced header and footer, because the academy's other links point at a home page that does not exist yet.

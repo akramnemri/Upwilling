@@ -16,3 +16,12 @@ export {
   type TrainingDetail,
 } from "./services/trainings";
 export { findPublishedTrainer, type TrainerDetail } from "./services/trainers";
+// Sessions, seats and waitlist (Task 6.2).
+export { SeatForm } from "./components/seat-form";
+export {
+  findOwnReservations,
+  findUpcomingSessions,
+  type OwnReservation,
+  type SessionCard,
+} from "./services/public-sessions";
+export { confirmReservation, type ConfirmResult } from "./services/seats";

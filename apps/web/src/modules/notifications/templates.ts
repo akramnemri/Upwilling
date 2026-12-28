@@ -58,7 +58,8 @@ function requireLink(template: EmailTemplate, url: string | undefined): string {
   return url;
 }
 
-type Content = {
+/** One message: `sendEmail` picks it from the templates below, other modules may bring their own. */
+export type EmailContent = {
   subject: string;
   /** Paragraphs before the link (or the whole message). */
   intro: string[];
@@ -68,7 +69,7 @@ type Content = {
 };
 
 /** Internal notification (Task 5.4): where to read the message, nothing about its author. */
-function received(what: string, siteName: string, reference: string | undefined): Content {
+function received(what: string, siteName: string, reference: string | undefined): EmailContent {
   const number = reference === undefined ? "" : ` n° ${reference}`;
   return {
     subject: `${what}${number} — ${siteName}`,
@@ -82,10 +83,10 @@ function received(what: string, siteName: string, reference: string | undefined)
   };
 }
 
-function contentFor(
+export function contentFor(
   template: EmailTemplate,
   { siteName, url, reference }: TemplateParams,
-): Content {
+): EmailContent {
   switch (template) {
     case "test":
       return {
@@ -140,7 +141,10 @@ function contentFor(
 }
 
 export function renderEmail(template: EmailTemplate, params: TemplateParams): RenderedEmail {
-  const content = contentFor(template, params);
+  return renderContent(contentFor(template, params), params.siteName);
+}
+
+export function renderContent(content: EmailContent, siteName: string): RenderedEmail {
   const paragraphs = (lines: string[]) =>
     lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n");
   const link =
@@ -151,7 +155,7 @@ export function renderEmail(template: EmailTemplate, params: TemplateParams): Re
     '<!DOCTYPE html>\n<html lang="fr">\n<head><meta charset="utf-8"></head>\n<body>',
     paragraphs(content.intro),
     link + paragraphs(content.outro),
-    `<p>— ${escapeHtml(params.siteName)}</p>`,
+    `<p>— ${escapeHtml(siteName)}</p>`,
     "</body>\n</html>",
   ]
     .filter((part) => part !== "")
@@ -160,7 +164,7 @@ export function renderEmail(template: EmailTemplate, params: TemplateParams): Re
     ...content.intro,
     ...(content.link === undefined ? [] : [`${content.link.label} : ${content.link.url}`]),
     ...content.outro,
-    `— ${params.siteName}`,
+    `— ${siteName}`,
   ].join("\n\n");
   return { subject: content.subject, html, text };
 }

@@ -3,6 +3,7 @@ import {
   type Access,
   type CollectionBeforeValidateHook,
   type PayloadRequest,
+  type Where,
 } from "payload";
 
 import { isContentStaff, isSuperAdmin, PUBLISHED, siteIdsWithRole, type SiteRole } from "../core";
@@ -53,6 +54,39 @@ export function catalogStaff(minimum: SiteRole): Access {
 /** Academy staff read drafts too; visitors, trainers and public accounts read what is published. */
 export const publishedOrCatalogStaff: Access = ({ req }) =>
   isContentStaff(req.user) ? worksOnCatalog(req, "editor") : PUBLISHED;
+
+/** Visitors read the sessions that are, or were, public; never the ones being prepared. */
+export const VISIBLE_SESSIONS: Where = { status: { in: ["open", "cancelled"] } };
+
+export const visibleSessionsOrCatalogStaff: Access = ({ req }) =>
+  isContentStaff(req.user) ? worksOnCatalog(req, "editor") : VISIBLE_SESSIONS;
+
+const ownReservations = (req: PayloadRequest): Where | false =>
+  req.user === null ? false : { participant: { equals: req.user.id } };
+
+/** Reservations are personal data: the academy's managers read them all, anybody else reads their own. */
+export const ownReservationsOrCatalogManager: Access = async ({ req }) =>
+  (await worksOnCatalog(req, "manager")) || ownReservations(req);
+
+/**
+ * The multi-tenant plugin adds « on one of your sites » to every rule, which would hide their own reservations from
+ * people without a site, or on the association's. Only the academy's managers, who read everything, keep that condition.
+ */
+export function ownReservationsOnAnySite({
+  accessKey,
+  accessResult,
+  req,
+}: {
+  accessKey: string;
+  accessResult: boolean | Where;
+  req: PayloadRequest;
+}): boolean | Where {
+  // Known by now for anybody who manages a site: the rule above, which ran first, looked it up.
+  const managesCatalog =
+    isSuperAdmin(req.user) ||
+    (catalogSiteId !== undefined && siteIdsWithRole(req.user, "manager").includes(catalogSiteId));
+  return accessKey !== "read" || managesCatalog ? accessResult : ownReservations(req);
+}
 
 export const OTHER_SITE_MESSAGE =
   "Le catalogue appartient au site de l’académie. Choisissez « UpWilling Académie » dans le menu « Site », puis recommencez.";
