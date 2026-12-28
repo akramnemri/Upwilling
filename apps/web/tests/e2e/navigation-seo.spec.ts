@@ -9,6 +9,17 @@ import { localUrl } from "./hosts";
 // covered by unit and integration tests.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const HOSTS = ["upwilling.localhost", "careerboost.localhost"] as const;
+const COMMON_TEMPLATES = ["/mentions-legales", "/confidentialite", "/cookies"];
+// The academy's regulatory pages (Task 6.4, AC-15).
+const ACADEMY_TEMPLATES = [
+  "/conditions-generales-de-vente",
+  "/accessibilite-handicap",
+  "/indicateurs-de-resultats",
+];
+const TEMPLATES = {
+  "upwilling.localhost": [...COMMON_TEMPLATES, ...ACADEMY_TEMPLATES],
+  "careerboost.localhost": COMMON_TEMPLATES,
+} as const;
 
 for (const host of HOSTS) {
   test.describe(host, () => {
@@ -17,7 +28,14 @@ for (const host of HOSTS) {
       const hrefs = await page
         .locator("header a[href^='/'], footer a[href^='/']")
         .evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href") ?? ""))]);
-      expect(hrefs).toEqual(expect.arrayContaining(["/", "/mentions-legales", "/cookies"]));
+      expect(hrefs).toEqual(expect.arrayContaining(["/", "/actualites"]));
+      const legalLinks = page
+        .getByRole("contentinfo")
+        .getByRole("navigation", { name: "Informations légales" })
+        .getByRole("link");
+      expect(
+        await legalLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
+      ).toEqual(TEMPLATES[host]);
       for (const href of hrefs) {
         expect((await request.get(localUrl(host, href))).status(), href).toBe(200);
       }
@@ -26,9 +44,9 @@ for (const host of HOSTS) {
     test("a legal page not written yet shows its gaps, without accessibility problems", async ({
       page,
     }) => {
-      for (const path of ["/mentions-legales", "/confidentialite", "/cookies"]) {
+      for (const path of TEMPLATES[host]) {
         const response = await page.goto(localUrl(host, path));
-        expect(response?.status()).toBe(200);
+        expect(response?.status(), path).toBe(200);
         const main = page.getByRole("main");
         await expect(main.getByText("Page en cours de rédaction")).toBeVisible();
         await expect(main.getByText("[À compléter").first()).toBeVisible();
@@ -45,7 +63,9 @@ for (const host of HOSTS) {
       const body = await sitemap.text();
       expect(body).toContain(`<loc>${localUrl(host, `/${SEED_BLOCKS_PAGE_SLUG}`)}</loc>`);
       expect(body).not.toContain(HOSTS.find((other) => other !== host) ?? "");
-      expect(body).not.toContain("mentions-legales");
+      for (const path of TEMPLATES[host]) {
+        expect(body).not.toContain(path);
+      }
 
       // Outside production: noindex on every response, robots.txt included, and no sitemap announced.
       const robots = await request.get(localUrl(host, "/robots.txt"));
@@ -64,6 +84,13 @@ for (const host of HOSTS) {
     });
   });
 }
+
+test("the association has none of the academy's regulatory pages", async ({ request }) => {
+  for (const path of ACADEMY_TEMPLATES) {
+    const response = await request.get(localUrl("careerboost.localhost", path));
+    expect(response.status(), path).toBe(404);
+  }
+});
 
 test("an old address leads to the new one, on its own site only", async ({ request }) => {
   const at = (host: string, path: string) => request.get(localUrl(host, path), { maxRedirects: 0 });
