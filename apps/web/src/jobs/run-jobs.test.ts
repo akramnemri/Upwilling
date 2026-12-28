@@ -16,6 +16,8 @@ function capturingLogger() {
   return { logger: createLogger({ level: "info", destination }), lines };
 }
 
+const QUEUES = [{ name: "default", limit: 5 }];
+
 const payloadRunning = (ran: number): JobsRunner => ({
   jobs: {
     run: () =>
@@ -32,13 +34,17 @@ describe("createJobRunner", () => {
     const limits: number[] = [];
     const payload: JobsRunner = {
       jobs: {
-        run: async ({ limit }) => {
+        run: async ({ queue, limit }) => {
           limits.push(limit);
-          return payloadRunning(2).jobs.run({ limit });
+          return payloadRunning(2).jobs.run({ queue, limit });
         },
       },
     };
-    const run = createJobRunner({ loadPayload: () => Promise.resolve(payload), logger, limit: 5 });
+    const run = createJobRunner({
+      loadPayload: () => Promise.resolve(payload),
+      logger,
+      queues: QUEUES,
+    });
     await run();
     expect(limits).toEqual([5]);
     expect(lines.map((line) => line.msg)).toEqual(["jobs: pass done"]);
@@ -50,7 +56,7 @@ describe("createJobRunner", () => {
     const run = createJobRunner({
       loadPayload: () => Promise.resolve(payloadRunning(0)),
       logger,
-      limit: 5,
+      queues: QUEUES,
     });
     await run();
     expect(lines).toEqual([]);
@@ -65,7 +71,7 @@ describe("createJobRunner", () => {
           ? Promise.resolve(payloadRunning(0))
           : Promise.reject(new Error("Error: cannot connect to Postgres")),
       logger,
-      limit: 5,
+      queues: QUEUES,
     });
     await run();
     await run();
@@ -83,13 +89,17 @@ describe("createJobRunner", () => {
     let up = false;
     const payload: JobsRunner = {
       jobs: {
-        run: ({ limit }) =>
+        run: ({ queue, limit }) =>
           up
-            ? payloadRunning(0).jobs.run({ limit })
+            ? payloadRunning(0).jobs.run({ queue, limit })
             : Promise.reject(new Error("connect ECONNREFUSED (synthetic)")),
       },
     };
-    const run = createJobRunner({ loadPayload: () => Promise.resolve(payload), logger, limit: 5 });
+    const run = createJobRunner({
+      loadPayload: () => Promise.resolve(payload),
+      logger,
+      queues: QUEUES,
+    });
     await run();
     await run();
     await run();
@@ -99,5 +109,50 @@ describe("createJobRunner", () => {
       "jobs: skipped, Payload or the database is unavailable",
       "jobs: Payload available again",
     ]);
+  });
+
+  it("runs the queues in order, each with its own limit", async () => {
+    const { logger } = capturingLogger();
+    const calls: unknown[] = [];
+    const payload: JobsRunner = {
+      jobs: {
+        run: (args) => {
+          calls.push(args);
+          return payloadRunning(0).jobs.run(args);
+        },
+      },
+    };
+    const queues = [
+      { name: "first", limit: 3 },
+      { name: "second", limit: 7 },
+    ];
+    await createJobRunner({ loadPayload: () => Promise.resolve(payload), logger, queues })();
+    expect(calls).toEqual([
+      { queue: "first", limit: 3 },
+      { queue: "second", limit: 7 },
+    ]);
+  });
+
+  it.each([
+    [4, false],
+    [5, true],
+  ])("after %i jobs out of 5, more work left: %s", async (ran, expected) => {
+    const { logger } = capturingLogger();
+    const run = createJobRunner({
+      loadPayload: () => Promise.resolve(payloadRunning(ran)),
+      logger,
+      queues: QUEUES,
+    });
+    expect(await run()).toBe(expected);
+  });
+
+  it("asks for no immediate pass while the database is down", async () => {
+    const { logger } = capturingLogger();
+    const run = createJobRunner({
+      loadPayload: () => Promise.reject(new Error("connect ECONNREFUSED (synthetic)")),
+      logger,
+      queues: QUEUES,
+    });
+    expect(await run()).toBe(false);
   });
 });
