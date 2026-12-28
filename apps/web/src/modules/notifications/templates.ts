@@ -3,9 +3,17 @@
  * and screen readers prefer it). Rendering is pure: the job looks up the site name and passes it in.
  *
  * `verifyEmail` and `accountExists` are sent by sign-up (Task 3.4b), `resetPassword` by the reset flow
- * (Task 3.4c); `test` proves the chain (queue → worker → SMTP) without an account.
+ * (Task 3.4c); `contactReceived` and `volunteerReceived` tell the site's team that a form was sent (Task 5.4) and never
+ * say who wrote or what; `test` proves the chain (queue → worker → SMTP) without an account.
  */
-export const EMAIL_TEMPLATES = ["test", "verifyEmail", "accountExists", "resetPassword"] as const;
+export const EMAIL_TEMPLATES = [
+  "test",
+  "verifyEmail",
+  "accountExists",
+  "resetPassword",
+  "contactReceived",
+  "volunteerReceived",
+] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
 /** Templates whose message is built around a link (verification, password reset). */
@@ -20,6 +28,8 @@ export type TemplateParams = {
   siteName: string;
   /** Absolute https (or local http) link, required by the link templates. */
   url?: string | undefined;
+  /** Number of the message in the admin, for the internal notifications. */
+  reference?: string | undefined;
 };
 
 export type RenderedEmail = { subject: string; html: string; text: string };
@@ -57,7 +67,25 @@ type Content = {
   outro: string[];
 };
 
-function contentFor(template: EmailTemplate, { siteName, url }: TemplateParams): Content {
+/** Internal notification (Task 5.4): where to read the message, nothing about its author. */
+function received(what: string, siteName: string, reference: string | undefined): Content {
+  const number = reference === undefined ? "" : ` n° ${reference}`;
+  return {
+    subject: `${what}${number} — ${siteName}`,
+    intro: [
+      `${what}${number} : un visiteur vient d'envoyer un formulaire sur le site ${siteName}.`,
+      "Pour le lire et y répondre, ouvrez « Messages reçus » dans l'administration du site.",
+    ],
+    outro: [
+      "Pour protéger les données du visiteur, cet e-mail ne contient ni son nom ni son message.",
+    ],
+  };
+}
+
+function contentFor(
+  template: EmailTemplate,
+  { siteName, url, reference }: TemplateParams,
+): Content {
   switch (template) {
     case "test":
       return {
@@ -104,6 +132,10 @@ function contentFor(template: EmailTemplate, { siteName, url }: TemplateParams):
           "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.",
         ],
       };
+    case "contactReceived":
+      return received("Nouvelle demande de contact", siteName, reference);
+    case "volunteerReceived":
+      return received("Nouvelle candidature bénévole", siteName, reference);
   }
 }
 

@@ -11,7 +11,7 @@ export interface MaintenanceStep<TPayload> {
 export interface MaintenanceOptions<TPayload> {
   loadPayload: () => Promise<TPayload>;
   logger: Logger;
-  /** Expired rate-limit rows (Task 3.4d), finished jobs past their retention (Task 3.5a). */
+  /** Expired rate-limit rows (Task 3.4d), failed jobs (3.5a) and form messages (5.4) past their retention. */
   steps: readonly MaintenanceStep<TPayload>[];
   /** How often the steps run: daily. The first worker pass runs them once. */
   everyMs: number;
