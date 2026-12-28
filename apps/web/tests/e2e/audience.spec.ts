@@ -17,9 +17,12 @@ test("nothing is sent and no cookie or storage is written while the switch is of
       sent.push(request.url());
     }
   });
-  await page.goto(localUrl(HOST));
-  await page.goto(localUrl(HOST, "/contact"));
-  await page.waitForLoadState("networkidle");
+  // Pages without a form: Turnstile keeps the network busy. The counter would send after the load event, so each page
+  // is left only once the network has been quiet for a while.
+  for (const path of ["/", "/actualites"]) {
+    await page.goto(localUrl(HOST, path));
+    await page.waitForLoadState("networkidle");
+  }
   expect(sent).toEqual([]);
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
