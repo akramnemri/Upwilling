@@ -65,3 +65,18 @@ The official documents are the first private files. Until the private bucket exi
 ## Update 2026-12-28 — Task 8.1: course files
 
 The files of online courses follow the same rule in a folder of their own, `COURSE_FILES_DIR` (ADR-033).
+
+## Update 2026-12-29 — Task 5.9: production images come from the bucket's public address
+
+- Checked in Payload 3.94.2 and Next.js 16.4.6 (documentation and installed source) and Cloudflare's R2 documentation.
+- `MEDIA_PUBLIC_URL`, optional, on the **site** containers only: an exact origin (`https://media.upwilling.fr`), the bucket's custom
+  domain. Images and their sizes then get that address when they are read, and `img-src` allows that origin alone. Unset, nothing
+  changes. The sites still hold no R2 credentials.
+- A hook of ours on `media` rather than the storage plugin's `generateFileURL`: the plugin is off where there are no credentials.
+- The **cms** keeps Payload's own addresses (it refuses the variable): a form there would save an absolute one in the database.
+- `next/image` needs no `remotePatterns`: images are resized at upload and shown `unoptimized`, which skips that check.
+  `remotePatterns` would be fixed when the image is built, and one image serves every environment.
+- **Public files only.** Official documents and course files are other collections, never on this bucket; a test fails if a
+  new upload collection appears without somebody deciding.
+- The custom domain exposes **every** object of the bucket: it holds media and nothing else. Backups and private files have
+  their own buckets, without any public domain.

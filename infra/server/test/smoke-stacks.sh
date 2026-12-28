@@ -101,6 +101,8 @@ R2_ENDPOINT=https://r2.smoke.invalid
 R2_ACCESS_KEY_ID=smoke-test-only
 R2_SECRET_ACCESS_KEY=smoke-test-only
 R2_PUBLIC_BUCKET=smoke-test-only
+# Only the production sites read it: the policy they send must name it (checked below).
+MEDIA_PUBLIC_URL=https://media.smoke.invalid
 # Production's worker requires SMTP (Task 3.4a); nothing is sent here, so a placeholder relay is enough.
 SMTP_HOST=smtp.smoke.invalid
 SMTP_USER=smoke-test-only
@@ -243,6 +245,11 @@ for host in upwilling.fr careerboost.upwilling.fr admin.upwilling.fr; do
   expect_header "$host" / '^server:' absent
   expect_header "$host" / '^x-powered-by:' absent
 done
+# Images from the public media bucket (MEDIA_PUBLIC_URL, Task 5.9): allowed on the production sites, nowhere else.
+for host in upwilling.fr careerboost.upwilling.fr; do
+  expect_header "$host" / "^content-security-policy: .*img-src 'self' data: blob: https://media\\.smoke\\.invalid;" present
+done
+expect_header recette.upwilling.fr / '^content-security-policy: .*media\.smoke\.invalid' absent "${AUTH[@]}"
 expect_header recette.upwilling.fr / '^x-content-type-options: nosniff$' present "${AUTH[@]}"
 
 echo "== Isolation"

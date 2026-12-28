@@ -40,3 +40,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [032](ADR-032-company-orders.md) | Company orders: seats held first, card only, all or nothing | Accepted provisionally (PO to confirm) |
 | [033](ADR-033-online-courses-structure.md) | Online courses: published as a whole, trainers on drafts, private files | Accepted (provisional choices: PO to confirm) |
 | [035](ADR-035-course-access.md) | Access to the online courses: an address, a personal link, one decision | Accepted provisionally (PO to confirm) |
+| [034](ADR-034-production-restore.md) | Restoring production: separate command, old database set aside | Accepted provisionally (completes 026) |
