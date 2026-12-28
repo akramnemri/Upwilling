@@ -4,12 +4,13 @@ export interface WorkerLoopOptions {
   /** Aborted on SIGTERM/SIGINT. */
   signal: AbortSignal;
   intervalMs: number;
-  runIteration: () => Promise<void>;
+  /** Answers whether work is left: the next iteration then starts at once. */
+  runIteration: () => Promise<boolean>;
 }
 
 /**
- * Runs `runIteration` every `intervalMs` until `signal` is aborted. An iteration in progress always
- * finishes (a job is never cut in half); only the wait between iterations is interrupted, so the
+ * Runs `runIteration` every `intervalMs`, or at once while it leaves work, until `signal` is aborted. An iteration
+ * in progress always finishes (a job is never cut in half); only the wait between iterations is interrupted, so the
  * worker stops well within Docker's stop timeout. An iteration that throws ends the loop with that error.
  */
 export async function runWorkerLoop({
@@ -18,7 +19,10 @@ export async function runWorkerLoop({
   runIteration,
 }: WorkerLoopOptions): Promise<void> {
   while (!signal.aborted) {
-    await runIteration();
+    const workLeft = await runIteration();
+    if (workLeft) {
+      continue;
+    }
     try {
       await sleep(intervalMs, undefined, { signal });
     } catch (error) {

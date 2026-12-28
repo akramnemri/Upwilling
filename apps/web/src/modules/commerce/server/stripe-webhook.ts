@@ -7,6 +7,7 @@ import { AppError } from "../../../lib/errors";
 import { NO_STORE } from "../../../lib/http/route-handler";
 import { getLogger } from "../../../lib/logger";
 import { PROCESS_STRIPE_EVENT_TASK } from "../jobs/process-stripe-event";
+import { PAYMENTS_QUEUE } from "../jobs/queue";
 import { isHandledEvent } from "../services/order-status";
 import type { CommerceSite } from "../services/orders";
 import { inTransaction } from "../services/transaction";
@@ -102,6 +103,7 @@ export async function handleStripeWebhook(
       });
       await payload.jobs.queue({
         task: PROCESS_STRIPE_EVENT_TASK,
+        queue: PAYMENTS_QUEUE,
         input: { eventRecordId: stored.id },
         req,
       });
