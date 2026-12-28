@@ -217,6 +217,9 @@ tested and this duration must **not** be used to estimate M7.
 
 ## Decisions and questions
 
+Supervisor, 2026-12-28: continue with the defaults below, simulated until the real accounts and answers exist
+(ADR-011 update). The questions are gathered for the PO in [`po-legal-brief.md`](po-legal-brief.md).
+
 | # | For | Question | Provisional default |
 |---|---|---|---|
 | 1 | Accountant | Does the academy hold, or will it request, the training VAT attestation? Exact wording on invoices? | Exempt, wording as in the sample |
