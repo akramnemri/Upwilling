@@ -8,6 +8,8 @@ import type { TenantSlug } from "../core";
 export const MEMBERSHIP_SITE: TenantSlug = "careerboost";
 export const JOIN_PATH = "/adhesion";
 export const OWN_MEMBERSHIP_PATH = "/compte/adhesion";
+/** The PDF of one's own receipt. */
+export const receiptPath = (id: number): string => `${OWN_MEMBERSHIP_PATH}/recu/${id}`;
 /** Set on the addresses Stripe sends the person back to. It only chooses a text: it proves nothing. */
 export const PAYMENT_PARAM = "paiement";
 

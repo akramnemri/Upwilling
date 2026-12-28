@@ -2,7 +2,9 @@
 // the worker container's process (with Payload since Task 3.4a), the Docker healthcheck and the migration
 // container (Task 3.1b).
 // The image needs no TypeScript runtime for them.
-import { fileURLToPath } from "node:url";
+import { cp } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { build } from "esbuild";
 
@@ -32,7 +34,11 @@ await build({
 // ESM because Payload uses top-level await; the banner gives the CommonJS packages inside it a require().
 await build({
   ...common,
-  entryPoints: { migrate: "src/jobs/migrate.ts", worker: "src/jobs/worker.ts" },
+  entryPoints: {
+    migrate: "src/jobs/migrate.ts",
+    worker: "src/jobs/worker.ts",
+    "receipt-check": "src/jobs/receipt-check.ts",
+  },
   outExtension: { ".js": ".mjs" },
   format: "esm",
   banner: {
@@ -46,3 +52,20 @@ await build({
   // Admin styles imported by editor packages: irrelevant on the server.
   loader: { ".css": "empty", ".scss": "empty" },
 });
+
+// Files the worker reads next to its bundle to draw a receipt (ADR-030): our fonts, and the character table that
+// `unicode-properties` (pdfkit -> fontkit) opens as `./data.trie`.
+const appRoot = new URL("..", import.meta.url);
+await cp(
+  new URL("src/modules/membership/receipts/fonts", appRoot),
+  new URL("dist/fonts", appRoot),
+  {
+    recursive: true,
+  },
+);
+const fromPdfkit = createRequire(createRequire(import.meta.url).resolve("pdfkit"));
+const fromFontkit = createRequire(fromPdfkit.resolve("fontkit"));
+await cp(
+  new URL("data.trie", pathToFileURL(fromFontkit.resolve("unicode-properties"))),
+  new URL("dist/data.trie", appRoot),
+);

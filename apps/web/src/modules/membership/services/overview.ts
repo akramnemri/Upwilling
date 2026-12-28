@@ -3,6 +3,7 @@ import type { Payload, TypedUser } from "payload";
 import { findOrder } from "../../commerce/server";
 import { canRenew, type MembershipStatus } from "../definitions";
 import { idOf } from "./member-lock";
+import { findReceiptsByOrder } from "./receipts";
 
 /** What the pages show about plans and memberships (Task 5.5). Never cached: it is personal, or about money. */
 
@@ -44,6 +45,8 @@ export type OwnMembership = {
   readonly toRefund: boolean;
   readonly startsAt: Date | null;
   readonly endsAt: Date | null;
+  /** Null until the worker has issued it, and for a membership that was never paid. */
+  readonly receipt: { readonly id: number; readonly number: string } | null;
 };
 
 export type MembershipOverview = {
@@ -80,6 +83,11 @@ export async function findMembershipOverview(
     user,
     overrideAccess: false,
   });
+  const receipts = await findReceiptsByOrder(
+    payload,
+    tenantId,
+    docs.map(({ orderReference }) => orderReference),
+  );
   const memberships = docs.map((doc): OwnMembership => {
     const endsAt = typeof doc.endsAt === "string" ? new Date(doc.endsAt) : null;
     const over = doc.status === "active" && endsAt !== null && endsAt <= now;
@@ -91,6 +99,7 @@ export async function findMembershipOverview(
       toRefund: doc.toRefund === true,
       startsAt: typeof doc.startsAt === "string" ? new Date(doc.startsAt) : null,
       endsAt,
+      receipt: receipts.get(doc.orderReference) ?? null,
     };
   });
   const ends = memberships.flatMap(({ status, endsAt }) =>

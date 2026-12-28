@@ -2,7 +2,7 @@
 
 Career Boost only; every page answers 404 on the academy's site. Code: `apps/web/src/modules/membership`. Payments go
 through `commerce` (`docs/modules/commerce.md`) and are **simulated only** until the real Stripe account exists.
-The receipt (PDF and email) is a separate, later PR. Donations, in the same module: [donations.md](donations.md).
+Receipts: ADR-030. Donations, in the same module: [donations.md](donations.md).
 
 ## Opening it
 
@@ -10,7 +10,9 @@ The receipt (PDF and email) is a separate, later PR. Donations, in the same modu
    migration creates any: a new environment sells nothing. `pnpm seed` creates invented ones, locally only.
 2. « Réglages du site » → « Interrupteurs » → tick « Adhésions ouvertes ». Off by default, also when the settings are
    missing or cannot be read. Closing it never touches memberships or payments already made.
-3. In production, « Réglages de vente » must be validated too (commerce).
+3. In production, « Réglages de vente » must be validated too (commerce), and « Informations légales » must hold the
+   association's name, address and registration number: until then the switch cannot be saved as ticked, `/adhesion`
+   says joining is closed, and `startMembership` refuses. A payment already made is always recorded, with its receipt.
 
 ## From the form to the membership
 
@@ -30,6 +32,28 @@ The receipt (PDF and email) is a separate, later PR. Donations, in the same modu
 **Period:** whole days in Paris, from the payment. 12 months from 28 December 2026 ends on 27 December 2027 included;
 from 29 February, on 28 February. **Renewal:** possible in the last 30 days, never automatic, follows on without a gap.
 It extends the membership that ends last (`lastToEnd`), which may be a renewal that has not started yet.
+
+## The receipt
+
+One per paid **order**, in `receipts`, with a `kind` (`membership` only for now). Donations (Task 5.6) add a kind and share
+the numbers; `findSubject` in `services/receipts.ts` is the place that knows what an order was for.
+
+1. The transaction that activates a membership queues `issueReceipt` (order id). An order « à rembourser » queues
+   `refundNotice` instead: an email with the amount and the order reference, no receipt, no number.
+2. `issueReceipt` gives the next number of the year (`CB-2026-0001`, year in Paris at the time of issue), draws the PDF, saves
+   both with the text printed, and queues `receiptEmail`: all in one transaction, under one lock. Running it again does
+   nothing. A failure gives the number back.
+3. `receiptEmail` sends the PDF and saves `emailedAt`. A retry sends the same receipt. Only a crash between the mail server's
+   answer and that save could send it twice.
+4. Daily, the worker queues again a receipt missing for more than an hour, and an email that has not left (for one week).
+
+An issued receipt never changes, whatever happens to the plan, the settings or the account. Nobody can write or delete
+one, and nothing deletes them automatically (10 years, provisional). A mistake needs a developer.
+
+Download: `/compte/adhesion/recu/<id>` for the member, « Aperçu » in the admin for managers (`/api/receipts/<id>/pdf`).
+Anything else is the same empty 404. The API never returns the file itself.
+
+If receipts are missing: look for `issueReceipt` or `receiptEmail` in « Tâches de fond » (super admins), then the worker's logs.
 
 ## Two payments for one membership
 
@@ -66,13 +90,16 @@ name needs a migration, and their `plan` property needs a fixed list of keys, wh
 | Read and write every plan | no      | no      | no                    | yes (no deletion)    | yes (same)  |
 | Read memberships          | no      | own     | own                   | all                  | all         |
 | Write a membership        | no      | no      | no                    | no                   | no          |
+| Read or download receipts | no      | own     | own                   | all                  | all         |
+| Write a receipt           | no      | no      | no                    | no                   | no          |
 
 ## Personal data
 
 | Data                                     | Purpose                 | Kept                                                                                       |
 | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
 | Link to the account, plan, dates, amount | Knowing who is a member | Paid: 10 years with its order. Never paid: 12 months. **PO to confirm; not automated yet** |
-| Payer's name and email                   | Payment, receipt        | On the order only (commerce)                                                               |
+| Payer's name and email                   | Payment, receipt        | On the order (commerce), and on the receipt below                                          |
+| Receipt: payer's name, plan, amount, PDF | Proof of payment        | 10 years, name included, even if the account is deleted. **PO to confirm; not automated**  |
 
 The declaration of age is required, not stored. `exportMemberships` and `anonymizeMemberships` answer a person's request,
 together with commerce's functions.
