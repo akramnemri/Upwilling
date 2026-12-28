@@ -1,7 +1,8 @@
 import { unstable_cache } from "next/cache";
 
 import { cacheTag, WHOLE_COLLECTION, type TenantSlug } from "../../core";
-import type { CatalogQuery } from "../catalog-query";
+import { CATALOG_PATH, TRAINERS_PATH, type CatalogQuery } from "../catalog-query";
+import { CATALOG_SITE } from "../definitions";
 import { isSlug } from "../slug";
 import { findPublishedTrainer, findPublishedTrainerSlugs, type TrainerDetail } from "./trainers";
 import {
@@ -30,6 +31,33 @@ function cached<Result>(
   tags: string[],
 ): Promise<Result> {
   return unstable_cache(read, [...key], { tags, revalidate: CATALOG_TTL_SECONDS })();
+}
+
+const trainingSlugs = (tenant: TenantSlug) =>
+  cached(
+    () => findPublishedTrainingSlugs(tenant),
+    ["catalog:training-slugs", tenant],
+    [allTrainings(tenant)],
+  );
+
+const trainerSlugs = (tenant: TenantSlug) =>
+  cached(
+    () => findPublishedTrainerSlugs(tenant),
+    ["catalog:trainer-slugs", tenant],
+    [allTrainers(tenant)],
+  );
+
+/** Every address of the catalogue, for the site's sitemap (Task 5.2); none on a site without a catalogue. */
+export async function listCatalogPaths(tenant: TenantSlug): Promise<string[]> {
+  if (tenant !== CATALOG_SITE) {
+    return [];
+  }
+  const [trainings, trainers] = await Promise.all([trainingSlugs(tenant), trainerSlugs(tenant)]);
+  return [
+    CATALOG_PATH,
+    ...trainings.map((slug) => `${CATALOG_PATH}/${slug}`),
+    ...trainers.map((slug) => `${TRAINERS_PATH}/${slug}`),
+  ];
 }
 
 export type CatalogPage = {
@@ -67,11 +95,7 @@ export async function getPublishedTraining(
   if (!isSlug(slug)) {
     return null;
   }
-  const slugs = await cached(
-    () => findPublishedTrainingSlugs(tenant),
-    ["catalog:training-slugs", tenant],
-    [allTrainings(tenant)],
-  );
+  const slugs = await trainingSlugs(tenant);
   if (!slugs.includes(slug)) {
     return null;
   }
@@ -90,11 +114,7 @@ export async function getPublishedTrainer(
   if (!isSlug(slug)) {
     return null;
   }
-  const slugs = await cached(
-    () => findPublishedTrainerSlugs(tenant),
-    ["catalog:trainer-slugs", tenant],
-    [allTrainers(tenant)],
-  );
+  const slugs = await trainerSlugs(tenant);
   if (!slugs.includes(slug)) {
     return null;
   }

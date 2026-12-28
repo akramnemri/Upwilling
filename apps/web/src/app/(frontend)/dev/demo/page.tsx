@@ -3,8 +3,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../../lib/env";
-import { SiteLayout } from "../../../../modules/content";
+import { SiteFrame } from "../../../../modules/content";
 import { resolveHost } from "../../../../modules/core";
+import { demoChrome } from "../demo-chrome";
 import { AcademyDemo, CareerBoostDemo } from "./demo-content";
 
 // Rendered per request: the tenant comes from the Host header, and at build time there is no
@@ -29,8 +30,8 @@ export default async function DemoPage() {
   }
 
   return (
-    <SiteLayout tenant={target.tenant}>
+    <SiteFrame tenant={target.tenant} chrome={demoChrome(target.tenant)}>
       {target.tenant === "upwilling" ? <AcademyDemo /> : <CareerBoostDemo />}
-    </SiteLayout>
+    </SiteFrame>
   );
 }

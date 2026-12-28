@@ -66,6 +66,12 @@ export const SEED_PAGES = {
   },
 } as const;
 
+/** An old address of the association's site (Task 5.2). */
+export const SEED_REDIRECT = {
+  from: "/ancien-site/qui-sommes-nous",
+  to: `/${SEED_PAGE_SLUG}`,
+} as const;
+
 const SITE_SETTINGS = {
   upwilling: { siteName: "UpWilling Académie", contactEmail: "contact.upwilling@example.test" },
   careerboost: { siteName: "Career Boost", contactEmail: "contact.careerboost@example.test" },
@@ -181,6 +187,17 @@ export async function seed(payload: Payload): Promise<SeedResult> {
 
   if (await seedCatalog(payload, tenantIds.upwilling)) {
     created.push("catalogue");
+  }
+
+  const redirect = { tenant: tenantIds.careerboost, ...SEED_REDIRECT };
+  const existingRedirects = await payload.count({
+    collection: "redirects",
+    where: { and: [{ tenant: { equals: redirect.tenant } }, { from: { equals: redirect.from } }] },
+    overrideAccess: true,
+  });
+  if (existingRedirects.totalDocs === 0) {
+    await payload.create({ collection: "redirects", data: redirect, overrideAccess: true });
+    created.push("redirect:careerboost");
   }
 
   return { created };

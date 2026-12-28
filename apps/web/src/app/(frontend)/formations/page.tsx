@@ -20,6 +20,8 @@ import {
   type SearchParams,
 } from "../../../modules/catalog";
 import { getCatalogPage, requireCatalogSite } from "../../../modules/catalog/server";
+import { buildRouteMetadata } from "../../../modules/content";
+import { requestedSite } from "../../../modules/content/server";
 import { CatalogFiltersForm } from "./catalog-filters";
 import { CatalogShell } from "./catalog-shell";
 import { TrainingGrid } from "./training-grid";
@@ -33,13 +35,17 @@ const TITLE = "Nos formations";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   await requireCatalogSite();
+  const site = await requestedSite();
+  if (site === null) {
+    return {};
+  }
   const { filters, page } = parseCatalogQuery(await searchParams);
-  return {
+  return buildRouteMetadata(site, {
     title: page > 1 ? `${TITLE} (page ${page})` : TITLE,
     description: "Le catalogue des formations UpWilling, par thème, niveau et format.",
     // Several addresses can show the same results (empty or unknown parameters): this is the one to keep.
-    alternates: { canonical: catalogHref(filters, page) },
-  };
+    path: catalogHref(filters, page),
+  });
 }
 
 /** The academy's catalogue (Task 6.1; AC-01): filters and page in the address, usable without JavaScript. */

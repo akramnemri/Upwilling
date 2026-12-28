@@ -12,8 +12,9 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { getEnv } from "../../../../lib/env";
-import { SITE_CHROME, SiteLayout } from "../../../../modules/content";
+import { SiteFrame } from "../../../../modules/content";
 import { resolveHost } from "../../../../modules/core";
+import { demoChrome } from "../demo-chrome";
 
 // Rendered per request: the tenant comes from the Host header, and at build time there is no
 // DEPLOY_ENV to check.
@@ -37,7 +38,7 @@ export default async function SitePreviewPage() {
     notFound();
   }
 
-  const chrome = SITE_CHROME[target.tenant];
+  const chrome = demoChrome(target.tenant);
   // Every anchor the header and the call to action point at gets its section.
   const anchors = [...chrome.items, ...(chrome.cta === null ? [] : [chrome.cta])].filter(
     (link, index, all) =>
@@ -45,7 +46,7 @@ export default async function SitePreviewPage() {
   );
 
   return (
-    <SiteLayout tenant={target.tenant}>
+    <SiteFrame tenant={target.tenant} chrome={chrome}>
       <Section spacing="lg" aria-labelledby="apercu">
         <Container>
           <Stack gap="4">
@@ -87,6 +88,6 @@ export default async function SitePreviewPage() {
           </Container>
         </Section>
       ))}
-    </SiteLayout>
+    </SiteFrame>
   );
 }

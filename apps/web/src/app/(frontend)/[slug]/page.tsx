@@ -1,11 +1,22 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
-import { getEnv } from "../../../lib/env";
-import { buildPageMetadata, HOME_PAGE_SLUG, SiteLayout } from "../../../modules/content";
-import { getPublishedPage, PageContent } from "../../../modules/content/server";
-import { resolveHost } from "../../../modules/core";
+import {
+  buildPageMetadata,
+  buildRouteMetadata,
+  HOME_PAGE_SLUG,
+  isLegalPageSlug,
+  legalTemplate,
+  LegalTemplatePage,
+} from "../../../modules/content";
+import {
+  followRedirect,
+  getPublishedPage,
+  getSiteFrame,
+  PageContent,
+  requestedSite,
+  SiteLayout,
+} from "../../../modules/content/server";
 
 // Rendered per request (the site comes from the Host header), from page data cached in this container and
 // refreshed by the worker after each edit (Task 3.5b). No `dynamic = "force-dynamic"`: it would switch the data
@@ -13,36 +24,57 @@ import { resolveHost } from "../../../modules/core";
 
 type Params = Promise<{ slug: string }>;
 
-/** The published page of the site whose host received the request, or null. */
-async function requestedPage(params: Params) {
-  const rawHost = (await headers()).get("host");
-  const { DEPLOY_ENV: deployEnv } = getEnv();
-  const target = resolveHost(rawHost, deployEnv);
-  if (target?.kind !== "site") {
-    return null;
-  }
-  const page = await getPublishedPage(target.tenant, (await params).slug);
-  return page === null ? null : { page, request: { target, rawHost, deployEnv } };
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const found = await requestedPage(params);
-  return found === null ? {} : buildPageMetadata(found.page, found.request);
+  const { slug } = await params;
+  const site = await requestedSite();
+  if (site === null) {
+    return {};
+  }
+  const page = await getPublishedPage(site.target.tenant, slug);
+  if (page !== null) {
+    return buildPageMetadata(page, site);
+  }
+  return isLegalPageSlug(slug)
+    ? buildRouteMetadata(site, {
+        title: legalTemplate(slug, site.target.tenant, null).title,
+        path: `/${slug}`,
+        // Placeholders are not for search engines.
+        indexed: false,
+      })
+    : {};
 }
 
-/** A published page of the requesting site (Task 3.2); the other site's pages never show here. */
+/**
+ * What the requesting site has at this address (the other site's content never shows here): its published page (Task
+ * 3.2), else a redirect, else the template of a legal page nobody has written yet (Task 5.2).
+ */
 export default async function CmsPage({ params }: { params: Params }) {
-  const found = await requestedPage(params);
-  if (found === null) {
+  const { slug } = await params;
+  const site = await requestedSite();
+  if (site === null) {
     notFound();
   }
-  // The home page has one address: `/`.
-  if (found.page.slug === HOME_PAGE_SLUG) {
-    redirect("/");
+  const { tenant } = site.target;
+  const page = await getPublishedPage(tenant, slug);
+  if (page !== null) {
+    // The home page has one address: `/`.
+    if (page.slug === HOME_PAGE_SLUG) {
+      redirect("/");
+    }
+    return (
+      <SiteLayout tenant={tenant}>
+        <PageContent page={page} />
+      </SiteLayout>
+    );
   }
+  await followRedirect(tenant, `/${slug}`);
+  if (!isLegalPageSlug(slug)) {
+    notFound();
+  }
+  const { legal } = await getSiteFrame(tenant);
   return (
-    <SiteLayout tenant={found.request.target.tenant}>
-      <PageContent page={found.page} />
+    <SiteLayout tenant={tenant}>
+      <LegalTemplatePage template={legalTemplate(slug, tenant, legal)} />
     </SiteLayout>
   );
 }
