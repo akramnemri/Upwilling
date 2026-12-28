@@ -5,6 +5,10 @@ export { SeatReservations } from "./collections/seat-reservations";
 export { TrainerProfiles } from "./collections/trainer-profiles";
 export { Trainings } from "./collections/trainings";
 export { ownCompanyOrdersOnAnySite, ownReservationsOnAnySite, VISIBLE_SESSIONS } from "./access";
-export { applyOrderToCompanySeats } from "./services/company-order-payment";
+export {
+  applyOrderToCompanySeats,
+  type ConfirmedSeatsHandler,
+} from "./services/company-order-payment";
+export { findConfirmedAttendance } from "./services/confirmed-attendance";
 export { companyOrderNoticeTask } from "./tasks/company-order-notice";
 export { seatNotificationTask } from "./tasks/seat-notification";

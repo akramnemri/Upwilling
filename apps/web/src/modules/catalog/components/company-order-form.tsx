@@ -223,7 +223,7 @@ export function CompanyOrderForm({
           <Fieldset
             legend={FIELD_LABELS.participants}
             requiredLabel={REQUIRED}
-            help={`Une place par personne, ${String(most)} au maximum pour cette commande. Ces personnes ne reçoivent rien de notre part : prévenez-les vous-même.`}
+            help={`Une place par personne, ${String(most)} au maximum pour cette commande. Nous ne leur envoyons ni la date ni le lieu : prévenez-les vous-même. Si la formation comprend un cours en ligne, elles reçoivent un lien pour y accéder.`}
             error={errors.participants}
           >
             <ol className="flex flex-col gap-6">

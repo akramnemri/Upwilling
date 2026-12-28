@@ -10,6 +10,7 @@ import type { Course } from "../../payload-types";
 import { siteIdOf } from "../core/payload";
 import { lmsUser } from "./access";
 import { LMS_SITE } from "./definitions";
+import { usedFileIds } from "./used-files";
 
 const refuse = (message: string, status = 400) => new APIError(message, status, undefined, true);
 
@@ -161,21 +162,6 @@ export function lastByDefault(
   };
 }
 
-/** Files used by the blocks of a rich text, at any depth. */
-function usedFileIds(node: unknown, found = new Set<number>()): Set<number> {
-  if (Array.isArray(node)) {
-    node.forEach((child) => usedFileIds(child, found));
-  } else if (typeof node === "object" && node !== null) {
-    const { blockType, file } = node as { blockType?: unknown; file?: Relation };
-    const id = blockType === "figure" || blockType === "resource" ? idOf(file) : undefined;
-    if (id !== undefined) {
-      found.add(id);
-    }
-    Object.values(node).forEach((child) => usedFileIds(child, found));
-  }
-  return found;
-}
-
 /** The picker only offers the course's files; this keeps direct calls to the API to the same rule, drafts included. */
 export const filesOfSameCourse: CollectionBeforeValidateHook = async ({ data, req }) => {
   const { content, course } = (data ?? {}) as { content?: unknown; course?: number };
@@ -202,11 +188,14 @@ export const filesOfSameCourse: CollectionBeforeValidateHook = async ({ data, re
  * at what is being prepared: a lesson may have changed module in between.
  */
 export function refuseIfUsed(
-  collection: "modules" | "lessons" | "course-files",
+  collection: "modules" | "lessons" | "course-files" | "enrollments",
   field: "course" | "module",
   message: string,
 ): CollectionBeforeDeleteHook {
-  const live = collection === "course-files" ? [] : [{ _status: { equals: "published" } }];
+  const live =
+    collection === "course-files" || collection === "enrollments"
+      ? []
+      : [{ _status: { equals: "published" } }];
   return async ({ id, req }) => {
     for (const draft of [false, true]) {
       const { docs } = await req.payload.find({

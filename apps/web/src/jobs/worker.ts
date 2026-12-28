@@ -13,6 +13,10 @@ import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { eraseUnpaidCompanyOrders } from "../modules/catalog/services/company-order-data";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
+import {
+  closeEndedEnrollments,
+  eraseUnusedEnrollments,
+} from "../modules/lms/services/enrollment-data";
 import { expireMemberships } from "../modules/membership/services/expiry";
 import { eraseUnpaidDonors } from "../modules/membership/services/unpaid-donors";
 import { queueMissingReceipts } from "../modules/membership/services/receipts";
@@ -114,6 +118,8 @@ async function main(): Promise<void> {
       { name: "ended-memberships", run: expireMemberships },
       { name: "unpaid-donors", run: eraseUnpaidDonors },
       { name: "unpaid-company-orders", run: eraseUnpaidCompanyOrders },
+      { name: "ended-enrollments", run: closeEndedEnrollments },
+      { name: "unused-enrollments", run: eraseUnusedEnrollments },
       { name: "missing-receipts", run: queueMissingReceipts },
     ],
     everyMs: MAINTENANCE_EVERY_MS,

@@ -27,10 +27,11 @@ The payment's job is the only thing that confirms (`applyOrderToCompanySeats`). 
 attempts an hour per IP address. The price comes from the database. The price the buyer saw is only compared with it: if it
 changed, the order stops.
 
-## For M8
+## Online courses
 
-`applyOrderToCompanySeats([...])` in `payload.config.ts` takes handlers, none today. Each is called once when the seats are
-confirmed, inside the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again.
+`applyOrderToCompanySeats([...])` in `payload.config.ts` takes handlers. Each is called once when the seats are confirmed, inside
+the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again. Today: the `lms` module
+invites the participants to the training's online courses, and takes that back when the order becomes `to_refund` ([lms.md](lms.md)).
 
 ## Who reads the orders
 
@@ -43,6 +44,6 @@ The buyer (their own), the managers of the academy (not its editors) and super a
 | Company, SIREN, billing address, contact      | Order, invoice (7.4) | Paid: accounting record. Unpaid: erased after 30 days |
 | Names and email addresses of the participants | Know who comes       | Same                                                  |
 
-The worker erases the unpaid ones daily (`eraseUnpaidCompanyOrders`). Participants receive no email from us. Jobs and logs hold
+The worker erases the unpaid ones daily (`eraseUnpaidCompanyOrders`). Participants receive no email about the session; only, when the training has an online course and the academy opened them, a link to it. Jobs and logs hold
 the order's number only. `exportCompanyOrders` gives the orders a person made or takes part in: show them their own line only.
 `anonymizeCompanyOrders` empties the unpaid ones and says how many were kept.

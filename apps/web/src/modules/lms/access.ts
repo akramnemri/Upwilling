@@ -12,8 +12,8 @@ import { LMS_SITE } from "./definitions";
  * The multi-tenant plugin adds « on one of your sites » on top. A trainer therefore needs the academy in the sites of
  * their account, where the row gives no staff right (core `siteIdsWithRole`); without it they see nothing.
  *
- * Learners come with Task 8.2: `read` gives them the published content of the courses they are enrolled in, and the
- * plugin's condition is lifted for them (`accessResultOverride` in payload.config.ts), as they have no site.
+ * What learners read is not here: services/course-access.ts adds it on top of these rules, for reading only
+ * (`accessResultOverride` in payload.config.ts), as they have no site.
  */
 export type LmsUser = { readonly kind: "manager" | "trainer"; readonly id: number };
 

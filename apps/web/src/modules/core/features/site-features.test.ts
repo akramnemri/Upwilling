@@ -43,6 +43,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       membership: false,
       donations: false,
       companyOrders: false,
+      onlineCourses: false,
     });
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -73,6 +74,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       membership: false,
       donations: false,
       companyOrders: false,
+      onlineCourses: false,
     });
   });
 });
@@ -89,6 +91,7 @@ describe("currentSiteFeatures (server actions)", () => {
       membership: false,
       donations: false,
       companyOrders: false,
+      onlineCourses: false,
     });
     expect(cacheCalls).toEqual([]);
   });
@@ -104,6 +107,7 @@ describe("currentSiteFeatures (server actions)", () => {
       membership: false,
       donations: false,
       companyOrders: false,
+      onlineCourses: false,
     });
   });
 });
