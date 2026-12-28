@@ -1658,7 +1658,7 @@ export interface Module {
    */
   course: number | Course;
   /**
-   * Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.
+   * Du plus petit au plus grand, décimales permises : 0,5 passe avant 1, et 1,5 entre 1 et 2. Laissez vide à la création pour l’ajouter à la fin.
    */
   position?: number | null;
   updatedAt: string;
@@ -1696,7 +1696,7 @@ export interface Lesson {
    */
   course?: (number | null) | Course;
   /**
-   * Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.
+   * Du plus petit au plus grand, décimales permises : 0,5 passe avant 1, et 1,5 entre 1 et 2. Laissez vide à la création pour l’ajouter à la fin.
    */
   position?: number | null;
   /**

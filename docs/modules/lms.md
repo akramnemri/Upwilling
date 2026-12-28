@@ -8,7 +8,7 @@ of the catalogue and contains modules, which contain lessons. **Nothing is on th
 
 1. « Cours » → « Créer »: a title, and the catalogue training (chosen by a manager). Save.
 2. In « Modules du cours », add the modules. In each module, add the lessons.
-3. New modules and lessons go last. To change the order, change « Ordre »: smallest first, decimals allowed in drafts.
+3. New modules and lessons go last. To change the order, change « Ordre »: smallest first, decimals allowed (0.5 goes before 1, 1.5 between 1 and 2).
 4. In a lesson, type « / » for a block: code, callout, image, link to a video (YouTube, Vimeo), file to download, or the
    disabled VLAB placeholder (ADR-015). Images and files come from « Fichiers de cours » (PNG, JPEG, WebP, PDF, ZIP; 8 MB).
 5. « Aperçu » opens the last saved version of the lesson in a new tab.

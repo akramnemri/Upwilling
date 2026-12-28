@@ -20,12 +20,13 @@ export function positionField(place: string): NumberField {
     name: "position",
     label: `Ordre dans ${place}`,
     type: "number",
-    min: 1,
+    // Zero, not one: a decimal such as 0.5 puts something before the first one.
+    min: 0,
     admin: {
       position: "sidebar",
       step: 1,
       description:
-        "Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.",
+        "Du plus petit au plus grand, décimales permises : 0,5 passe avant 1, et 1,5 entre 1 et 2. Laissez vide à la création pour l’ajouter à la fin.",
     },
     hooks: {
       // A copy goes last, like anything new.

@@ -715,6 +715,9 @@ describe("order", () => {
     await newLesson("D", module);
     expect(await titles(true)).toEqual(["C", "A", "B", "D"]);
     expect((await titles(false))?.slice(0, 3)).toEqual(["A", "B", "C"]);
+    // The publication checks what the drafts did not: a decimal is allowed online too.
+    await publish(course);
+    expect(await titles(false)).toEqual(["C", "A", "B", "D"]);
     await payload.update({
       collection: "lessons",
       id: ids[2] ?? 0,
