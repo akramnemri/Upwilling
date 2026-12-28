@@ -22,6 +22,7 @@ import {
   UNDER_CONSTRUCTION,
 } from "../../../modules/content";
 import {
+  BreadcrumbLayout,
   getHighlightedNews,
   getNewsPage,
   requestedSite,
@@ -30,7 +31,6 @@ import {
 import type { TenantSlug } from "../../../modules/core";
 import { otherSiteUrl, requireSite } from "../../../modules/core/server";
 import { NewsPicture } from "./news-image";
-import { NewsShell } from "./news-shell";
 
 // Rendered per request (Host header, page number) from cached data, like the CMS pages. No loading.tsx on purpose:
 // it would stream the page, and an unknown page number would then answer 200 instead of 404.
@@ -64,7 +64,7 @@ export default async function NewsListPage({ searchParams }: Props) {
   const { articles, totalPages } = news;
 
   return (
-    <NewsShell tenant={tenant} current={TITLE}>
+    <BreadcrumbLayout tenant={tenant} current={TITLE}>
       <Section as="div" spacing="sm">
         <Container>
           <Stack gap="8">
@@ -89,7 +89,7 @@ export default async function NewsListPage({ searchParams }: Props) {
       )}
       <Pagination page={page} totalPages={totalPages} />
       {page === 1 && <OtherSiteNews tenant={tenant} />}
-    </NewsShell>
+    </BreadcrumbLayout>
   );
 }
 

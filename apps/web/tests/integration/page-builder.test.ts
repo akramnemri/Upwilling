@@ -13,6 +13,7 @@ import {
 import { findPagePreview, findPublishedPage } from "../../src/modules/content/server";
 import config from "../../src/payload.config";
 import type { Page } from "../../src/payload-types";
+import { richTextWithLink, SAFE_LINKS, UNSAFE_LINKS } from "../factories/rich-text";
 
 // The page builder against the real database (Task 5.1): what a publication refuses, who sees a draft, and which
 // site a file belongs to. Every call acts for a request (overrideAccess false and the acting user), as the app does.
@@ -187,6 +188,20 @@ describe("what a publication refuses in the blocks", () => {
         "layout"
       ],
     ).toContain("premier bloc");
+  });
+
+  it("an unsafe link in the introduction text, but not an ordinary one", async () => {
+    for (const url of UNSAFE_LINKS) {
+      const attempt = publish("upwilling", { slug: "lien-texte", content: richTextWithLink(url) });
+      expect(Object.keys(await refusal(attempt)), url).toContain("content");
+    }
+    for (const [index, url] of SAFE_LINKS.entries()) {
+      const slug = `lien-texte-${index}`;
+      await expect(
+        publish("upwilling", { slug, content: richTextWithLink(url) }),
+        url,
+      ).resolves.toBeDefined();
+    }
   });
 
   it.each(SITES)("%s: an image of the other site, in a block or as sharing image", async (site) => {

@@ -17,6 +17,7 @@ export { findPagePreview, type PagePreview } from "./services/page-preview";
 // Header, footer and legal details (Task 5.2): cached for the sites, straight from the database for previews.
 export { findSiteFrame, getSiteFrame } from "./services/site-frame";
 export { SiteLayout } from "./components/SiteLayout";
+export { BreadcrumbLayout } from "./components/BreadcrumbLayout";
 export { findRedirects, followRedirect, redirectOrNotFound } from "./services/redirects";
 export { requestedSite } from "./services/requested-site";
 export { PageContent } from "./components/PageContent";

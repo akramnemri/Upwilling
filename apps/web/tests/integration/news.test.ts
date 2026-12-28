@@ -13,6 +13,7 @@ import {
 } from "../../src/modules/content/services/news";
 import config from "../../src/payload.config";
 import type { News, User } from "../../src/payload-types";
+import { richTextWithLink, SAFE_LINKS, UNSAFE_LINKS } from "../factories/rich-text";
 
 // News (Task 5.3, CB-05) against a real database: who may read and write them, what the pages list, and which caches
 // a change refreshes. The pages themselves are covered by tests/e2e/news.spec.ts.
@@ -424,38 +425,21 @@ describe("who may read and write news", () => {
     });
   });
 
-  it("refuses an unsafe link in the text, and accepts an ordinary one", async () => {
-    const withLink = (type: "link" | "autolink", url: string) => {
-      const block = { format: "" as const, indent: 0, version: 1, direction: "ltr" as const };
-      const text = { type: "text", text: "Lien", format: 0, mode: "normal", style: "", detail: 0 };
-      const link = {
-        ...block,
-        type,
-        id: "lien",
-        fields: { linkType: "custom", newTab: false, url },
-        children: [{ ...text, version: 1 }],
-      };
-      const paragraph = { ...block, type: "paragraph", children: [link] };
-      return payload.create({
+  it("refuses an unsafe link in the text, and accepts ordinary ones", async () => {
+    const withLink = (url: string, type?: "link" | "autolink") =>
+      payload.create({
         collection: "news",
-        data: article("careerboost", {
-          content: { root: { ...block, type: "root", children: [paragraph] } },
-        }),
+        data: article("careerboost", { content: richTextWithLink(url, type) }),
         ...asUser(staff.careerboost),
       });
-    };
-    for (const type of ["link", "autolink"] as const) {
-      for (const url of ["javascript:alert(1)", "JavaScript:alert(1)", "data:text/html,x"]) {
-        await expect(withLink(type, url), `${type} ${url}`).rejects.toMatchObject({
-          data: {
-            errors: expect.arrayContaining([
-              expect.objectContaining({ path: "content" }),
-            ]) as unknown,
-          },
-        });
+    for (const url of UNSAFE_LINKS) {
+      for (const type of ["link", "autolink"] as const) {
+        await expect(withLink(url, type), `${type} ${url}`).rejects.toThrow(/Texte/);
       }
     }
-    await expect(withLink("link", "https://example.test/page")).resolves.toBeDefined();
+    for (const url of SAFE_LINKS) {
+      await expect(withLink(url), url).resolves.toBeDefined();
+    }
   });
 
   it("refuses an address the site cannot serve or refresh", async () => {

@@ -12,13 +12,13 @@ import type { Metadata } from "next";
 
 import { buildRouteMetadata, formatNewsDate, NEWS_PATH } from "../../../../modules/content";
 import {
+  BreadcrumbLayout,
   getNewsArticle,
   redirectOrNotFound,
   requestedSite,
 } from "../../../../modules/content/server";
 import { requireSite } from "../../../../modules/core/server";
 import { NewsPicture } from "../news-image";
-import { NEWS_LINK, NewsShell } from "../news-shell";
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
@@ -46,7 +46,11 @@ export default async function NewsArticlePage({ params }: Props) {
   const { date, dateTime } = formatNewsDate(article.publishedOn);
 
   return (
-    <NewsShell tenant={tenant} parents={[NEWS_LINK]} current={article.title}>
+    <BreadcrumbLayout
+      tenant={tenant}
+      parents={[{ label: "Actualités", href: NEWS_PATH }]}
+      current={article.title}
+    >
       <Section as="div" spacing="sm">
         <Container width="prose">
           <Stack as="article" gap="6">
@@ -78,6 +82,6 @@ export default async function NewsArticlePage({ params }: Props) {
           </Stack>
         </Container>
       </Section>
-    </NewsShell>
+    </BreadcrumbLayout>
   );
 }

@@ -6,14 +6,11 @@ import {
 } from "@upwilling/design-system/react";
 import type { ReactNode } from "react";
 
-import { NEWS_PATH } from "../../../modules/content";
-import { SiteLayout } from "../../../modules/content/server";
-import type { TenantSlug } from "../../../modules/core";
+import type { TenantSlug } from "../../core";
+import { SiteLayout } from "./SiteLayout";
 
-export const NEWS_LINK: BreadcrumbLink = { label: "Actualités", href: NEWS_PATH };
-
-/** The frame of the news pages (Task 5.3): header, breadcrumb, content, footer. */
-export function NewsShell({
+/** The frame of a page below the home page (catalogue, news): header, breadcrumb, content, footer. */
+export function BreadcrumbLayout({
   tenant,
   parents = [],
   current,
