@@ -7,7 +7,7 @@ import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
  *
  * Kept free of Node-only imports: the proxy imports this module through core's index.
  */
-export const REVALIDATED_COLLECTIONS = ["pages", "site-settings"] as const;
+export const REVALIDATED_COLLECTIONS = ["pages", "site-settings", "news"] as const;
 export type RevalidatedCollection = (typeof REVALIDATED_COLLECTIONS)[number];
 
 /** The key naming a whole collection within one site. Never a valid slug, so it cannot collide with one. */

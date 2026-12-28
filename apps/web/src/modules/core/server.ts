@@ -16,7 +16,7 @@ export { TurnstileWidget } from "./anti-bot/turnstile-widget";
 // Checks shared by every public form (Tasks 3.4d, 3.4e, 5.4), and the site's address they need.
 export { overLimit, turnstileProblem } from "./form-guards";
 export { RATE_LIMITED_MESSAGE, RATE_LIMITS } from "./rate-limit";
-export { siteUrl } from "./tenancy/site-url";
+export { otherSiteUrl, siteUrl } from "./tenancy/site-url";
 export { VerifyEmailForm } from "./accounts/components/verify-email-form";
 export { requireSite } from "./accounts/current-site";
 export { ACCOUNT_PATHS, PASSWORD_CHANGED_PARAM } from "./accounts/paths";

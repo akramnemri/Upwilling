@@ -8,6 +8,7 @@ import type { Payload } from "payload";
 import sharp from "sharp";
 
 import type { Page, User } from "../src/payload-types";
+import { seedNews } from "./seed-news";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
 // They all share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
@@ -152,6 +153,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       overrideAccess: true,
     });
     created.push("image");
+  }
+
+  if (await seedNews(payload, tenantIds, paragraph)) {
+    created.push("news");
   }
 
   return { created };

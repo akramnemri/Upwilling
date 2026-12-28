@@ -12,7 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
-import { Media, Pages } from "./modules/content/payload";
+import { Media, News, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
   isSuperAdmin,
@@ -103,6 +103,7 @@ export default buildConfig({
     // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
     FormSubmissions,
+    News,
   ],
   editor: lexicalEditor(),
   // ADR-012 (Task 3.4a): SMTP only where SMTP_HOST is set, which is the worker (Mailpit locally and on recette,
@@ -171,6 +172,8 @@ export default buildConfig({
         },
         // Personal data (Task 5.4): a message never moves to the other site, a separate data controller.
         [FormSubmissions.slug]: { tenantFieldOverrides: { access: { update: () => false } } },
+        // Staff of one site never see the other's drafts, highlighted or not (Task 5.3).
+        [News.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

@@ -20,6 +20,8 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
       # Accounts (Task 3.4b): the address visitors open, for links in emails, and the shared session cookie.
       SITE_URL_UPWILLING: ${SITE_URL_UPWILLING:?set SITE_URL_UPWILLING in .env}
+      # The other site, for links to its highlighted news (Task 5.3).
+      OTHER_SITE_URL: ${SITE_URL_CAREERBOOST:?set SITE_URL_CAREERBOOST in .env}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
@@ -46,6 +48,8 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET in .env}
       # Accounts (Task 3.4b): the address visitors open, for links in emails, and the shared session cookie.
       SITE_URL_CAREERBOOST: ${SITE_URL_CAREERBOOST:?set SITE_URL_CAREERBOOST in .env}
+      # The other site, for links to its highlighted news (Task 5.3).
+      OTHER_SITE_URL: ${SITE_URL_UPWILLING:?set SITE_URL_UPWILLING in .env}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}

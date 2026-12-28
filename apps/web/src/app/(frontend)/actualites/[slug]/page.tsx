@@ -1,0 +1,73 @@
+import { RichText } from "@payloadcms/richtext-lexical/react";
+import {
+  Badge,
+  ButtonLink,
+  Container,
+  Heading,
+  Section,
+  Stack,
+  Text,
+} from "@upwilling/design-system/react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { formatNewsDate, NEWS_PATH } from "../../../../modules/content";
+import { getNewsArticle } from "../../../../modules/content/server";
+import { requireSite } from "../../../../modules/core/server";
+import { NEWS_LINK, NewsShell } from "../news-shell";
+
+type Props = Readonly<{ params: Promise<{ slug: string }> }>;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const article = await getNewsArticle(await requireSite(), (await params).slug);
+  return article === null
+    ? {}
+    : {
+        title: article.title,
+        description: article.summary,
+        alternates: { canonical: `${NEWS_PATH}/${article.slug}` },
+      };
+}
+
+/** One article of the requesting site (Task 5.3; CB-05); the other site's articles never show here. */
+export default async function NewsArticlePage({ params }: Props) {
+  const tenant = await requireSite();
+  const article = await getNewsArticle(tenant, (await params).slug);
+  if (article === null) {
+    notFound();
+  }
+  const { date, dateTime } = formatNewsDate(article.publishedOn);
+
+  return (
+    <NewsShell tenant={tenant} parents={[NEWS_LINK]} current={article.title}>
+      <Section as="div" spacing="sm">
+        <Container width="prose">
+          <Stack as="article" gap="6">
+            <Stack gap="3">
+              <Stack direction="row" gap="2" align="center" wrap>
+                {article.featured && <Badge tone="info">À la une</Badge>}
+                <Text as="span" size="sm" tone="muted">
+                  <time dateTime={dateTime}>{date}</time>
+                </Text>
+              </Stack>
+              <Heading level={1} size="5xl">
+                {article.title}
+              </Heading>
+              <Text size="lg" tone="muted">
+                {article.summary}
+              </Text>
+            </Stack>
+            <div data-rich-text="">
+              <RichText data={article.content} />
+            </div>
+            <div className="flex">
+              <ButtonLink href={NEWS_PATH} variant="secondary">
+                Toutes les actualités
+              </ButtonLink>
+            </div>
+          </Stack>
+        </Container>
+      </Section>
+    </NewsShell>
+  );
+}

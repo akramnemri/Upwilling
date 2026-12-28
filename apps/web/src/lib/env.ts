@@ -82,6 +82,9 @@ const envSchema = z
     // Locally they default to http://<site>.localhost:3000.
     SITE_URL_UPWILLING: siteUrlSchema.optional(),
     SITE_URL_CAREERBOOST: siteUrlSchema.optional(),
+    // On a deployed web container, the public address of the OTHER site, for links to its news (Task 5.3). Not the
+    // other SITE_URL_*: those are also the origins trusted with the session cookie (core `allowedOrigins`).
+    OTHER_SITE_URL: siteUrlSchema.optional(),
     // Public address of the admin (Task 3.4c), for the link in a password reset asked from the admin's own
     // « forgot password » page. Same rules as the site addresses; locally it defaults to http://admin.localhost:3000.
     ADMIN_URL: siteUrlSchema.optional(),

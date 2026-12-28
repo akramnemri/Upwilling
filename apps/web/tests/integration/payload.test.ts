@@ -62,6 +62,7 @@ describe("seed", () => {
       "settings:careerboost",
       "page:careerboost",
       "image",
+      "news",
     ]);
     expect((await seed(payload)).created).toEqual([]);
 

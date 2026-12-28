@@ -73,6 +73,7 @@ export interface Config {
     pages: Page;
     media: Media;
     'form-submissions': FormSubmission;
+    news: News;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -87,6 +88,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
+    news: NewsSelect<false> | NewsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -297,6 +299,55 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
+ * Actualités du site sélectionné. Une actualité n’est visible sur le site qu’une fois publiée.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news".
+ */
+export interface News {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Fin de l’adresse de la page, après « /actualites/ », par exemple « assemblee-generale-2027 ». Évitez de la changer après la publication : les anciens liens ne marcheraient plus.
+   */
+  slug: string;
+  /**
+   * Une ou deux phrases, affichées dans la liste (300 caractères au plus).
+   */
+  summary: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Les plus récentes d’abord. Une date future ne retarde pas la publication : l’actualité est visible dès que vous la publiez.
+   */
+  publishedOn: string;
+  /**
+   * Placée en tête de la liste, avant les autres, tant que la case est cochée.
+   */
+  featured?: boolean | null;
+  /**
+   * L’autre site affiche le titre et le résumé, avec un lien vers l’actualité sur ce site. Réservé aux responsables.
+   */
+  highlightOnOtherSite?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -437,6 +488,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'form-submissions';
         value: number | FormSubmission;
+      } | null)
+    | ({
+        relationTo: 'news';
+        value: number | News;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -594,6 +649,23 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
   dedupeKey?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news_select".
+ */
+export interface NewsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  summary?: T;
+  content?: T;
+  publishedOn?: T;
+  featured?: T;
+  highlightOnOtherSite?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
