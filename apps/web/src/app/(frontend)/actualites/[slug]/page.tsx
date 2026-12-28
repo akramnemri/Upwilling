@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { formatNewsDate, NEWS_PATH } from "../../../../modules/content";
 import { getNewsArticle } from "../../../../modules/content/server";
 import { requireSite } from "../../../../modules/core/server";
+import { NewsPicture } from "../news-image";
 import { NEWS_LINK, NewsShell } from "../news-shell";
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
@@ -57,6 +58,9 @@ export default async function NewsArticlePage({ params }: Props) {
                 {article.summary}
               </Text>
             </Stack>
+            {article.fullImage !== null && (
+              <NewsPicture image={article.fullImage} priority className="rounded-xl" />
+            )}
             <div data-rich-text="">
               <RichText data={article.content} />
             </div>

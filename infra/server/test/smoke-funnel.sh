@@ -136,7 +136,9 @@ echo "== Headers"
 for port in 8081 8082 8083; do
   expect_header "$port" / '^x-robots-tag: noindex, nofollow$' present "${AUTH[@]}"
   expect_header "$port" / '^x-content-type-options: nosniff$' present "${AUTH[@]}"
-  expect_header "$port" / '^x-frame-options: DENY$' present "${AUTH[@]}"
+  # The admin frames its own previews (Task 5.1); nothing frames the sites.
+  if [[ $port == 8083 ]]; then frames=SAMEORIGIN; else frames=DENY; fi
+  expect_header "$port" / "^x-frame-options: $frames\$" present "${AUTH[@]}"
   expect_header "$port" / '^server:' absent "${AUTH[@]}"
   expect_header "$port" / '^x-powered-by:' absent "${AUTH[@]}"
 done

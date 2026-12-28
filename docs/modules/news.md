@@ -8,6 +8,8 @@ also serve the academy's blog (Task 6.4). Public pages, on both sites: `/actuali
   publication: an article is online as soon as it is published.
 - **Drafts and versions** work as for pages; visitors only see what is published.
 - **Cache:** same mechanism as pages (`cached-news.ts`, tags `<site>:news:<adresse>` and `<site>:news:*`).
+- **Image:** optional, from the article's own site only (as in the page builder). Cropped to 1200 × 630 on cards, whole on
+  the article.
 
 ## Who can do what
 
@@ -22,11 +24,14 @@ creation screen does not know its site yet.
 
 ## On the other site
 
-A highlighted article appears under the other site's list (first page, three at most, the newest) as a title, a date
-and a summary, linking to the article on its own site: each article keeps one address. Nothing changes in the rights:
+A highlighted article appears under the other site's list (first page, three at most, the newest) as a title, a date,
+a summary and its image, linking to the article on its own site: each article keeps one address. Nothing changes in the rights:
 the other site's staff can neither open the article in the admin, nor see its drafts, nor withdraw it.
 
-Editing a highlighted article refreshes both sites. The link's address comes from `OTHER_SITE_URL`, set by the compose
+The image shows there because files are public on both sites; its record stays hidden from the other site's staff.
+
+Editing a highlighted article refreshes both sites, and so does editing any image (the hooks do not look up whether a
+highlighted article uses it). The link's address comes from `OTHER_SITE_URL`, set by the compose
 files; a deployed container without it shows no such section. It is separate from `SITE_URL_*` on purpose: those also
 list the origins trusted with the session cookie.
 
@@ -35,4 +40,4 @@ list the origins trusted with the session cookie.
 - The article's own site decides what the other site shows (managers only). The receiving site has no switch to refuse.
 - Nine articles per page, three from the other site, the titles « Nos nouvelles » and « Sur le site … ».
 - `/actualites` exists on the academy too, until Task 6.4 decides the blog's name and address.
-- No image, category or author yet. Images wait for the site-by-site media library (Task 5.1).
+- No category or author yet.

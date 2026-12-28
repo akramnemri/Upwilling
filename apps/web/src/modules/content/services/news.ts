@@ -1,7 +1,7 @@
 import type { Where } from "payload";
 
 import { getPayloadClient } from "../../../lib/payload-client";
-import type { News } from "../../../payload-types";
+import type { Media, News } from "../../../payload-types";
 import type { TenantSlug } from "../../core";
 import { findTenantId } from "../../core/server";
 import { isNewsSlug } from "../news";
@@ -18,6 +18,14 @@ export const NEWS_PER_PAGE = 9;
 /** One row: a glimpse of the other site, not a second list. */
 export const MAX_HIGHLIGHTS = 3;
 
+/** `url` is a path every site answers, or the public bucket's address: it works on the other site too. */
+export type NewsImage = {
+  readonly url: string;
+  readonly width: number;
+  readonly height: number;
+  readonly alt: string;
+};
+
 export type NewsCard = {
   readonly slug: string;
   readonly title: string;
@@ -25,9 +33,15 @@ export type NewsCard = {
   /** ISO date; `formatNewsDate` gives what visitors read. */
   readonly publishedOn: string;
   readonly featured: boolean;
+  /** Cropped to one shape, so the cards of a list line up. */
+  readonly image: NewsImage | null;
 };
 
-export type NewsArticle = NewsCard & { readonly content: News["content"] };
+export type NewsArticle = NewsCard & {
+  readonly content: News["content"];
+  /** The whole image, not cropped. */
+  readonly fullImage: NewsImage | null;
+};
 
 const CARD_FIELDS = {
   slug: true,
@@ -35,7 +49,18 @@ const CARD_FIELDS = {
   summary: true,
   publishedOn: true,
   featured: true,
+  image: true,
 } as const;
+
+/** The given size of an image, or its original file when that size was not made. Null when there is no image. */
+function toImage(image: number | Media | null | undefined, size: "large" | "share") {
+  if (typeof image !== "object" || image === null) {
+    return null;
+  }
+  const resized = image.sizes?.[size];
+  const { url, width, height } = resized?.url ? resized : image;
+  return url && width && height ? { url, width, height, alt: image.alt } : null;
+}
 
 function toCard(doc: Pick<News, keyof typeof CARD_FIELDS>): NewsCard {
   return {
@@ -44,6 +69,7 @@ function toCard(doc: Pick<News, keyof typeof CARD_FIELDS>): NewsCard {
     summary: doc.summary,
     publishedOn: doc.publishedOn,
     featured: doc.featured === true,
+    image: toImage(doc.image, "share"),
   };
 }
 
@@ -63,7 +89,8 @@ async function findCards(
     limit,
     page,
     draft: false,
-    depth: 0,
+    // The image, read with a visitor's rights like the article itself.
+    depth: 1,
     overrideAccess: false,
   });
   return result.docs.map(toCard);
@@ -117,10 +144,16 @@ export async function findPublishedNewsArticle(
     collection: "news",
     where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
     draft: false,
-    depth: 0,
+    depth: 1,
     limit: 1,
     overrideAccess: false,
   });
   const article = result.docs[0];
-  return article === undefined ? null : { ...toCard(article), content: article.content };
+  return article === undefined
+    ? null
+    : {
+        ...toCard(article),
+        content: article.content,
+        fullImage: toImage(article.image, "large"),
+      };
 }

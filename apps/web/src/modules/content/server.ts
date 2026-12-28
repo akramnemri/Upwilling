@@ -5,4 +5,9 @@ export { findPublishedPage } from "./services/pages";
 export { getPublishedPage } from "./services/cached-pages";
 // News (Task 5.3), cached the same way.
 export { getHighlightedNews, getNewsArticle, getNewsPage } from "./services/cached-news";
-export type { NewsArticle, NewsCard } from "./services/news";
+export type { NewsArticle, NewsCard, NewsImage } from "./services/news";
+export { getHomePage } from "./services/home-page";
+// Drafts, for logged-in staff on the admin host only (Task 5.1).
+export { findPagePreview, type PagePreview } from "./services/page-preview";
+export { PageContent } from "./components/PageContent";
+export { PreviewRefresh } from "./components/PreviewRefresh";

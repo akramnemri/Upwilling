@@ -7,7 +7,14 @@
 import type { Payload } from "payload";
 import sharp from "sharp";
 
-import type { Page, User } from "../src/payload-types";
+import type { User } from "../src/payload-types";
+import {
+  paragraphNode,
+  richText,
+  SEED_BLOCKS_PAGE_SLUG,
+  SEED_BLOCKS_PAGES,
+  seedBlocks,
+} from "./seed-blocks-page";
 import { seedCatalog } from "./seed-catalog";
 import { seedNews } from "./seed-news";
 
@@ -45,7 +52,7 @@ export const SEED_PUBLIC = { email: "public@example.test", name: "Compte public 
 
 export const SEED_STAFF_PASSWORD = LOCAL_PASSWORD;
 
-export const SEED_IMAGE_ALT = "Image de démonstration (dégradé bleu)";
+export const SEED_IMAGE_ALT = "Image de démonstration (fond bleu)";
 
 /** The same slug on both sites, with different text: the host decides which one a visitor sees. */
 export const SEED_PAGE_SLUG = "a-propos";
@@ -76,6 +83,7 @@ export type SeedResult = { created: string[] };
 export async function seed(payload: Payload): Promise<SeedResult> {
   const created: string[] = [];
   const tenantIds = await findTenantIds(payload);
+  const imageIds: Record<TenantSlug, number> = { upwilling: 0, careerboost: 0 };
 
   // A super admin works on every site by role: no site list needed.
   if (await ensureUser(payload, { ...SEED_ADMIN, roles: [...SEED_ADMIN.roles], tenants: [] })) {
@@ -131,7 +139,7 @@ export async function seed(payload: Payload): Promise<SeedResult> {
         data: {
           title: SEED_PAGES[tenant].title,
           slug: SEED_PAGE_SLUG,
-          content: paragraph(SEED_PAGES[tenant].text),
+          content: richText([paragraphNode(SEED_PAGES[tenant].text)]),
           tenant: tenantIds[tenant],
           _status: "published",
         },
@@ -139,28 +147,46 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       });
       created.push(`page:${tenant}`);
     }
+
+    // Files belong to one site (Task 5.1): one image each, used by the page built from blocks.
+    const image = await ensureImage(payload, tenant, tenantIds[tenant]);
+    imageIds[tenant] = image.id;
+    if (image.created) {
+      created.push(`image:${tenant}`);
+    }
+    const existingBlocksPages = await payload.count({
+      collection: "pages",
+      where: {
+        and: [
+          { tenant: { equals: tenantIds[tenant] } },
+          { slug: { equals: SEED_BLOCKS_PAGE_SLUG } },
+        ],
+      },
+      overrideAccess: true,
+    });
+    if (existingBlocksPages.totalDocs === 0) {
+      const { title, seoTitle, seoDescription } = SEED_BLOCKS_PAGES[tenant];
+      await payload.create({
+        collection: "pages",
+        data: {
+          title,
+          slug: SEED_BLOCKS_PAGE_SLUG,
+          layout: seedBlocks(tenant, image.id),
+          seo: { title: seoTitle, description: seoDescription, image: image.id },
+          tenant: tenantIds[tenant],
+          _status: "published",
+        },
+        overrideAccess: true,
+      });
+      created.push(`blocks-page:${tenant}`);
+    }
   }
 
   if (await seedCatalog(payload, tenantIds.upwilling)) {
     created.push("catalogue");
   }
 
-  const existingImages = await payload.count({
-    collection: "media",
-    where: { alt: { equals: SEED_IMAGE_ALT } },
-    overrideAccess: true,
-  });
-  if (existingImages.totalDocs === 0) {
-    await payload.create({
-      collection: "media",
-      data: { alt: SEED_IMAGE_ALT },
-      file: await syntheticImage(),
-      overrideAccess: true,
-    });
-    created.push("image");
-  }
-
-  if (await seedNews(payload, tenantIds, paragraph)) {
+  if (await seedNews(payload, tenantIds, imageIds)) {
     created.push("news");
   }
 
@@ -224,44 +250,42 @@ async function ensureUser(payload: Payload, data: SeedAccount): Promise<boolean>
   return true;
 }
 
-/** Lexical rich text with one paragraph, the shape Payload's editor stores. */
-function paragraph(text: string): NonNullable<Page["content"]> {
-  return {
-    root: {
-      type: "root",
-      format: "",
-      indent: 0,
-      version: 1,
-      direction: "ltr",
-      children: [
-        {
-          type: "paragraph",
-          format: "",
-          indent: 0,
-          version: 1,
-          direction: "ltr",
-          textFormat: 0,
-          textStyle: "",
-          children: [
-            { type: "text", text, format: 0, style: "", mode: "normal", detail: 0, version: 1 },
-          ],
-        },
-      ],
-    },
-  };
+async function ensureImage(
+  payload: Payload,
+  site: TenantSlug,
+  tenantId: number,
+): Promise<{ id: number; created: boolean }> {
+  const existing = await payload.find({
+    collection: "media",
+    where: { and: [{ tenant: { equals: tenantId } }, { alt: { equals: SEED_IMAGE_ALT } }] },
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  const found = existing.docs[0];
+  if (found !== undefined) {
+    return { id: found.id, created: false };
+  }
+  const image = await payload.create({
+    collection: "media",
+    data: { alt: SEED_IMAGE_ALT, tenant: tenantId },
+    file: await syntheticImage(`seed-demo-${site}.png`),
+    overrideAccess: true,
+  });
+  return { id: image.id, created: true };
 }
 
-/** A generated 640×360 PNG: no photo or third-party file in the repository. */
-async function syntheticImage(): Promise<{
+/** A generated 1600×900 PNG: no photo or third-party file in the repository. */
+async function syntheticImage(name: string): Promise<{
   data: Buffer;
   mimetype: string;
   name: string;
   size: number;
 }> {
   const data = await sharp({
-    create: { width: 640, height: 360, channels: 3, background: { r: 30, g: 64, b: 175 } },
+    create: { width: 1600, height: 900, channels: 3, background: { r: 30, g: 64, b: 175 } },
   })
     .png()
     .toBuffer();
-  return { data, mimetype: "image/png", name: "seed-demo.png", size: data.length };
+  return { data, mimetype: "image/png", name, size: data.length };
 }

@@ -8,7 +8,8 @@ import * as migration_20261210_152620_revalidate_job from "./20261210_152620_rev
 import * as migration_20261210_162953_site_features from "./20261210_162953_site_features";
 import * as migration_20261227_233206_form_submissions from "./20261227_233206_form_submissions";
 import * as migration_20261228_002221_catalogue from "./20261228_002221_catalogue";
-import * as migration_20261228_004651_news from "./20261228_004651_news";
+import * as migration_20261228_003938_page_builder from "./20261228_003938_page_builder";
+import * as migration_20261228_012951_news from "./20261228_012951_news";
 
 export const migrations = [
   {
@@ -62,8 +63,13 @@ export const migrations = [
     name: "20261228_002221_catalogue",
   },
   {
-    up: migration_20261228_004651_news.up,
-    down: migration_20261228_004651_news.down,
-    name: "20261228_004651_news",
+    up: migration_20261228_003938_page_builder.up,
+    down: migration_20261228_003938_page_builder.down,
+    name: "20261228_003938_page_builder",
+  },
+  {
+    up: migration_20261228_012951_news.up,
+    down: migration_20261228_012951_news.down,
+    name: "20261228_012951_news",
   },
 ];

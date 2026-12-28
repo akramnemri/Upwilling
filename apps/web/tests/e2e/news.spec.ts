@@ -55,6 +55,12 @@ for (const [host, own, other, otherHost] of [
       `http://${otherHost}:3000/actualites/${other.slug}`,
     );
     await expect(section.getByRole("link", { name: own.title })).toHaveCount(0);
+    // Its image is served by this site, and really loads.
+    const image = section.locator("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBe(1200);
     await expectAccessible(page);
   });
 }

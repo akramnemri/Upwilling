@@ -26,7 +26,9 @@ import {
   revalidateAfterChange,
   revalidateAfterDelete,
 } from "../../core/payload";
+import { imageField } from "../blocks/fields";
 import { isNewsSlug, NEWS_SLUG_MAX_LENGTH } from "../news";
+import { refuseDuplicateNewsAddress } from "./page-address";
 
 const SUMMARY_MAX_LENGTH = 300;
 
@@ -91,7 +93,7 @@ export const News: CollectionConfig = {
     readVersions: contentStaff,
   },
   hooks: {
-    beforeChange: [rememberLiveBeforeChange("news")],
+    beforeChange: [refuseDuplicateNewsAddress, rememberLiveBeforeChange("news")],
     afterChange: [revalidateAfterChange("news")],
     afterDelete: [revalidateAfterDelete("news")],
   },
@@ -125,6 +127,11 @@ export const News: CollectionConfig = {
         description: `Une ou deux phrases, affichées dans la liste (${SUMMARY_MAX_LENGTH} caractères au plus).`,
       },
     },
+    imageField(
+      "image",
+      "Image",
+      "Facultatif. En haut de l’actualité, et sur sa carte dans la liste, où elle est recadrée. Idéalement 1200 × 630 pixels.",
+    ),
     {
       name: "content",
       label: "Texte",
@@ -168,7 +175,7 @@ export const News: CollectionConfig = {
       admin: {
         position: "sidebar",
         description:
-          "L’autre site affiche le titre et le résumé, avec un lien vers l’actualité sur ce site. Réservé aux responsables.",
+          "L’autre site affiche le titre, le résumé et l’image, avec un lien vers l’actualité sur ce site. Réservé aux responsables.",
       },
     },
   ],

@@ -47,3 +47,12 @@ No foreseen trigger.
   `/data/media` owned by `node`). Recette data is synthetic: the volume is not backed up.
 - Production's `cms` refuses to start without the four `R2_*` variables (startup validation and
   `compose.production.yaml`): production media never live in a container (supervisor's choice, 2026-11-25).
+
+## Update 2026-12-28 — Task 5.1: who serves the images
+
+- Each site serves the files its pages show, at `/api/media/file/<name>` on its own address (media records stay
+  refused there). Two sizes are made at upload: `large` (1280 px, WebP) and `share` (1200 × 630, JPEG).
+- Recette: the web containers mount the `media` volume read-only.
+- **Open for production**: only `cms` has the R2 credentials, so the sites cannot serve R2 files yet. Recommended before
+  a page with images goes live: a public R2 domain, with the file addresses pointing to it (no credentials in the web
+  containers). Needs the Cloudflare account (human).

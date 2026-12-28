@@ -45,7 +45,7 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), browsing-topics=()"
-		# Payload's live preview (M5) frames the sites from the admin host: revisit then.
+		# The admin hosts relax this one (admin_frames).
 		X-Frame-Options "DENY"
 		Cross-Origin-Opener-Policy "same-origin"
 	}
@@ -55,6 +55,12 @@
 		-Server
 		-X-Powered-By
 	}
+}
+
+# The admin shows its previews of unpublished pages in a frame of its own address (Task 5.1): this one origin may
+# frame itself. Written after `import security_headers`, which refuses every frame, so it replaces its value.
+(admin_frames) {
+	header X-Frame-Options "SAMEORIGIN"
 }
 
 # import proxy <upstream alias> <max request body>
@@ -122,6 +128,7 @@ https://careerboost.upwilling.fr {
 https://admin.upwilling.fr {
 	import origin_tls
 	import security_headers
+	import admin_frames
 	# Media uploads go through the admin.
 	import proxy prod-cms 50MB
 }
@@ -155,6 +162,7 @@ https://recette-careerboost.upwilling.fr {
 https://recette-admin.upwilling.fr {
 	import origin_tls
 	import security_headers
+	import admin_frames
 	import recette_noindex
 	import recette_auth
 	import proxy recette-cms 50MB

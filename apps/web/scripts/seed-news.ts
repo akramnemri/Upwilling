@@ -4,7 +4,7 @@
  */
 import type { Payload } from "payload";
 
-import type { News } from "../src/payload-types";
+import { paragraphNode, richText } from "./seed-blocks-page";
 
 type Site = "upwilling" | "careerboost";
 
@@ -61,7 +61,7 @@ export const SEED_NEWS: Readonly<Record<Site, readonly SeedArticle[]>> = {
 export async function seedNews(
   payload: Payload,
   tenantIds: Readonly<Record<Site, number>>,
-  toRichText: (text: string) => News["content"],
+  imageIds: Readonly<Record<Site, number>>,
 ): Promise<boolean> {
   let created = false;
   for (const site of ["upwilling", "careerboost"] as const) {
@@ -80,7 +80,9 @@ export async function seedNews(
           ...article,
           // Noon, as the admin's day picker does.
           publishedOn: `${day}T12:00:00.000Z`,
-          content: toRichText(`Texte de démonstration. ${article.summary}`),
+          content: richText([paragraphNode(`Texte de démonstration. ${article.summary}`)]),
+          // The article shown on both sites has an image: the other site must show it too.
+          ...(article.highlightOnOtherSite ? { image: imageIds[site] } : {}),
           tenant: tenantIds[site],
           _status: "published",
         },

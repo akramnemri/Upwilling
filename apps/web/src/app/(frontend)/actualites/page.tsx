@@ -23,6 +23,7 @@ import {
 import { getHighlightedNews, getNewsPage, type NewsCard } from "../../../modules/content/server";
 import type { TenantSlug } from "../../../modules/core";
 import { otherSiteUrl, requireSite } from "../../../modules/core/server";
+import { NewsPicture } from "./news-image";
 import { NewsShell } from "./news-shell";
 
 // Rendered per request (Host header, page number) from cached data, like the CMS pages. No loading.tsx on purpose:
@@ -90,6 +91,7 @@ function toItem(article: NewsCard, origin = ""): NewsItem {
     // On its own site only: « à la une » there says nothing about this one.
     ...(article.featured && origin === "" ? { tag: "À la une" } : {}),
     ...formatNewsDate(article.publishedOn),
+    ...(article.image === null ? {} : { media: <NewsPicture image={article.image} decorative /> }),
   };
 }
 

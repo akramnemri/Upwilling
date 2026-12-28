@@ -207,6 +207,35 @@ describe("showing an article on the other site", () => {
     }
   });
 
+  it("comes with its image, whose record the other site's staff cannot read", async () => {
+    const { slug } = SEED_HIGHLIGHTED_NEWS.upwilling;
+    const shown = (await findNewsHighlightedBy("upwilling")).find((card) => card.slug === slug);
+    // Cropped for cards, whole on the article.
+    expect(shown?.image).toMatchObject({ width: 1200, height: 630 });
+    expect(shown?.image?.url).toMatch(/\/api\/media\/file\//);
+    const own = await findPublishedNewsArticle("upwilling", slug);
+    expect(own?.fullImage).toMatchObject({ width: 1280, height: 720 });
+
+    const image = (await seeded("upwilling", slug)).image;
+    const visible = await payload.count({
+      collection: "media",
+      where: { id: { equals: typeof image === "object" ? image?.id : image } },
+      ...asUser(staff.careerboost),
+    });
+    expect(visible.totalDocs).toBe(0);
+  });
+
+  it("refuses an image of the other site", async () => {
+    const { image } = await seeded("upwilling", SEED_HIGHLIGHTED_NEWS.upwilling.slug);
+    await expect(
+      payload.create({
+        collection: "news",
+        data: article("careerboost", { image: image ?? null }),
+        ...asUser(staff.careerboost),
+      }),
+    ).rejects.toMatchObject({ data: { errors: [{ path: "image" }] } });
+  });
+
   it("gives the other site's staff no access to it: no read in the admin, no draft, no change", async () => {
     const shown = await seeded("careerboost", SEED_HIGHLIGHTED_NEWS.careerboost.slug);
     await payload.update({
@@ -381,6 +410,18 @@ describe("who may read and write news", () => {
       ).rejects.toThrow();
     }
     await payload.delete({ collection: "news", id: draft.id, overrideAccess: true });
+  });
+
+  it("says in French, on the address field, that the site already uses an address", async () => {
+    await expect(
+      payload.create({
+        collection: "news",
+        data: article("careerboost", { slug: SEED_FEATURED_NEWS.slug }),
+        ...asUser(staff.careerboost),
+      }),
+    ).rejects.toMatchObject({
+      data: { errors: [{ path: "slug", message: "Adresse déjà prise par une autre actualité." }] },
+    });
   });
 
   it("refuses an address the site cannot serve or refresh", async () => {

@@ -42,7 +42,7 @@ for (const host of ["unknown.localhost", "localhost"]) {
 }
 
 // Public sites never expose the admin or Payload's API (01 §5.3).
-for (const path of ["/admin", "/api/users", "/%61dmin", "/api/media/file/seed-demo.png"]) {
+for (const path of ["/admin", "/api/users", "/%61dmin", "/api/media", "/apercu/1"]) {
   test(`upwilling.localhost refuses ${path} with 404`, async ({ page }) => {
     const response = await page.goto(localUrl("upwilling.localhost", path));
 
