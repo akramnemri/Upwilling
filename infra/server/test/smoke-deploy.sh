@@ -191,7 +191,12 @@ echo "== Rollback (what rollback.yml does: move the tag back)"
 promote "$V1"
 if wait_for current "$V1" 240; then pass "rollback deployed"; else fail "rollback not deployed"; fi
 expect_running "$V1"
-releases=$(agent exec -T agent sh -c 'ls /state/recette/releases | wc -l' | tr -d '\r ')
+# The agent records `current`, then prunes: give it up to 30 seconds. A third release still there after that is a failure.
+for _ in $(seq 1 15); do
+  releases=$(agent exec -T agent sh -c 'ls /state/recette/releases | wc -l' | tr -d '\r ')
+  [[ $releases -le 2 ]] && break
+  sleep 2
+done
 if [[ $releases -le 2 ]]; then pass "old releases pruned ($releases kept)"; else fail "$releases releases kept (expected at most 2)"; fi
 
 echo "== Agent container"

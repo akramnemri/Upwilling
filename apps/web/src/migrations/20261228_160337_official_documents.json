@@ -69,8 +69,12 @@
           "name": "users_roles_parent_fk",
           "tableFrom": "users_roles",
           "tableTo": "users",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -170,8 +174,12 @@
           "name": "users_tenants_tenant_id_tenants_id_fk",
           "tableFrom": "users_tenants",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -179,8 +187,12 @@
           "name": "users_tenants_parent_id_fk",
           "tableFrom": "users_tenants",
           "tableTo": "users",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -263,8 +275,12 @@
           "name": "users_sessions_parent_id_fk",
           "tableFrom": "users_sessions",
           "tableTo": "users",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -630,13 +646,6 @@
           "notNull": false,
           "default": false
         },
-        "features_membership": {
-          "name": "features_membership",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -704,8 +713,12 @@
           "name": "site_settings_tenant_id_tenants_id_fk",
           "tableFrom": "site_settings",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -789,8 +802,12 @@
           "name": "site_settings_locales_parent_id_fk",
           "tableFrom": "site_settings_locales",
           "tableTo": "site_settings",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -970,8 +987,12 @@
           "name": "pages_tenant_id_tenants_id_fk",
           "tableFrom": "pages",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -979,8 +1000,12 @@
           "name": "pages_seo_image_id_media_id_fk",
           "tableFrom": "pages",
           "tableTo": "media",
-          "columnsFrom": ["seo_image_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "seo_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1088,8 +1113,12 @@
           "name": "pages_locales_parent_id_fk",
           "tableFrom": "pages_locales",
           "tableTo": "pages",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1417,8 +1446,12 @@
           "name": "_pages_v_parent_id_pages_id_fk",
           "tableFrom": "_pages_v",
           "tableTo": "pages",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1426,8 +1459,12 @@
           "name": "_pages_v_version_tenant_id_tenants_id_fk",
           "tableFrom": "_pages_v",
           "tableTo": "tenants",
-          "columnsFrom": ["version_tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1435,8 +1472,12 @@
           "name": "_pages_v_version_seo_image_id_media_id_fk",
           "tableFrom": "_pages_v",
           "tableTo": "media",
-          "columnsFrom": ["version_seo_image_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_seo_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1544,8 +1585,12 @@
           "name": "_pages_v_locales_parent_id_fk",
           "tableFrom": "_pages_v_locales",
           "tableTo": "_pages_v",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1780,8 +1825,12 @@
           "name": "trainings_tenant_id_tenants_id_fk",
           "tableFrom": "trainings",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1789,8 +1838,12 @@
           "name": "trainings_trainer_id_trainer_profiles_id_fk",
           "tableFrom": "trainings",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["trainer_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "trainer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1898,8 +1951,12 @@
           "name": "trainings_locales_parent_id_fk",
           "tableFrom": "trainings_locales",
           "tableTo": "trainings",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2261,8 +2318,12 @@
           "name": "_trainings_v_parent_id_trainings_id_fk",
           "tableFrom": "_trainings_v",
           "tableTo": "trainings",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2270,8 +2331,12 @@
           "name": "_trainings_v_version_tenant_id_tenants_id_fk",
           "tableFrom": "_trainings_v",
           "tableTo": "tenants",
-          "columnsFrom": ["version_tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -2279,8 +2344,12 @@
           "name": "_trainings_v_version_trainer_id_trainer_profiles_id_fk",
           "tableFrom": "_trainings_v",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["version_trainer_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_trainer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2388,8 +2457,12 @@
           "name": "_trainings_v_locales_parent_id_fk",
           "tableFrom": "_trainings_v_locales",
           "tableTo": "_trainings_v",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2554,8 +2627,12 @@
           "name": "trainer_profiles_tenant_id_tenants_id_fk",
           "tableFrom": "trainer_profiles",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -2645,8 +2722,12 @@
           "name": "trainer_profiles_locales_parent_id_fk",
           "tableFrom": "trainer_profiles_locales",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2720,8 +2801,12 @@
           "name": "trainer_profiles_texts_parent_fk",
           "tableFrom": "trainer_profiles_texts",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3013,8 +3098,12 @@
           "name": "_trainer_profiles_v_parent_id_trainer_profiles_id_fk",
           "tableFrom": "_trainer_profiles_v",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3022,8 +3111,12 @@
           "name": "_trainer_profiles_v_version_tenant_id_tenants_id_fk",
           "tableFrom": "_trainer_profiles_v",
           "tableTo": "tenants",
-          "columnsFrom": ["version_tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3113,8 +3206,12 @@
           "name": "_trainer_profiles_v_locales_parent_id_fk",
           "tableFrom": "_trainer_profiles_v_locales",
           "tableTo": "_trainer_profiles_v",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3188,8 +3285,12 @@
           "name": "_trainer_profiles_v_texts_parent_fk",
           "tableFrom": "_trainer_profiles_v_texts",
           "tableTo": "_trainer_profiles_v",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3467,8 +3568,12 @@
           "name": "media_tenant_id_tenants_id_fk",
           "tableFrom": "media",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -3552,8 +3657,12 @@
           "name": "media_locales_parent_id_fk",
           "tableFrom": "media_locales",
           "tableTo": "media",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3631,8 +3740,12 @@
           "name": "form_submissions_interests_parent_fk",
           "tableFrom": "form_submissions_interests",
           "tableTo": "form_submissions",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -3890,8 +4003,12 @@
           "name": "form_submissions_tenant_id_tenants_id_fk",
           "tableFrom": "form_submissions",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -3899,8 +4016,12 @@
           "name": "form_submissions_training_id_trainings_id_fk",
           "tableFrom": "form_submissions",
           "tableTo": "trainings",
-          "columnsFrom": ["training_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "training_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4078,8 +4199,12 @@
           "name": "public_sessions_tenant_id_tenants_id_fk",
           "tableFrom": "public_sessions",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4087,8 +4212,12 @@
           "name": "public_sessions_training_id_trainings_id_fk",
           "tableFrom": "public_sessions",
           "tableTo": "trainings",
-          "columnsFrom": ["training_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "training_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4267,8 +4396,12 @@
           "name": "seat_reservations_tenant_id_tenants_id_fk",
           "tableFrom": "seat_reservations",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4276,8 +4409,12 @@
           "name": "seat_reservations_session_id_public_sessions_id_fk",
           "tableFrom": "seat_reservations",
           "tableTo": "public_sessions",
-          "columnsFrom": ["session_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4285,8 +4422,12 @@
           "name": "seat_reservations_participant_id_users_id_fk",
           "tableFrom": "seat_reservations",
           "tableTo": "users",
-          "columnsFrom": ["participant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "participant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -4384,8 +4525,12 @@
           "name": "navigation_items_page_id_pages_id_fk",
           "tableFrom": "navigation_items",
           "tableTo": "pages",
-          "columnsFrom": ["page_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "page_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4393,8 +4538,12 @@
           "name": "navigation_items_parent_id_fk",
           "tableFrom": "navigation_items",
           "tableTo": "navigation",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4478,8 +4627,12 @@
           "name": "navigation_items_locales_parent_id_fk",
           "tableFrom": "navigation_items_locales",
           "tableTo": "navigation_items",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4577,8 +4730,12 @@
           "name": "navigation_footer_columns_links_page_id_pages_id_fk",
           "tableFrom": "navigation_footer_columns_links",
           "tableTo": "pages",
-          "columnsFrom": ["page_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "page_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4586,8 +4743,12 @@
           "name": "navigation_footer_columns_links_parent_id_fk",
           "tableFrom": "navigation_footer_columns_links",
           "tableTo": "navigation_footer_columns",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4671,8 +4832,12 @@
           "name": "navigation_footer_columns_links_locales_parent_id_fk",
           "tableFrom": "navigation_footer_columns_links_locales",
           "tableTo": "navigation_footer_columns_links",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4743,8 +4908,12 @@
           "name": "navigation_footer_columns_parent_id_fk",
           "tableFrom": "navigation_footer_columns",
           "tableTo": "navigation",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4828,8 +4997,12 @@
           "name": "navigation_footer_columns_locales_parent_id_fk",
           "tableFrom": "navigation_footer_columns_locales",
           "tableTo": "navigation_footer_columns",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4950,8 +5123,12 @@
           "name": "navigation_tenant_id_tenants_id_fk",
           "tableFrom": "navigation",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -4959,8 +5136,12 @@
           "name": "navigation_button_page_id_pages_id_fk",
           "tableFrom": "navigation",
           "tableTo": "pages",
-          "columnsFrom": ["button_page_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "button_page_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5044,8 +5225,12 @@
           "name": "navigation_locales_parent_id_fk",
           "tableFrom": "navigation_locales",
           "tableTo": "navigation",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5179,8 +5364,12 @@
           "name": "redirects_tenant_id_tenants_id_fk",
           "tableFrom": "redirects",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5395,8 +5584,12 @@
           "name": "news_tenant_id_tenants_id_fk",
           "tableFrom": "news",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5404,8 +5597,12 @@
           "name": "news_image_id_media_id_fk",
           "tableFrom": "news",
           "tableTo": "media",
-          "columnsFrom": ["image_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5501,8 +5698,12 @@
           "name": "news_locales_parent_id_fk",
           "tableFrom": "news_locales",
           "tableTo": "news",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5844,8 +6045,12 @@
           "name": "_news_v_parent_id_news_id_fk",
           "tableFrom": "_news_v",
           "tableTo": "news",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5853,8 +6058,12 @@
           "name": "_news_v_version_tenant_id_tenants_id_fk",
           "tableFrom": "_news_v",
           "tableTo": "tenants",
-          "columnsFrom": ["version_tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -5862,8 +6071,12 @@
           "name": "_news_v_version_image_id_media_id_fk",
           "tableFrom": "_news_v",
           "tableTo": "media",
-          "columnsFrom": ["version_image_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_image_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -5959,8 +6172,12 @@
           "name": "_news_v_locales_parent_id_fk",
           "tableFrom": "_news_v_locales",
           "tableTo": "_news_v",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6049,8 +6266,12 @@
           "name": "orders_items_parent_id_fk",
           "tableFrom": "orders_items",
           "tableTo": "orders",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -6239,8 +6460,12 @@
           "name": "orders_tenant_id_tenants_id_fk",
           "tableFrom": "orders",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6403,8 +6628,12 @@
           "name": "stripe_events_tenant_id_tenants_id_fk",
           "tableFrom": "stripe_events",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -6552,458 +6781,12 @@
           "name": "commerce_settings_tenant_id_tenants_id_fk",
           "tableFrom": "commerce_settings",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.membership_plans": {
-      "name": "membership_plans",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "description": {
-          "name": "description",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "amount_cents": {
-          "name": "amount_cents",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "duration_months": {
-          "name": "duration_months",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 12
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "position": {
-          "name": "position",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "membership_plans_tenant_idx": {
-          "name": "membership_plans_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
+          "columnsFrom": [
+            "tenant_id"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_plans_active_idx": {
-          "name": "membership_plans_active_idx",
-          "columns": [
-            {
-              "expression": "active",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
+          "columnsTo": [
+            "id"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_plans_updated_at_idx": {
-          "name": "membership_plans_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "membership_plans_created_at_idx": {
-          "name": "membership_plans_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "membership_plans_tenant_id_tenants_id_fk": {
-          "name": "membership_plans_tenant_id_tenants_id_fk",
-          "tableFrom": "membership_plans",
-          "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.memberships": {
-      "name": "memberships",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "enum_memberships_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "to_refund": {
-          "name": "to_refund",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
-        "member_id": {
-          "name": "member_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "plan_name": {
-          "name": "plan_name",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount_cents": {
-          "name": "amount_cents",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "duration_months": {
-          "name": "duration_months",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_at": {
-          "name": "starts_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ends_at": {
-          "name": "ends_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "plan_id": {
-          "name": "plan_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "renewal_of_id": {
-          "name": "renewal_of_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "order_reference": {
-          "name": "order_reference",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "memberships_tenant_idx": {
-          "name": "memberships_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_status_idx": {
-          "name": "memberships_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_to_refund_idx": {
-          "name": "memberships_to_refund_idx",
-          "columns": [
-            {
-              "expression": "to_refund",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_member_idx": {
-          "name": "memberships_member_idx",
-          "columns": [
-            {
-              "expression": "member_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_ends_at_idx": {
-          "name": "memberships_ends_at_idx",
-          "columns": [
-            {
-              "expression": "ends_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_plan_idx": {
-          "name": "memberships_plan_idx",
-          "columns": [
-            {
-              "expression": "plan_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_renewal_of_idx": {
-          "name": "memberships_renewal_of_idx",
-          "columns": [
-            {
-              "expression": "renewal_of_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_order_reference_idx": {
-          "name": "memberships_order_reference_idx",
-          "columns": [
-            {
-              "expression": "order_reference",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_updated_at_idx": {
-          "name": "memberships_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "memberships_created_at_idx": {
-          "name": "memberships_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "memberships_tenant_id_tenants_id_fk": {
-          "name": "memberships_tenant_id_tenants_id_fk",
-          "tableFrom": "memberships",
-          "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "memberships_member_id_users_id_fk": {
-          "name": "memberships_member_id_users_id_fk",
-          "tableFrom": "memberships",
-          "tableTo": "users",
-          "columnsFrom": ["member_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "memberships_plan_id_membership_plans_id_fk": {
-          "name": "memberships_plan_id_membership_plans_id_fk",
-          "tableFrom": "memberships",
-          "tableTo": "membership_plans",
-          "columnsFrom": ["plan_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "memberships_renewal_of_id_memberships_id_fk": {
-          "name": "memberships_renewal_of_id_memberships_id_fk",
-          "tableFrom": "memberships",
-          "tableTo": "memberships",
-          "columnsFrom": ["renewal_of_id"],
-          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -7087,9 +6870,293 @@
           "name": "analytics_events_tenant_id_tenants_id_fk",
           "tableFrom": "analytics_events",
           "tableTo": "tenants",
-          "columnsFrom": ["tenant_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.documents": {
+      "name": "documents",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "category": {
+          "name": "category",
+          "type": "enum_documents_category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "document_date": {
+          "name": "document_date",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_public": {
+          "name": "is_public",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "url": {
+          "name": "url",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thumbnail_u_r_l": {
+          "name": "thumbnail_u_r_l",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filename": {
+          "name": "filename",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mime_type": {
+          "name": "mime_type",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "filesize": {
+          "name": "filesize",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "width": {
+          "name": "width",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "height": {
+          "name": "height",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "documents_tenant_idx": {
+          "name": "documents_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documents_is_public_idx": {
+          "name": "documents_is_public_idx",
+          "columns": [
+            {
+              "expression": "is_public",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documents_updated_at_idx": {
+          "name": "documents_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documents_created_at_idx": {
+          "name": "documents_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documents_filename_idx": {
+          "name": "documents_filename_idx",
+          "columns": [
+            {
+              "expression": "filename",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "documents_tenant_id_tenants_id_fk": {
+          "name": "documents_tenant_id_tenants_id_fk",
+          "tableFrom": "documents",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.documents_locales": {
+      "name": "documents_locales",
+      "schema": "",
+      "columns": {
+        "title": {
+          "name": "title",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "_locale": {
+          "name": "_locale",
+          "type": "_locales",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "documents_locales_locale_parent_id_unique": {
+          "name": "documents_locales_locale_parent_id_unique",
+          "columns": [
+            {
+              "expression": "_locale",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documents_locales_parent_id_idx": {
+          "name": "documents_locales_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "documents_locales_parent_id_fk": {
+          "name": "documents_locales_parent_id_fk",
+          "tableFrom": "documents_locales",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -7256,8 +7323,12 @@
           "name": "payload_jobs_log_parent_id_fk",
           "tableFrom": "payload_jobs_log",
           "tableTo": "payload_jobs",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -7705,20 +7776,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "membership_plans_id": {
-          "name": "membership_plans_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "memberships_id": {
-          "name": "memberships_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "analytics_events_id": {
           "name": "analytics_events_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documents_id": {
+          "name": "documents_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -8010,41 +8075,26 @@
           "method": "btree",
           "with": {}
         },
-        "payload_locked_documents_rels_membership_plans_id_idx": {
-          "name": "payload_locked_documents_rels_membership_plans_id_idx",
-          "columns": [
-            {
-              "expression": "membership_plans_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "payload_locked_documents_rels_memberships_id_idx": {
-          "name": "payload_locked_documents_rels_memberships_id_idx",
-          "columns": [
-            {
-              "expression": "memberships_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "payload_locked_documents_rels_analytics_events_id_idx": {
           "name": "payload_locked_documents_rels_analytics_events_id_idx",
           "columns": [
             {
               "expression": "analytics_events_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_documents_id_idx": {
+          "name": "payload_locked_documents_rels_documents_id_idx",
+          "columns": [
+            {
+              "expression": "documents_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -8061,8 +8111,12 @@
           "name": "payload_locked_documents_rels_parent_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8070,8 +8124,12 @@
           "name": "payload_locked_documents_rels_users_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "users",
-          "columnsFrom": ["users_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "users_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8079,8 +8137,12 @@
           "name": "payload_locked_documents_rels_tenants_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "tenants",
-          "columnsFrom": ["tenants_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "tenants_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8088,8 +8150,12 @@
           "name": "payload_locked_documents_rels_site_settings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "site_settings",
-          "columnsFrom": ["site_settings_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "site_settings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8097,8 +8163,12 @@
           "name": "payload_locked_documents_rels_pages_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "pages",
-          "columnsFrom": ["pages_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "pages_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8106,8 +8176,12 @@
           "name": "payload_locked_documents_rels_trainings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "trainings",
-          "columnsFrom": ["trainings_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "trainings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8115,8 +8189,12 @@
           "name": "payload_locked_documents_rels_trainer_profiles_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "trainer_profiles",
-          "columnsFrom": ["trainer_profiles_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "trainer_profiles_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8124,8 +8202,12 @@
           "name": "payload_locked_documents_rels_media_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "media",
-          "columnsFrom": ["media_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "media_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8133,8 +8215,12 @@
           "name": "payload_locked_documents_rels_form_submissions_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "form_submissions",
-          "columnsFrom": ["form_submissions_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "form_submissions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8142,8 +8228,12 @@
           "name": "payload_locked_documents_rels_public_sessions_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "public_sessions",
-          "columnsFrom": ["public_sessions_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "public_sessions_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8151,8 +8241,12 @@
           "name": "payload_locked_documents_rels_seat_reservations_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "seat_reservations",
-          "columnsFrom": ["seat_reservations_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "seat_reservations_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8160,8 +8254,12 @@
           "name": "payload_locked_documents_rels_navigation_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "navigation",
-          "columnsFrom": ["navigation_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "navigation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8169,8 +8267,12 @@
           "name": "payload_locked_documents_rels_redirects_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "redirects",
-          "columnsFrom": ["redirects_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "redirects_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8178,8 +8280,12 @@
           "name": "payload_locked_documents_rels_news_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "news",
-          "columnsFrom": ["news_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "news_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8187,8 +8293,12 @@
           "name": "payload_locked_documents_rels_orders_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "orders",
-          "columnsFrom": ["orders_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "orders_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8196,8 +8306,12 @@
           "name": "payload_locked_documents_rels_stripe_events_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "stripe_events",
-          "columnsFrom": ["stripe_events_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "stripe_events_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8205,26 +8319,12 @@
           "name": "payload_locked_documents_rels_commerce_settings_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "commerce_settings",
-          "columnsFrom": ["commerce_settings_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_membership_plans_fk": {
-          "name": "payload_locked_documents_rels_membership_plans_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "membership_plans",
-          "columnsFrom": ["membership_plans_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_memberships_fk": {
-          "name": "payload_locked_documents_rels_memberships_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "memberships",
-          "columnsFrom": ["memberships_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "commerce_settings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8232,8 +8332,25 @@
           "name": "payload_locked_documents_rels_analytics_events_fk",
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "analytics_events",
-          "columnsFrom": ["analytics_events_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "analytics_events_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_documents_fk": {
+          "name": "payload_locked_documents_rels_documents_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "documents",
+          "columnsFrom": [
+            "documents_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8437,8 +8554,12 @@
           "name": "payload_preferences_rels_parent_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8446,8 +8567,12 @@
           "name": "payload_preferences_rels_users_fk",
           "tableFrom": "payload_preferences_rels",
           "tableTo": "users",
-          "columnsFrom": ["users_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "users_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -8539,192 +8664,339 @@
     "public._locales": {
       "name": "_locales",
       "schema": "public",
-      "values": ["fr", "en"]
+      "values": [
+        "fr",
+        "en"
+      ]
     },
     "public.enum_users_roles": {
       "name": "enum_users_roles",
       "schema": "public",
-      "values": ["superAdmin", "staff", "trainer"]
+      "values": [
+        "superAdmin",
+        "staff",
+        "trainer"
+      ]
     },
     "public.enum_users_tenants_role": {
       "name": "enum_users_tenants_role",
       "schema": "public",
-      "values": ["editor", "manager"]
+      "values": [
+        "editor",
+        "manager"
+      ]
     },
     "public.enum_tenants_slug": {
       "name": "enum_tenants_slug",
       "schema": "public",
-      "values": ["upwilling", "careerboost"]
+      "values": [
+        "upwilling",
+        "careerboost"
+      ]
     },
     "public.enum_pages_status": {
       "name": "enum_pages_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__pages_v_version_status": {
       "name": "enum__pages_v_version_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__pages_v_published_locale": {
       "name": "enum__pages_v_published_locale",
       "schema": "public",
-      "values": ["fr", "en"]
+      "values": [
+        "fr",
+        "en"
+      ]
     },
     "public.enum_trainings_theme": {
       "name": "enum_trainings_theme",
       "schema": "public",
-      "values": ["embeddedLinux", "buildSystems", "realTime", "programming"]
+      "values": [
+        "embeddedLinux",
+        "buildSystems",
+        "realTime",
+        "programming"
+      ]
     },
     "public.enum_trainings_level": {
       "name": "enum_trainings_level",
       "schema": "public",
-      "values": ["beginner", "intermediate", "advanced"]
+      "values": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
     },
     "public.enum_trainings_format": {
       "name": "enum_trainings_format",
       "schema": "public",
-      "values": ["onSite", "remote", "hybrid"]
+      "values": [
+        "onSite",
+        "remote",
+        "hybrid"
+      ]
     },
     "public.enum_trainings_status": {
       "name": "enum_trainings_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__trainings_v_version_theme": {
       "name": "enum__trainings_v_version_theme",
       "schema": "public",
-      "values": ["embeddedLinux", "buildSystems", "realTime", "programming"]
+      "values": [
+        "embeddedLinux",
+        "buildSystems",
+        "realTime",
+        "programming"
+      ]
     },
     "public.enum__trainings_v_version_level": {
       "name": "enum__trainings_v_version_level",
       "schema": "public",
-      "values": ["beginner", "intermediate", "advanced"]
+      "values": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
     },
     "public.enum__trainings_v_version_format": {
       "name": "enum__trainings_v_version_format",
       "schema": "public",
-      "values": ["onSite", "remote", "hybrid"]
+      "values": [
+        "onSite",
+        "remote",
+        "hybrid"
+      ]
     },
     "public.enum__trainings_v_version_status": {
       "name": "enum__trainings_v_version_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__trainings_v_published_locale": {
       "name": "enum__trainings_v_published_locale",
       "schema": "public",
-      "values": ["fr", "en"]
+      "values": [
+        "fr",
+        "en"
+      ]
     },
     "public.enum_trainer_profiles_status": {
       "name": "enum_trainer_profiles_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__trainer_profiles_v_version_status": {
       "name": "enum__trainer_profiles_v_version_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__trainer_profiles_v_published_locale": {
       "name": "enum__trainer_profiles_v_published_locale",
       "schema": "public",
-      "values": ["fr", "en"]
+      "values": [
+        "fr",
+        "en"
+      ]
     },
     "public.enum_form_submissions_interests": {
       "name": "enum_form_submissions_interests",
       "schema": "public",
-      "values": ["mentoring", "events", "communication", "admin", "other"]
+      "values": [
+        "mentoring",
+        "events",
+        "communication",
+        "admin",
+        "other"
+      ]
     },
     "public.enum_form_submissions_status": {
       "name": "enum_form_submissions_status",
       "schema": "public",
-      "values": ["new", "inProgress", "done"]
+      "values": [
+        "new",
+        "inProgress",
+        "done"
+      ]
     },
     "public.enum_form_submissions_request_status": {
       "name": "enum_form_submissions_request_status",
       "schema": "public",
-      "values": ["new", "quoteSent", "accepted", "refused"]
+      "values": [
+        "new",
+        "quoteSent",
+        "accepted",
+        "refused"
+      ]
     },
     "public.enum_form_submissions_kind": {
       "name": "enum_form_submissions_kind",
       "schema": "public",
-      "values": ["contact", "volunteer", "inCompanyRequest"]
+      "values": [
+        "contact",
+        "volunteer",
+        "inCompanyRequest"
+      ]
     },
     "public.enum_form_submissions_availability": {
       "name": "enum_form_submissions_availability",
       "schema": "public",
-      "values": ["occasional", "monthly", "weekly"]
+      "values": [
+        "occasional",
+        "monthly",
+        "weekly"
+      ]
     },
     "public.enum_public_sessions_status": {
       "name": "enum_public_sessions_status",
       "schema": "public",
-      "values": ["draft", "open", "cancelled"]
+      "values": [
+        "draft",
+        "open",
+        "cancelled"
+      ]
     },
     "public.enum_public_sessions_startsat_tz": {
       "name": "enum_public_sessions_startsat_tz",
       "schema": "public",
-      "values": ["Europe/Paris"]
+      "values": [
+        "Europe/Paris"
+      ]
     },
     "public.enum_public_sessions_endsat_tz": {
       "name": "enum_public_sessions_endsat_tz",
       "schema": "public",
-      "values": ["Europe/Paris"]
+      "values": [
+        "Europe/Paris"
+      ]
     },
     "public.enum_seat_reservations_status": {
       "name": "enum_seat_reservations_status",
       "schema": "public",
-      "values": ["held", "waitlisted", "offered", "confirmed", "released", "expired"]
+      "values": [
+        "held",
+        "waitlisted",
+        "offered",
+        "confirmed",
+        "released",
+        "expired"
+      ]
     },
     "public.enum_news_status": {
       "name": "enum_news_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__news_v_version_status": {
       "name": "enum__news_v_version_status",
       "schema": "public",
-      "values": ["draft", "published"]
+      "values": [
+        "draft",
+        "published"
+      ]
     },
     "public.enum__news_v_published_locale": {
       "name": "enum__news_v_published_locale",
       "schema": "public",
-      "values": ["fr", "en"]
+      "values": [
+        "fr",
+        "en"
+      ]
     },
     "public.enum_orders_status": {
       "name": "enum_orders_status",
       "schema": "public",
-      "values": ["awaiting_payment", "processing", "paid", "payment_failed", "cancelled"]
+      "values": [
+        "awaiting_payment",
+        "processing",
+        "paid",
+        "payment_failed",
+        "cancelled"
+      ]
     },
     "public.enum_commerce_settings_vat_regime": {
       "name": "enum_commerce_settings_vat_regime",
       "schema": "public",
-      "values": ["exempt_training", "not_applicable", "standard"]
-    },
-    "public.enum_memberships_status": {
-      "name": "enum_memberships_status",
-      "schema": "public",
-      "values": ["pending_payment", "active", "expired", "cancelled"]
+      "values": [
+        "exempt_training",
+        "not_applicable",
+        "standard"
+      ]
     },
     "public.enum_analytics_events_event_name": {
       "name": "enum_analytics_events_event_name",
       "schema": "public",
-      "values": ["volunteer_application_received", "contact_message_received"]
+      "values": [
+        "volunteer_application_received",
+        "contact_message_received"
+      ]
+    },
+    "public.enum_documents_category": {
+      "name": "enum_documents_category",
+      "schema": "public",
+      "values": [
+        "statutes",
+        "generalMeetings",
+        "activityReports",
+        "financialReports",
+        "other"
+      ]
     },
     "public.enum_payload_jobs_log_task_slug": {
       "name": "enum_payload_jobs_log_task_slug",
       "schema": "public",
-      "values": ["inline", "sendEmail", "revalidate", "seatNotification", "processStripeEvent"]
+      "values": [
+        "inline",
+        "sendEmail",
+        "revalidate",
+        "seatNotification",
+        "processStripeEvent"
+      ]
     },
     "public.enum_payload_jobs_log_state": {
       "name": "enum_payload_jobs_log_state",
       "schema": "public",
-      "values": ["failed", "succeeded"]
+      "values": [
+        "failed",
+        "succeeded"
+      ]
     },
     "public.enum_payload_jobs_task_slug": {
       "name": "enum_payload_jobs_task_slug",
       "schema": "public",
-      "values": ["inline", "sendEmail", "revalidate", "seatNotification", "processStripeEvent"]
+      "values": [
+        "inline",
+        "sendEmail",
+        "revalidate",
+        "seatNotification",
+        "processStripeEvent"
+      ]
     }
   },
   "schemas": {},
@@ -8737,6 +9009,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "1bf73794-de3a-46c2-bda4-1e6d0458862c",
+  "id": "ccafd0cd-865e-46d0-80e1-73da53730371",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

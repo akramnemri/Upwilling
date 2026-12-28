@@ -1,5 +1,7 @@
 // Payload entry of the `core` module: its collections, job tasks and the hooks other modules' collections use, for
 // Payload configuration code only (see content/payload.ts).
+// Access rules of collections that exist on one site only (Task 5.7).
+export { siteIdOf, worksOnSite } from "./access/one-site";
 export { SiteSettings } from "./collections/site-settings";
 export { Tenants } from "./collections/tenants";
 export { Users } from "./collections/users";

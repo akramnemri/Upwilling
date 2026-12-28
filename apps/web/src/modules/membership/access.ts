@@ -7,6 +7,7 @@ import {
 } from "payload";
 
 import { isContentStaff, isSuperAdmin, siteIdsWithRole } from "../core";
+import { siteIdOf, worksOnSite } from "../core/payload";
 import { MEMBERSHIP_SITE } from "./definitions";
 
 /**
@@ -14,35 +15,12 @@ import { MEMBERSHIP_SITE } from "./definitions";
  * collections that exist for one site only. The academy's staff are refused, whatever their level.
  */
 
-// Tenant ids never change once the migration created them.
+// Kept here too, for the one rule below that cannot wait for an answer. Tenant ids never change.
 let membershipSiteId: number | undefined;
 
-/** A system lookup of a public fact (which id the association has), made for whoever sends the request. */
-async function findMembershipSiteId(req: PayloadRequest): Promise<number> {
-  if (membershipSiteId === undefined) {
-    const result = await req.payload.find({
-      collection: "tenants",
-      where: { slug: { equals: MEMBERSHIP_SITE } },
-      depth: 0,
-      limit: 1,
-      overrideAccess: true,
-      req,
-    });
-    const site = result.docs[0];
-    if (site === undefined) {
-      throw new Error(`tenant '${MEMBERSHIP_SITE}' is missing: run the migrations`);
-    }
-    membershipSiteId = site.id;
-  }
-  return membershipSiteId;
-}
-
 async function managesMembers(req: PayloadRequest): Promise<boolean> {
-  if (isSuperAdmin(req.user)) {
-    return true;
-  }
-  const siteIds = siteIdsWithRole(req.user, "manager");
-  return siteIds.length > 0 && siteIds.includes(await findMembershipSiteId(req));
+  membershipSiteId = await siteIdOf(req, MEMBERSHIP_SITE);
+  return worksOnSite(req, MEMBERSHIP_SITE, "manager");
 }
 
 /** Super admins and the association's managers: amounts and members are not an editor's business. */
@@ -94,7 +72,7 @@ export const refuseOtherSites: CollectionBeforeValidateHook = async ({
   const tenant: unknown = data?.tenant ?? (originalDoc as { tenant?: unknown } | undefined)?.tenant;
   const id = typeof tenant === "object" && tenant !== null && "id" in tenant ? tenant.id : tenant;
   // No site at all: the plugin's own validation refuses it.
-  if (id !== undefined && id !== null && Number(id) !== (await findMembershipSiteId(req))) {
+  if (id !== undefined && id !== null && Number(id) !== (await siteIdOf(req, MEMBERSHIP_SITE))) {
     throw new APIError(OTHER_SITE_MESSAGE, 400, undefined, true);
   }
   return data;

@@ -221,6 +221,7 @@ Each module could later be extracted into its own service because its boundary i
 | `core` | tenancy, users & roles, access helpers, settings, feature flags, domain events bus, request context | M0–M3 |
 | `content` | pages (block builder), navigation, footer, media, news/blog, legal pages, SEO, redirects | M3–M5 |
 | `forms` | contact, volunteer applications (CB-07), intra-company requests (AC-07), anti-bot, retention | M5–M6 |
+| `documents` | official documents of the association, public or private (CB-08) | M5 |
 | `membership` | membership plans, memberships, donations, receipts (association) | M5 |
 | `catalog` | trainings, sessions, seats & waitlist, trainers' public profiles (academy) | M6 |
 | `commerce` | orders, Stripe checkout, payments, bank transfer / purchase orders, invoices, credit notes, promo codes | M5 (association minimal) / M7 |

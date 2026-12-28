@@ -2,6 +2,7 @@ import type { SiteLink } from "@upwilling/design-system/react";
 
 import type { Navigation, Page } from "../../payload-types";
 import type { TenantSlug } from "../core";
+import { DOCUMENTS_PATH } from "../documents";
 import { legalEntityLine, legalLinks, type LegalDetails } from "./legal-pages";
 import { NEWS_PATH } from "./news";
 import { HOME_PAGE_SLUG } from "./page-rules";
@@ -49,7 +50,12 @@ const DEFAULT_LINKS: Readonly<
   },
   careerboost: {
     homeLabel: "UpWilling Career Boost, accueil",
-    items: [HOME, NEWS, { label: "Devenir bénévole", href: "/benevolat" }],
+    items: [
+      HOME,
+      NEWS,
+      { label: "Documents", href: DOCUMENTS_PATH },
+      { label: "Devenir bénévole", href: "/benevolat" },
+    ],
     cta: CONTACT,
   },
 };

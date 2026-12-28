@@ -94,9 +94,9 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "memberships" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "membership_plans" CASCADE;
   DROP TABLE "memberships" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_membership_plans_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_membership_plans_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_memberships_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_memberships_fk";
   
   DROP INDEX "payload_locked_documents_rels_membership_plans_id_idx";
   DROP INDEX "payload_locked_documents_rels_memberships_id_idx";
