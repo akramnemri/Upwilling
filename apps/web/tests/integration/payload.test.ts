@@ -56,6 +56,7 @@ describe("seed", () => {
       "staff:upwilling",
       "staff:careerboost",
       "trainer",
+      "other-trainer",
       "public",
       "settings:upwilling",
       "page:upwilling",
@@ -71,6 +72,7 @@ describe("seed", () => {
       "membership-plans",
       "documents:careerboost",
       "bureau:careerboost",
+      "courses",
     ]);
     expect((await seed(payload)).created).toEqual([]);
 

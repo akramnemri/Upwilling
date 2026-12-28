@@ -37,6 +37,8 @@ export type PayloadSettings = {
   mediaDir: string;
   /** Where the official documents are written, private ones included (ADR-029). Never inside `mediaDir`. */
   documentsDir: string;
+  /** Where the private files of the courses are written (ADR-032). Apart from both folders above. */
+  courseFilesDir: string;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
   /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
@@ -51,6 +53,8 @@ export type PayloadSettings = {
 const DEFAULT_MEDIA_DIR = "media";
 // Same for the official documents: apps/web/documents.
 const DEFAULT_DOCUMENTS_DIR = "documents";
+// Same for the course files: apps/web/course-files.
+const DEFAULT_COURSE_FILES_DIR = "course-files";
 
 // `next build` imports every route module, so payload.config.ts is evaluated at build time too, where no
 // runtime environment exists (the Docker build has none on purpose). Building never opens a database
@@ -75,6 +79,7 @@ export function getPayloadSettings(): PayloadSettings {
       secret: "build-placeholder",
       mediaDir: DEFAULT_MEDIA_DIR,
       documentsDir: DEFAULT_DOCUMENTS_DIR,
+      courseFilesDir: DEFAULT_COURSE_FILES_DIR,
       r2: undefined,
       email: undefined,
       authCookies: { domain: undefined, secure: true },
@@ -97,12 +102,21 @@ export function getPayloadSettings(): PayloadSettings {
   if (isSameOrInside(mediaDir, documentsDir)) {
     throw new EnvValidationError(["DOCUMENTS_DIR is invalid: it must be outside MEDIA_DIR"]);
   }
+  const courseFilesDir = path.resolve(env.COURSE_FILES_DIR ?? DEFAULT_COURSE_FILES_DIR);
+  if (isSameOrInside(mediaDir, courseFilesDir)) {
+    throw new EnvValidationError(["COURSE_FILES_DIR is invalid: it must be outside MEDIA_DIR"]);
+  }
+  // The association's site reads the documents folder: the academy's files must not be there.
+  if (isSameOrInside(documentsDir, courseFilesDir)) {
+    throw new EnvValidationError(["COURSE_FILES_DIR is invalid: it must be outside DOCUMENTS_DIR"]);
+  }
 
   return {
     databaseUrl: env.DATABASE_URL,
     secret: env.PAYLOAD_SECRET,
     mediaDir,
     documentsDir,
+    courseFilesDir,
     // parseEnv guarantees the four R2 variables are all set or all unset.
     r2:
       env.R2_ENDPOINT !== undefined &&

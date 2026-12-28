@@ -76,6 +76,8 @@ const envSchema = z
     MEDIA_DIR: z.string().optional(),
     // Folder for the association's official documents, private ones included (ADR-029, Task 5.7).
     DOCUMENTS_DIR: z.string().optional(),
+    // Folder for the private files of the academy's online courses (ADR-032, Task 8.1).
+    COURSE_FILES_DIR: z.string().optional(),
     // Cloudflare R2 (ADR-008): all four or none. None means media stay in MEDIA_DIR.
     R2_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
     R2_ACCESS_KEY_ID: z.string().optional(),

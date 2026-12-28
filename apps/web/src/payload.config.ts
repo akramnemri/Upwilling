@@ -56,6 +56,7 @@ import { requireSite } from "./modules/core/tenancy/missing-site";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
+import { CourseFiles, Courses, Lessons, Modules } from "./modules/lms/payload";
 import {
   ACTIVE_PLANS,
   applyOrderToDonation,
@@ -79,6 +80,7 @@ const settings = getPayloadSettings();
 const mediaUpload = typeof Media.upload === "object" ? Media.upload : {};
 const documentsUpload =
   typeof OfficialDocuments.upload === "object" ? OfficialDocuments.upload : {};
+const courseFilesUpload = typeof CourseFiles.upload === "object" ? CourseFiles.upload : {};
 
 /**
  * Payload CMS (Task 3.1). One configuration for the whole application; collections live in their module
@@ -162,6 +164,11 @@ export default buildConfig({
     AnalyticsEvents,
     // Private unless published: a folder of their own, never the public media one (ADR-029).
     { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
+    Courses,
+    Modules,
+    Lessons,
+    // Private too, and apart from the association's documents (ADR-032).
+    { ...CourseFiles, upload: { ...courseFilesUpload, staticDir: settings.courseFilesDir } },
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -278,6 +285,12 @@ export default buildConfig({
         [OfficialDocuments.slug]: {
           accessResultOverride: visitorAccessForNonStaff(PUBLIC_DOCUMENTS),
         },
+        // Academy only (Task 8.1), nothing public: managers, and trainers for their own courses. A trainer's account
+        // lists the academy as its site. Learners, who have no site, get their rule here with Task 8.2.
+        [Courses.slug]: {},
+        [Modules.slug]: {},
+        [Lessons.slug]: {},
+        [CourseFiles.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

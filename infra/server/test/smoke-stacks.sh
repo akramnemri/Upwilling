@@ -317,6 +317,20 @@ else
   pass "recette web-upwilling does not see the association's documents"
 fi
 recette exec -T cms rm /data/documents/.read-test
+# Course files (Task 8.1, ADR-032): written by cms, absent from both sites.
+if recette exec -T cms sh -c 'echo smoke > /data/course-files/.read-test'; then
+  pass "recette cms writes the course files volume"
+else
+  fail "recette cms cannot write /data/course-files"
+fi
+for service in web-upwilling web-careerboost; do
+  if recette exec -T "$service" test -e /data/course-files/.read-test; then
+    fail "recette $service sees the course files"
+  else
+    pass "recette $service does not see the course files"
+  fi
+done
+recette exec -T cms rm -f /data/course-files/.read-test
 # Readiness follows the database (Task 0.4's deferred check): stopped -> 503, back -> 200.
 recette stop postgres >/dev/null 2>&1
 expect_status 503 recette-admin.upwilling.fr /api/ready "readiness with the database stopped" "${AUTH[@]}"

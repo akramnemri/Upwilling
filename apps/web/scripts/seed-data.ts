@@ -17,6 +17,7 @@ import {
 } from "./seed-blocks-page";
 import { SEED_BUREAU_PAGE } from "./seed-bureau-page";
 import { seedCatalog } from "./seed-catalog";
+import { seedCourses } from "./seed-courses";
 import { seedMembershipPlans } from "./seed-membership";
 import { seedDocuments } from "./seed-documents";
 import { seedNews } from "./seed-news";
@@ -49,8 +50,15 @@ export const SEED_STAFF = {
   },
 } as const;
 
-/** A trainer (admin login, no content yet) and a public account (no admin access), Task 3.3. */
+/**
+ * Two trainers, each with one course (Task 8.1), and a public account (no admin access, Task 3.3). A trainer reaches
+ * their courses through the academy in their sites, which gives no staff right.
+ */
 export const SEED_TRAINER = { email: "formateur@example.test", name: "Formateur (test)" } as const;
+export const SEED_OTHER_TRAINER = {
+  email: "formatrice@example.test",
+  name: "Formatrice (test)",
+} as const;
 export const SEED_PUBLIC = { email: "public@example.test", name: "Compte public (test)" } as const;
 
 export const SEED_STAFF_PASSWORD = LOCAL_PASSWORD;
@@ -114,12 +122,14 @@ export async function seed(payload: Payload): Promise<SeedResult> {
       created.push(`staff:${tenant}`);
     }
   }
+  const academy = [{ tenant: tenantIds.upwilling, role: "editor" as const }];
   const others = [
-    { ...SEED_TRAINER, roles: ["trainer" as const], key: "trainer" },
-    { ...SEED_PUBLIC, roles: [], key: "public" },
+    { ...SEED_TRAINER, roles: ["trainer" as const], tenants: academy, key: "trainer" },
+    { ...SEED_OTHER_TRAINER, roles: ["trainer" as const], tenants: academy, key: "other-trainer" },
+    { ...SEED_PUBLIC, roles: [], tenants: [], key: "public" },
   ];
   for (const { key, ...account } of others) {
-    if (await ensureUser(payload, { ...account, password: SEED_STAFF_PASSWORD, tenants: [] })) {
+    if (await ensureUser(payload, { ...account, password: SEED_STAFF_PASSWORD })) {
       created.push(key);
     }
   }
@@ -237,6 +247,14 @@ export async function seed(payload: Payload): Promise<SeedResult> {
     created.push("bureau:careerboost");
   }
 
+  const trainers = {
+    published: await findUserId(payload, SEED_TRAINER.email),
+    draft: await findUserId(payload, SEED_OTHER_TRAINER.email),
+  };
+  if (await seedCourses(payload, tenantIds.upwilling, trainers)) {
+    created.push("courses");
+  }
+
   return { created };
 }
 
@@ -255,6 +273,20 @@ async function findTenantIds(payload: Payload): Promise<Record<TenantSlug, numbe
     throw new Error("The tenants are missing: run `pnpm migrate` before `pnpm seed`.");
   }
   return { upwilling: ids.upwilling, careerboost: ids.careerboost };
+}
+
+async function findUserId(payload: Payload, email: string): Promise<number> {
+  const { docs } = await payload.find({
+    collection: "users",
+    where: { email: { equals: email } },
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  if (docs[0] === undefined) {
+    throw new Error(`seed user ${email} is missing`);
+  }
+  return docs[0].id;
 }
 
 type SeedAccount = {

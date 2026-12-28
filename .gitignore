@@ -74,3 +74,5 @@ desktop.ini
 /apps/web/media/
 # Official documents, private ones included (Task 5.7, ADR-029).
 /apps/web/documents/
+# Private files of the online courses (Task 8.1, ADR-032).
+/apps/web/course-files/

@@ -18,6 +18,9 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | commande | `order` | |
 | formateur / formatrice | `trainer` | Admin role; contracted trainers (AC-18…AC-22). |
 | profil public de formateur | `trainerProfile` | Public presentation (AC-22), apart from the login account. |
+| cours (en ligne) | `course` | Online content of a `training`, made of `module`s and `lesson`s (AC-13). |
+| leçon | `lesson` | |
+| fichier de cours | `courseFile` | Private image or download of a course. |
 | apprenant / apprenante | `learner` | A relationship (enrollment), not an admin role. |
 | inscription (à une formation) | `enrollment` | |
 | place (dans une session) | `seat` | Capacity of a `publicSession`. |

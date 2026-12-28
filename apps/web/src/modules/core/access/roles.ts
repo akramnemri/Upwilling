@@ -3,7 +3,7 @@
  * unit-tested without a database. Collections use the access functions in `rules.ts`, built on these.
  *
  * - `roles` (account-wide): `superAdmin` (everything, every site), `staff` (works on the sites listed in
- *   `tenants`), `trainer` (academy trainers; admin login, no content yet: the LMS comes later). No role = a
+ *   `tenants`), `trainer` (academy trainers; admin login, drafts of their own courses: `lms`). No role = a
  *   public account (learner, member, donor), which never enters the admin.
  * - `tenants[].role` (per site, staff only): `editor` (the site's pages) or `manager` (also deletes pages and
  *   edits the site's settings). A `manager` can do everything an `editor` can.

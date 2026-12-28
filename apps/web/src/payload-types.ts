@@ -89,13 +89,24 @@ export interface Config {
     receipts: Receipt;
     'analytics-events': AnalyticsEvent;
     documents: Document;
+    courses: Course;
+    modules: Module;
+    lessons: Lesson;
+    'course-files': CourseFile;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    courses: {
+      modules: 'modules';
+    };
+    modules: {
+      lessons: 'lessons';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     tenants: TenantsSelect<false> | TenantsSelect<true>;
@@ -119,6 +130,10 @@ export interface Config {
     receipts: ReceiptsSelect<false> | ReceiptsSelect<true>;
     'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    modules: ModulesSelect<false> | ModulesSelect<true>;
+    lessons: LessonsSelect<false> | LessonsSelect<true>;
+    'course-files': CourseFilesSelect<false> | CourseFilesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -181,7 +196,7 @@ export interface User {
   id: number;
   name?: string | null;
   /**
-   * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous.
+   * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous. « Formateur » : prépare ses cours en ligne ; ajoutez-lui le site de l’académie ci-dessous, sans quoi il ne voit aucun cours.
    */
   roles?: ('superAdmin' | 'staff' | 'trainer')[] | null;
   /**
@@ -1552,6 +1567,129 @@ export interface Document {
   height?: number | null;
 }
 /**
+ * Un cours contient des modules, et chaque module des leçons. Publier un cours publie aussi ses modules et ses leçons.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses".
+ */
+export interface Course {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Quelques phrases sur le contenu du cours.
+   */
+  summary?: string | null;
+  modules?: {
+    docs?: (number | Module)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * La formation dont ce cours est le contenu en ligne. Choisie par l’académie.
+   */
+  training: number | Training;
+  /**
+   * Le compte qui prépare ce cours. Attribué par un super administrateur, avec effet immédiat.
+   */
+  trainer?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Une partie d’un cours. Un module est publié avec son cours.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modules".
+ */
+export interface Module {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  lessons?: {
+    docs?: (number | Lesson)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * Ne change plus une fois le module créé.
+   */
+  course: number | Course;
+  /**
+   * Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.
+   */
+  position?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Une leçon est publiée avec son cours. Tapez « / » dans le contenu pour ajouter un bloc (code, image, vidéo…).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons".
+ */
+export interface Lesson {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  module: number | Module;
+  /**
+   * Rempli d’après le module.
+   */
+  course?: (number | null) | Course;
+  /**
+   * Du plus petit au plus grand. Laissez vide à la création pour l’ajouter à la fin.
+   */
+  position?: number | null;
+  /**
+   * Coché : la leçon reste en préparation quand le cours est publié. Si une version est déjà en ligne, elle le reste.
+   */
+  heldBack?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Images et documents privés des cours : PNG, JPEG, WebP, PDF ou ZIP, 8 Mo au maximum. Pour changer un fichier, ajoutez le nouveau puis choisissez-le dans la leçon.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-files".
+ */
+export interface CourseFile {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Ne change plus une fois le fichier ajouté.
+   */
+  course: number | Course;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1775,6 +1913,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'documents';
         value: number | Document;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'modules';
+        value: number | Module;
+      } | null)
+    | ({
+        relationTo: 'lessons';
+        value: number | Lesson;
+      } | null)
+    | ({
+        relationTo: 'course-files';
+        value: number | CourseFile;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2561,6 +2715,68 @@ export interface DocumentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  summary?: T;
+  modules?: T;
+  training?: T;
+  trainer?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modules_select".
+ */
+export interface ModulesSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  lessons?: T;
+  course?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons_select".
+ */
+export interface LessonsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  content?: T;
+  module?: T;
+  course?: T;
+  position?: T;
+  heldBack?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-files_select".
+ */
+export interface CourseFilesSelect<T extends boolean = true> {
+  tenant?: T;
+  course?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -2732,6 +2948,88 @@ export interface TaskRefundNotice {
   output: {
     sent: boolean;
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonCodeBlock".
+ */
+export interface LessonCodeBlock {
+  language: 'c' | 'cpp' | 'python' | 'bash' | 'makefile' | 'devicetree' | 'text';
+  filename?: string | null;
+  code: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'code';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonCalloutBlock".
+ */
+export interface LessonCalloutBlock {
+  kind: 'info' | 'tip' | 'warning';
+  text: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'callout';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonFigureBlock".
+ */
+export interface LessonFigureBlock {
+  /**
+   * Une image (PNG, JPEG ou WebP) des fichiers de ce cours.
+   */
+  file: number | CourseFile;
+  /**
+   * Décrit l’image pour les personnes qui ne la voient pas (accessibilité).
+   */
+  alt: string;
+  caption?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'figure';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonVideoBlock".
+ */
+export interface LessonVideoBlock {
+  title: string;
+  /**
+   * YouTube ou Vimeo. La vidéo s’ouvre dans un nouvel onglet.
+   */
+  url: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonResourceBlock".
+ */
+export interface LessonResourceBlock {
+  /**
+   * Un fichier de ce cours : PDF, archive ZIP ou image.
+   */
+  file: number | CourseFile;
+  label: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'resource';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "LessonVlabBlock".
+ */
+export interface LessonVlabBlock {
+  /**
+   * Réserve l’emplacement : la leçon affiche « pas encore disponible ».
+   */
+  title: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'vlab';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

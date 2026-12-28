@@ -61,3 +61,7 @@ No foreseen trigger.
 
 The official documents are the first private files. Until the private bucket exists they follow ADR-029: a folder
 (`DOCUMENTS_DIR`) apart from the public media, checked at each download; production refuses uploads.
+
+## Update 2026-12-28 — Task 8.1: course files
+
+The files of online courses follow the same rule in a folder of their own, `COURSE_FILES_DIR` (ADR-032).
