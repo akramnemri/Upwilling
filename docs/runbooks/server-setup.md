@@ -144,7 +144,7 @@ If the provider offers snapshots, take one now ("baseline after Task 1.3").
 ## 9. Important rules
 
 - **Docker bypasses ufw for published ports.** Only Caddy may publish a port (443, Task 1.4, ADR-023). Never add `ports:` to
-  Postgres, Umami or app containers: they talk over internal Docker networks. `verify.sh` fails on any other public port.
+  Postgres or app containers: they talk over internal Docker networks. `verify.sh` fails on any other public port.
 - The `docker` group is equivalent to root. That is why the deploy key gets restricted in Task 1.5
   (`restrict` options in `authorized_keys`) and its private part lives only in GitHub secrets.
 - `.env` files for the compose projects are created by the human (Task 1.4, `docs/runbooks/compose-stacks.md`), mode 600, owner `deploy`.

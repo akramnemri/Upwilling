@@ -24,7 +24,7 @@ no production session cookie exists yet.
   | `recette-careerboost.upwilling.fr` | Career Boost site | `careerboost.<recette-domain>` |
   | `recette-admin.upwilling.fr` | admin (Cloudflare Access) | `admin.<recette-domain>` |
   | `recette-hooks.upwilling.fr` | webhooks only | `hooks.<recette-domain>` |
-  | `recette-stats.upwilling.fr` | Umami (from Task 5.8, Cloudflare Access) | `stats.<recette-domain>` |
+  | `recette-stats.upwilling.fr` | Not used: Umami was dropped (ADR-028) | `stats.<recette-domain>` |
 
 - Recette keeps every other ADR-017 protection: noindex everywhere, basic auth or Cloudflare Access, its own compose
   project, database, volumes and secrets.

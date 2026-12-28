@@ -1,18 +1,25 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (session 16 — server move **postponed**, M4 started: Essai 5 done, report in this PR;
-Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
+Updated: 2026-12-28 by Claude (coordinating session — server move **postponed**; 4.1, 4.2, 4.3 (document), 5.4 and 6.1
+merged; 5.1 in review; 5.2, 5.3, 6.2 and the payment core running in parallel sessions.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
   parallel; quality over speed. The PO is unavailable: take the best reversible default, prefer free, simple and
   professional options, and record it as provisional. This lifts, for now, the rule "no M5+ before the decision session".
-  **The supervisor still merges every PR.**
-- **Parallel feature PRs each carry a migration** (5.1, 5.4, 6.1): merge one at a time; after each merge the others
+  **The agent runs the manual tests itself**, with synthetic accounts on a local database, **and merges into `develop`**
+  once CI is green on the latest commit and its own review and test passed (supervisor, 2026-12-28). `main`, production,
+  servers, real accounts and legal content stay human-only.
+- **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
+  "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
+  done, what is left, its database, its port and its open problems, and stops before the new one starts.
+- **Parallel feature PRs each carry a migration** (now 5.1, 5.2, 5.3, 6.2, payment core): merge one at a time; after each merge the others
   update from `develop` and regenerate theirs.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
-  names share cookies whatever the port: logging in on one logs the others out.
+  names share cookies whatever the port: logging in on one logs the others out. Local cache refresh works only with the
+  site on port 3000 (`core/revalidation/task.ts`): one session at a time. Run unit tests without `DATABASE_URL` in the
+  shell: one readiness test expects it to be absent.
 - **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
 - **M4 started before the server move** (supervisor, 2026-12-28). The move of recette to the client's development server
   (ADR-027) is **postponed**: the machine is not available. Everything is ready, nothing has run there; **recette stays on
@@ -78,11 +85,12 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `d3475c7` (2026-12-10, server-move preparation, PR #55), CI green.
-- Task: **4.1 — [SPIKE] Minimal LMS (Essai 5)** — state: **report PR open** (`chore/essai-5-report`), manual test to do.
-  Code on `spike/essai-5-lms`, never merged, kept until M8 (draft PR #56, CI only). Report: `docs/phase0/essai-5.md`.
-- In parallel sessions, each reporting in its own PR: **4.2** payments spike (Essai 6), **5.1** page builder, **5.4** forms,
-  **6.1** catalogue.
+- `develop` = `e541896` (2026-12-28, PR #64).
+- **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
+  until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
+- **Running, one session and one PR each:** **5.1** page builder (PR #62, being updated on top of 5.4 and 6.1), **5.2**
+  navigation, legal pages and SEO, **5.3** news, **6.2** sessions, seats and waitlist, **payment core + Stripe simulator**
+  (base of 5.5, ADR-011 update), and the analytics event list for 5.8 (documents only).
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -255,6 +263,18 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
   full role matrix in `tenancy.test.ts`; content collections hidden from non-staff in the admin. Details: ADR-006 update.
 - Server move, preparation — merged 2026-12-10 (PR #55, `d3475c7`): ADR-027, runbook `docs/runbooks/dev-server.md`,
   `provision.sh` / `verify.sh --shared-host`, tested in a container only. The move itself is postponed.
+
+- 4.1 — [SPIKE] Minimal LMS (Essai 5) — report merged 2026-12-28 (PR #60, `c8cbdbf`). Tested by the agent as trainer,
+  manager and learner. Still open: a timed test by a non-developer, one real lesson.
+- (no task) — Admin users' avatars no longer send a hash of their email to Gravatar — merged 2026-12-28 (PR #59, `34443a5`)
+- 5.4 — Contact and volunteer forms (CB-07) — merged 2026-12-28 (PR #58, `1ce9b50`), manual test by the agent passed.
+  Module `forms`, `docs/modules/forms.md`.
+- 4.2 — [SPIKE] Payments and invoicing (Essai 6) — report merged 2026-12-28 (PR #63, `c0ac4b1`), with
+  `docs/phase0/po-legal-brief.md`. Nothing was tested on real Stripe; no accountant has seen the sample invoice.
+- 6.1 — Trainings and catalogue (AC-01, AC-02, AC-22) — merged 2026-12-28 (PR #57, `0100cc8`), manual test by the agent
+  passed. Module `catalog`, `docs/catalog.md`. Its review also fixed a bug in `pages`: a document unpublished while a
+  draft was pending stayed online until its cache expired.
+- 4.3 — Phase 0 synthesis, document only — merged 2026-12-28 (PR #64, `e541896`): `docs/phase0/synthesis.md`.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -490,8 +510,8 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
 - Source PDFs live in `docs/sources/` and are **out of git** (`.gitignore`): the repository is public.
 
 ## Working agreements
-- The supervisor may ask the agent to squash-merge a PR after a passed manual test; the agent then verifies the merge,
-  syncs `develop` and deletes the branch (local + remote). Otherwise the supervisor merges.
+- The coordinating session squash-merges into `develop` (see the handoff), always with `--match-head-commit`, then checks
+  CI on `develop`. The supervisor alone promotes to `main` and approves production.
 - PR titles become the squash commit subject: use conventional commits with the task number.
 - Each task is verified from a **fresh clone** with `pnpm install --frozen-lockfile` before the PR is opened.
   **Delete the clone right after** (disk space is tight, see below); never leave clones in the scratchpad.
@@ -504,6 +524,11 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
 - Still open: a read-only backup role (backups run as the superuser), deferred by the supervisor on 2026-11-25.
 
 ## Open issues / risks
+- Provisional until the PO or a lawyer answers (5.4, 6.1): forms kept 12 months, privacy notice (placeholder), volunteer
+  lists, page copy; training fields, themes, levels and the VAT wording (placeholder). **None may go live as is.**
+- The footer's legal links answer 404, and `catalogChrome` / `formChrome` are temporary headers, until Task 5.2.
+- Data export and anonymisation of form messages exist as services, without an admin screen.
+- Several merges close together: only the last CI run on `develop` completes, the earlier ones are cancelled.
 - Brand colors, role mapping, status colors and the neutral (slate) are provisional (TR-01b, PO's M2 design review).
   The academy primary passes 4.5:1 on `surface-muted` by a small margin (4.51): a darker muted surface moves it to
   step 700 automatically. Fonts (Rubik, Nunito, Task 2.4a) are provisional too.
@@ -543,7 +568,10 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
   before `docker builder prune` (it removes other projects' build cache too).
 
 ## Waiting on human / PO
-- Supervisor: manual test of Essai 5, with a timed "create a lesson without help" (steps in the task report).
+- PO, accountant, lawyer: the questions in `docs/phase0/po-legal-brief.md` (VAT, invoice wording, payment by individuals,
+  Stripe accounts). The accountant should also say whether the company must already be able to receive e-invoices.
+- PO: the decision session on `docs/phase0/synthesis.md`. Supervisor: the roadmap changes proposed there.
+- A non-developer: a timed "create a lesson without help" (Essai 5).
 - PO: one real lesson file for the Markdown import, and the provisional choices listed in `docs/phase0/essai-5.md`.
 - PO (M2 design review, Task 2.5): the generated role colors, which changed the brand pages slightly in Task 2.1a
   (academy green `#2E7D34` → `#1E832B`, association blue `#0070D8` → `#006BCF`, body text `#16233A` → `#1C2128`,
@@ -595,10 +623,12 @@ Tasks 4.2, 5.1, 5.4 and 6.1 running in parallel sessions.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Supervisor: review and merge the Essai 5 report PR; run its manual test on `spike/essai-5-lms`.
-2. Supervisor: review the PRs of the parallel sessions (4.2 report, 5.1, 5.4, 6.1), merging feature PRs one at a time.
-3. Then Task 4.3 (synthesis): the PO's decisions are recorded as provisional until the PO is available. The server move
-   (`docs/runbooks/dev-server.md`) resumes when the machine is available.
+1. Coordinating session: review, test and merge PR #62 (5.1), then the PRs of the parallel sessions as they turn green.
+   After #62, the supervisor copies the new `Caddyfile.funnel` to the laptop's funnel folder and reloads Caddy: without
+   it, the live preview stays empty on recette.
+2. Then 5.5 membership (on the payment core), 5.7 documents, 5.8 analytics, 6.3 requests, 6.4 blog.
+3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
+   is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
 5. In parallel, **PO design review** on recette (`/dev/demo` on both addresses), feedback and decisions written into
    `docs/phase0/essai-2.md`. [PO] — the agent does not run it. Then the supervisor closes M2 (or opens follow-up

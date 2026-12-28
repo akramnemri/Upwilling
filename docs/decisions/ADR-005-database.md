@@ -24,7 +24,7 @@
   (multi-arch, so it also runs on the ADR-021 Arm VM). 18 is the current major, supported until 2030-11-14.
   Since 18 the image's volume is `/var/lib/postgresql` (data in `/var/lib/postgresql/18/docker`).
 - One Postgres container per stack (production, recette), never published, database `app` (Task 1.4).
-  The `umami` database comes with Task 5.8.
+  No `umami` database: ADR-028 dropped Umami.
 - **To verify in Task 3.1:** Payload's own CI ran `postgres:15` at v3.91.0 and its docs list no supported
   majors. Task 3.1 runs the integration tests against 18. If anything fails, drop to 17 (supported until
   2029-11-08) before real data exists: changing a major then costs only a new volume.
