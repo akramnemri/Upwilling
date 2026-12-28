@@ -21,7 +21,7 @@ export const Receipts: CollectionConfig = {
     useAsTitle: "number",
     defaultColumns: ["number", "kind", "payerName", "issuedAt", "emailedAt"],
     description:
-      "Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, le bouton « Aperçu » ouvre le PDF.",
+      "Reçus de paiement, émis automatiquement et jamais modifiés. Ce ne sont pas des reçus fiscaux. Dans un reçu, l’icône « Aperçu » (une flèche qui sort d’un carré, au-dessus des champs) ouvre le PDF.",
     preview: ({ id }) => `/api/receipts/${String(id)}/pdf`,
   },
   access: {
