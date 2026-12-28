@@ -1,6 +1,6 @@
 # ADR-006 — Accounts: Payload `users`, session cookie on `.upwilling.fr`, admin behind Cloudflare Access
 
-- Status: Accepted (PO/legal decision on shared accounts across two legal entities pending)
+- Status: Accepted; the cookie's domain changed by the update of 2026-12-28 (PO/legal decision on shared accounts across two legal entities pending)
 - Date: 2026-10-18
 - Source: `docs/ai/01_ARCHITECTURE.md` §3, §8
 
@@ -120,3 +120,16 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
 - No consent banner (plan D5): the check protects the form. Mentioning Cloudflare in the privacy notice is legal
   content, left to the supervisor and the PO. No Content-Security-Policy exists yet (plan D6); when one comes, it must
   allow `https://challenges.cloudflare.com` for scripts and frames.
+
+## Update 2026-12-28 — one login per site until the academy opens (launch review, R1)
+
+- Decided by the supervisor. The session cookie is **host-only** in production: `AUTH_COOKIE_DOMAIN` is no longer set
+  there, nor required. With `Domain=.upwilling.fr`, browsers would also have sent every session, administrators' included,
+  to the current `upwilling.fr` site and to `vlab`, which this application does not control.
+- Host-only rather than one domain per container: `Domain=upwilling.fr` on the academy would still cover every subdomain.
+- What changes for people: the account (address and password) stays common, but they log in on each site separately, and
+  logging out of one leaves the other open. Nothing in the application relied on the shared session: both previews run on
+  the admin's address.
+- Going back is a setting, once every server under `upwilling.fr` is trusted with sessions. Browsers may then hold two
+  cookies of the same name for a while: change `cookiePrefix`, or end all sessions, at the same time. VLAB, if it comes
+  back, needs its own decision rather than this cookie.

@@ -21,7 +21,7 @@ Without all of these, the site does not open.
 | ☐ | Email: Brevo account, domain authenticated (SPF, DKIM, DMARC) | [H] | A test message reaches Gmail and Outlook, not as spam |
 | ☐ | Turnstile widget for `careerboost.upwilling.fr` and `upwilling.fr` | [H] | Keys in the production `.env` |
 | ☐ | R2 bucket for images, and how the public site shows them (R2) | [H] account, [A] code | An image uploaded in the admin shows on the site |
-| ☐ | Session cookie kept away from the current `upwilling.fr` site (R1) | [H] decides, [A] changes | R1 |
+| ☑ | Session cookie kept away from the current `upwilling.fr` site (R1): one login per site | Done | ADR-006 |
 | ☐ | Legal details, privacy policy, legal notice, cookies page | [PO] and their legal adviser | No « À compléter » left (§3, step 6) |
 | ☐ | Final texts, home page, logo files, design review | [PO] | Pages published |
 | ☐ | Regression check on recette, with the commit to launch | [A] and [H] | `03_GIT_TESTING_PIPELINE.md` §9 |

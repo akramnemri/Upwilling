@@ -63,7 +63,7 @@ Format: context, decision, consequences, revisit-when.
 | 003 | One VPS (8 GB RAM minimum), Docker Compose, Caddy, Cloudflare DNS/CDN in front | Commercial use excludes free PaaS tiers; cheapest controllable option; Docker required | Traffic or availability needs grow |
 | 004 | One Docker image, several container roles (web per site, cms, worker) | Fault isolation at the price of one codebase | Need for horizontal scaling |
 | 005 | PostgreSQL: one production instance, separate databases; Payload migrations only | Simple, cheap, clear ownership | Move to managed Postgres for point-in-time recovery |
-| 006 | Accounts: Payload `users` collection; session cookie on `.upwilling.fr`; admin host behind Cloudflare Access | Built-in, shared across sites, future VLAB compatibility | VLAB integration (asymmetric tokens) |
+| 006 | Accounts: Payload `users` collection; one session per host (update 2026-12-28); admin host behind Cloudflare Access | Built-in, one account for both sites | VLAB integration (asymmetric tokens) |
 | 007 | Background jobs: Payload Jobs Queue (stored in Postgres), executed by the worker container | No Redis, no extra broker | Job volume or latency needs grow |
 | 008 | Media, private files and backups on Cloudflare R2; app containers are stateless | Enables future replicas; cheap | — |
 | 009 | Content source of truth = Payload (structured blocks), with Markdown import and scheduled Markdown export | Trainers are non-developers and need draft/review/publish; portability kept via export | — |
@@ -156,7 +156,7 @@ Production:
 
 Recette: same structure on a **separate registrable domain** chosen by the human
 (example: `upwilling-recette.fr` → `www.`, `careerboost.`, `admin.`, `hooks.`, `stats.`).
-Reason: the production session cookie is set on `.upwilling.fr`; any `*.upwilling.fr` recette host
+Reason: the production session cookie may again be set on `.upwilling.fr` (ADR-006); any `*.upwilling.fr` recette host
 would receive production session cookies. All recette hosts send `X-Robots-Tag: noindex, nofollow`
 and are protected by basic auth or Cloudflare Access.
 
@@ -276,7 +276,8 @@ Rules:
 - One account across both sites (Stratégie §8). **PO/legal decision pending:** the academy and the association
   are two legal entities. Default until decided: shared credentials and basic profile; tenant-specific data
   (orders, memberships, donations) visible only to that tenant's staff; the sign-up form and privacy notices explain this.
-- Session cookie: `Domain=.upwilling.fr` in production (host-only locally), `HttpOnly`, `Secure`, `SameSite=Lax`.
+- Session cookie: host-only, so one login per site and one for the admin, until the academy opens (ADR-006, update
+  2026-12-28). `HttpOnly`, `Secure`, `SameSite=Lax`.
   CSRF origin allowlist configured. Login rate limiting and lockout. Email verification before any purchase,
   membership or donation. Minimum password length 12.
 - Admin host behind Cloudflare Access (free plan) in addition to Payload login. Payload has no built-in second factor;
@@ -410,7 +411,7 @@ Rules:
 
 - Do not create `apps/vlab`, import VLAB code, design VLAB screens or write VLAB integration code.
 - Essai 3 (VLAB integration) and VL-01…VL-06 are postponed until VLAB is redesigned. The PO has been informed.
-- Reserved so that integration stays easy later: hostname `vlab.upwilling.fr`, session cookie on `.upwilling.fr`,
+- Reserved so that integration stays easy later: hostname `vlab.upwilling.fr`, a session cookie that can be shared on `.upwilling.fr` (off, ADR-006),
   a future `packages/auth` for local token verification, a disabled "VLAB lab" lesson block, reserved analytics event names.
 
 ---

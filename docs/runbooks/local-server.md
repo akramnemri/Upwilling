@@ -76,7 +76,7 @@ fail at its first step, and the running release keeps serving.
 The `SITE_URL_*` lines exist since Task 3.4b (links in account emails; `<tailnet>` as in section 9
 below): without them the same happens. So does a missing `ADMIN_URL` (Task 3.4c: the link in a password reset
 asked from the admin). `AUTH_COOKIE_DOMAIN` is optional: it lets one login serve both recette
-sites and the admin; without it each site has its own session.
+sites and the admin; without it each site has its own session, as in production (ADR-006).
 `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are optional too (Task 3.4e), set together or not at all. Without
 them the sign-up form uses Cloudflare's always-pass test keys: the widget says it is for testing only and lets
 everyone through. To try a real widget: in Cloudflare, Turnstile > Add widget, mode "Managed", hostnames
