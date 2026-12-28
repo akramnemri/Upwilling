@@ -2,7 +2,7 @@ import { getPayloadClient } from "../../../lib/payload-client";
 import type { Page } from "../../../payload-types";
 import type { TenantSlug } from "../../core";
 import { findTenantId } from "../../core/server";
-import { PAGE_SLUG_PATTERN } from "../collections/pages";
+import { PAGE_SLUG_PATTERN } from "../page-rules";
 
 /**
  * The published page `slug` of one site, or null (Task 3.2). The tenant is the caller's: always the one resolved
@@ -20,7 +20,8 @@ export async function findPublishedPage(tenant: TenantSlug, slug: string): Promi
     collection: "pages",
     where: { and: [{ tenant: { equals: tenantId } }, { slug: { equals: slug } }] },
     draft: false,
-    depth: 0,
+    // Images of the blocks and of the SEO tab, read with a visitor's rights like the page itself.
+    depth: 1,
     limit: 1,
     overrideAccess: false,
   });

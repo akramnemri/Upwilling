@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 
 import type { Page } from "../../../payload-types";
 import { cacheTag, WHOLE_COLLECTION, type TenantSlug } from "../../core";
-import { PAGE_SLUG_PATTERN } from "../collections/pages";
+import { PAGE_SLUG_PATTERN } from "../page-rules";
 import { findPublishedPage, findPublishedPageSlugs } from "./pages";
 
 /**
@@ -39,6 +39,10 @@ export async function getPublishedPage(tenant: TenantSlug, slug: string): Promis
   return unstable_cache(
     () => findPublishedPage(tenant, slug),
     ["content:published-page", tenant, slug],
-    { tags: [cacheTag(tenant, "pages", slug)], revalidate: PUBLISHED_PAGE_TTL_SECONDS },
+    {
+      // The page carries its images' addresses and alternative texts: an edited image refreshes it too.
+      tags: [cacheTag(tenant, "pages", slug), cacheTag(tenant, "media", WHOLE_COLLECTION)],
+      revalidate: PUBLISHED_PAGE_TTL_SECONDS,
+    },
   )();
 }

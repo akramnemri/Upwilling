@@ -75,4 +75,7 @@ http://:8082 {
 # Admin (Tailscale device admin-recette): basic auth stands in for Cloudflare Access, as on the edge.
 http://:8083 {
 	import site recette-cms recette-admin.upwilling.fr 50MB
+	# The admin shows its previews of unpublished pages in a frame of its own address (Task 5.1). Replaces the value
+	# set by `site`, which refuses every frame.
+	header X-Frame-Options "SAMEORIGIN"
 }

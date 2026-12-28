@@ -59,9 +59,12 @@ describe("seed", () => {
       "public",
       "settings:upwilling",
       "page:upwilling",
+      "image:upwilling",
+      "blocks-page:upwilling",
       "settings:careerboost",
       "page:careerboost",
-      "image",
+      "image:careerboost",
+      "blocks-page:careerboost",
     ]);
     expect((await seed(payload)).created).toEqual([]);
 
@@ -73,7 +76,9 @@ describe("seed", () => {
     expect(admins.totalDocs).toBe(1);
     const mediaDir = getEnv().MEDIA_DIR;
     expect(mediaDir).toBeDefined();
-    expect(await readdir(mediaDir ?? "")).toContain("seed-demo.png");
+    expect(await readdir(mediaDir ?? "")).toEqual(
+      expect.arrayContaining(["seed-demo-upwilling.png", "seed-demo-careerboost.png"]),
+    );
   });
 });
 
@@ -114,9 +119,14 @@ describe("access control (deny by default)", () => {
 
 describe("localization (ADR-014)", () => {
   it("serves French by default and falls back to French while English is empty", async () => {
+    const { docs: tenants } = await payload.find({
+      collection: "tenants",
+      depth: 0,
+      overrideAccess: true,
+    });
     const created = await payload.create({
       collection: "media",
-      data: { alt: "Texte en français" },
+      data: { alt: "Texte en français", tenant: tenants[0]?.id ?? null },
       file: {
         data: TINY_PNG,
         mimetype: "image/png",

@@ -1,6 +1,7 @@
 // Public interface of the `core` module: other modules import from here only (01_ARCHITECTURE.md §7).
 export {
   normalizePathForRules,
+  PREVIEW_PATH_PREFIX,
   resolveRoute,
   roleFromEnv,
   type AppRole,
@@ -33,6 +34,7 @@ export {
   isSuperAdmin,
   nobody,
   PUBLISHED,
+  publicFilesOfEverySite,
   publishedOrContentStaff,
   ROLES,
   SITE_ROLES,
