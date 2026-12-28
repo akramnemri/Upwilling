@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — 5.7, membership (5.5, first PR) and page counters (5.8b, first
-PR) merged; the membership receipt and the audience report are under way; server move **postponed**.)
+Updated: 2026-12-28 by Claude (coordinating session — membership (5.5) complete with its receipt, audience report (5.8b) and
+donations (5.6, part A) merged; the donation receipt is under way; server move **postponed**.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,7 +13,7 @@ PR) merged; the membership receipt and the audience report are under way; server
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **One migration PR at a time** (now the membership receipt, PR #81, then 5.6): after each merge the others update from
+- **One migration PR at a time** (now 5.6 part B): after each merge the others update from
   `develop` and regenerate theirs, so that it stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -86,11 +86,11 @@ PR) merged; the membership receipt and the audience report are under way; server
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `488e869` (2026-12-28, PR #79).
+- `develop` = `810ec45` (2026-12-28, PR #84).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
-- **M5:** 5.1, 5.2, 5.3, 5.4 and 5.7 merged. 5.5: joining and paying merged, the receipt (PDF and email) is PR #81. 5.8:
-  events and page counters merged, the report page comes next. 5.6 donations: plan being written. Then 5.8c and 5.9.
+- **M5:** 5.1–5.5, 5.7, 5.8a and 5.8b merged. 5.6: one-time donations merged (part A); the donation receipt and its email (part B)
+  are under way. Then 5.8c (counting memberships; donations are already counted) and 5.9. Monthly donations: a later task of its own.
 - **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
 - **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
   restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
@@ -307,6 +307,14 @@ PR) merged; the membership receipt and the audience report are under way; server
   plans exist only in the local seed. Its review fixed a paid renewal wrongly marked « à rembourser ».
 - 5.8b, first PR — Page counters and refusal button (DA-01) — merged 2026-12-28 (PR #79, `488e869`), manual test by the agent
   passed. Two tables outside Payload, no visitor data; 300 views counted per site and minute at most.
+- (no task) — Status update — merged 2026-12-28 (PR #82, `e87257b`).
+- 5.8b, second PR — Audience report in the admin, rounded figures (DA-01) — merged 2026-12-28 (PR #83, `fc30c78`), manual test by
+  the agent passed. 5.8b complete.
+- 5.5, second PR — Membership receipt, PDF and email (CB-02) — merged 2026-12-28 (PR #81, `b9c1d7c`), manual test by the agent
+  passed. ADR-030. 5.5 complete.
+- 5.6, part A — One-time donations without an account, off by default (CB-04) — merged 2026-12-28 (PR #84, `810ec45`), manual test by
+  the agent passed on `a0c4c34`; the last commit (no donation in production without the legal details) is covered by integration
+  tests only. ADR-031.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -540,6 +548,11 @@ PR) merged; the membership receipt and the audience report are under way; server
 - GitHub default branch is `develop` (supervisor-approved). `main` received Task 0.1 via PR #2 by mistake; content identical
   to `develop`, left as is, reconciled at the first `develop → main` promotion.
 - Source PDFs live in `docs/sources/` and are **out of git** (`.gitignore`): the repository is public.
+- ADR-030 — Payment receipts (5.5): one yearly series for the association (`CB-2026-0001`), a stored PDF that never changes, attached
+  to the order; not a tax receipt. Provisional, for the PO and the accountant.
+- ADR-031 — Donations **without an account** (supervisor, 2026-12-28). Monthly donations are out of 5.6: a separate, later task.
+- Payments, memberships and donations alike, are refused in production until the association's name, address and registration
+  number are entered.
 
 ## Working agreements
 - The coordinating session squash-merges into `develop` (see the handoff), always with `--match-head-commit`, then checks
@@ -613,6 +626,9 @@ PR) merged; the membership receipt and the audience report are under way; server
 - PO, **before memberships open** (5.5): the nine questions of PR #78, above all plans and amounts, who refunds and how, the
   privacy text and the right of withdrawal. For the receipt (PR #81): numbers restarting each year, kept 10 years, and payments
   refused in production while the association's name, address or registration number is empty.
+- PO, **before donations open** (5.6): amounts (10, 20, 50, 100 €; 5 to 1,000 €), refunds, the form's privacy text, who looks at
+  payments still undecided after 30 days. Lawyer: must a public appeal for donations be declared? May the association issue tax
+  receipts (today: no)? Supervisor, with the real Stripe account: its fraud settings (Radar) against card testing.
 - PO (5.7): who may see private documents, the five categories, which documents must be online at launch (the private R2 bucket
   is then needed first), which bureau members appear, with their agreement, and with photos or not.
 - PO (5.8b): the final texts of the refusal button, 13 months of retention, and that the browser's name may be read in memory to
@@ -678,9 +694,8 @@ PR) merged; the membership receipt and the audience report are under way; server
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Coordinating session: test and merge the membership receipt (PR #81, with a migration) and the audience report (5.8b,
-   second PR, without one).
-2. Then 5.6 donations (the plan first), then 5.8c (membership and donation events). 5.9 launch needs the supervisor and the PO.
+1. Coordinating session: review, test and merge the donation receipt (5.6 part B, with a migration).
+2. Then 5.8c (counting memberships). 5.9 launch needs the supervisor and the PO.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
