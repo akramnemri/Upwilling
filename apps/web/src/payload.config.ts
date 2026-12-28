@@ -52,6 +52,7 @@ import {
   Tenants,
   Users,
 } from "./modules/core/payload";
+import { requireSite } from "./modules/core/tenancy/missing-site";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
@@ -280,6 +281,8 @@ export default buildConfig({
         },
       },
     }),
+    // After the multi-tenant plugin: no content without a site, whatever the admin or the API sent.
+    requireSite,
     // After the multi-tenant plugin: French labels for the site list it adds to accounts.
     frenchSiteListLabels(Users.slug),
     // ADR-008: media on R2's public bucket once the Cloudflare account exists; MEDIA_DIR until then.
