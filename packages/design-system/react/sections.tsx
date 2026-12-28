@@ -6,7 +6,7 @@ import { Badge, Card, CardBody, CardFooter, CardHeader, CardMedia, Chip } from "
 import { cx } from "./cx.ts";
 import { Accordion, Tabs } from "./disclosure.tsx";
 import { Icon } from "./icon.tsx";
-import { Container, Section } from "./layout.tsx";
+import { Container, type ContainerProps, Section } from "./layout.tsx";
 import { Eyebrow, Heading, Text } from "./typography.tsx";
 
 // Section patterns (Tasks 2.5a–2.5c, 04_DESIGN_SYSTEM.md §1 and §4). Each one is a full-width
@@ -1216,6 +1216,8 @@ export interface DocumentListProps extends SectionPatternProps {
   readonly title: ReactNode;
   readonly lead?: ReactNode;
   readonly items: readonly DocumentItem[];
+  /** Width of the block, as on `Container`. Pass `xl` under a page title of the default width. */
+  readonly width?: ContainerProps["width"];
 }
 
 /**
@@ -1230,11 +1232,12 @@ export function DocumentList({
   title,
   lead,
   items,
+  width = "lg",
 }: DocumentListProps) {
   const titleId = useId();
   return (
     <Section id={id} background={background} aria-labelledby={titleId} className={className}>
-      <Container width="lg" className="flex flex-col gap-gap-lg">
+      <Container width={width} className="flex flex-col gap-gap-lg">
         <SectionIntro
           titleId={titleId}
           eyebrow={eyebrow}

@@ -25,6 +25,10 @@ test("the list shows the public documents with their details, and they download"
   const link = statutes.getByRole("link", { name: `${SEED_DOCUMENTS[0].title} (PDF, 1 Ko)` });
   await expect(link).toBeVisible();
   await expect(statutes.getByText("15 janvier 2026")).toBeVisible();
+  // The lists start on the same left edge as the page's title.
+  const leftOf = async (level: 1 | 2) =>
+    (await page.getByRole("main").getByRole("heading", { level }).first().boundingBox())?.x;
+  expect(await leftOf(2)).toBe(await leftOf(1));
 
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   expect(violations).toEqual([]);
