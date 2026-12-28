@@ -24,9 +24,13 @@ services:
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # The site serves the files uploaded in the admin (Task 5.1), read-only.
+      MEDIA_DIR: /data/media
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - media:/data/media:ro
     mem_limit: 320m
     networks:
       default: {}
@@ -50,9 +54,13 @@ services:
       # Turnstile on sign-up (Task 3.4e). Empty = Cloudflare's always-pass test keys (plan D3).
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # The site serves the files uploaded in the admin (Task 5.1), read-only.
+      MEDIA_DIR: /data/media
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - media:/data/media:ro
     mem_limit: 320m
     networks:
       default: {}

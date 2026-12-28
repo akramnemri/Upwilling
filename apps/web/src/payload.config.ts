@@ -25,6 +25,7 @@ import { Media, Pages } from "./modules/content/payload";
 import {
   hasAccessToAllSites,
   isSuperAdmin,
+  publicFilesOfEverySite,
   PUBLISHED,
   SITE_ROLES,
   superAdminField,
@@ -111,7 +112,6 @@ export default buildConfig({
     Trainings,
     TrainerProfiles,
     // The upload folder depends on the environment, so it is set here rather than in the module.
-    // Not tenant-scoped yet: media join the tenants with the page builder (Task 5.1, supervisor 2026-12-02).
     { ...Media, upload: { ...mediaUpload, staticDir: settings.mediaDir } },
     FormSubmissions,
     PublicSessions,
@@ -162,6 +162,9 @@ export default buildConfig({
     // never stops on Payload's "database was changed in dev mode" prompt. After a schema change:
     // `pnpm migrate:create <name>` then `pnpm migrate`.
     push: false,
+    // The blocks of a page are one JSON column instead of about 60 tables (ADR-009 update, Task 5.1): adding or
+    // changing a block needs no migration. Applies to every `blocks` field of the application.
+    blocksAsJSON: true,
     migrationDir: path.resolve(dirname, "migrations"),
   }),
   upload: {
@@ -177,6 +180,8 @@ export default buildConfig({
       collections: {
         // Trainers and public accounts have no site: they read what a visitor reads, nothing more (Task 3.3).
         [Pages.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
+        // Files belong to one site; anyone may download them (Task 5.1).
+        [Media.slug]: { accessResultOverride: publicFilesOfEverySite },
         // Academy only (Task 6.1): the collections' own access refuses the association's staff.
         [Trainings.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },
         [TrainerProfiles.slug]: { accessResultOverride: visitorAccessForNonStaff(PUBLISHED) },

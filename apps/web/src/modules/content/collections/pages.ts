@@ -6,13 +6,15 @@ import {
   revalidatePageAfterChange,
   revalidatePageAfterDelete,
 } from "../../core/payload";
-
-/** URL part of a page: lowercase letters, digits and single hyphens (`a-propos`, `mentions-legales`). */
-export const PAGE_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+import { PAGE_BLOCKS } from "../blocks/definitions";
+import { imageField, textareaField, textField } from "../blocks/fields";
+import { layoutProblem } from "../blocks/layout-rules";
+import { HOME_PAGE_SLUG, pagePreviewPath } from "../page-rules";
+import { refuseDuplicateAddress, validatePageAddress } from "./page-address";
 
 /**
- * A page of one site (Task 3.2, minimal): tenant-scoped by the multi-tenant plugin, so each site has its own
- * pages and an editor only sees the pages of their sites. The page builder (Task 5.1) adds blocks and SEO.
+ * A page of one site (Task 3.2): tenant-scoped by the multi-tenant plugin, so each site has its own pages and an
+ * editor only sees the pages of their sites. Built from blocks, with a preview of the draft (Task 5.1).
  */
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -21,10 +23,25 @@ export const Pages: CollectionConfig = {
     hidden: hiddenFromNonStaff,
     useAsTitle: "title",
     defaultColumns: ["title", "slug", "_status", "updatedAt"],
-    description: "Pages du site sélectionné. Une page n'est visible qu'une fois publiée.",
+    description:
+      "Pages du site sélectionné. Une page n'est visible qu'une fois publiée. La page d'accueil est la page " +
+      `dont l'adresse est « ${HOME_PAGE_SLUG} ».`,
+    // Both open the preview on this same admin address, with the editor's own session (services/page-preview.ts).
+    preview: (doc) => pagePreviewPath(doc.id),
+    livePreview: {
+      url: ({ data }) => pagePreviewPath(data.id),
+      breakpoints: [
+        { name: "telephone", label: "Téléphone", width: 375, height: 812 },
+        { name: "ordinateur", label: "Ordinateur", width: 1280, height: 800 },
+      ],
+    },
   },
   // Editorial rule (02_CODING_STANDARDS.md §3): drafts, versions, explicit publication.
-  versions: { drafts: true },
+  // Autosave keeps the draft (never the published page) up to date, which is what refreshes the live preview.
+  versions: {
+    drafts: { autosave: { interval: 1500, showSaveDraftButton: true } },
+    maxPerDoc: 50,
+  },
   access: {
     // Visitors, trainers and public accounts read published pages only; staff read the drafts of their sites.
     read: publishedOrContentStaff,
@@ -38,7 +55,7 @@ export const Pages: CollectionConfig = {
   },
   // The sites cache published pages (Task 3.5b): each visible change refreshes them through the worker.
   hooks: {
-    beforeChange: [rememberLivePageBeforeChange],
+    beforeChange: [refuseDuplicateAddress, rememberLivePageBeforeChange],
     afterChange: [revalidatePageAfterChange],
     afterDelete: [revalidatePageAfterDelete],
   },
@@ -46,11 +63,80 @@ export const Pages: CollectionConfig = {
   indexes: [{ fields: ["tenant", "slug"], unique: true }],
   fields: [
     {
-      name: "title",
-      label: "Titre",
-      type: "text",
-      required: true,
-      localized: true,
+      type: "tabs",
+      tabs: [
+        {
+          label: "Contenu",
+          fields: [
+            {
+              name: "title",
+              label: "Titre",
+              type: "text",
+              required: true,
+              localized: true,
+              admin: {
+                description:
+                  "Affiché en haut de la page, sauf si elle commence par un bandeau d'ouverture.",
+              },
+            },
+            {
+              // The only content of a page before the page builder: kept, so existing pages are unchanged.
+              name: "content",
+              label: "Texte d'introduction",
+              type: "richText",
+              localized: true,
+              admin: { description: "Facultatif. Affiché avant les blocs." },
+            },
+            {
+              name: "layout",
+              label: "Blocs",
+              type: "blocks",
+              labels: { singular: "Bloc", plural: "Blocs" },
+              // The whole list per language (ADR-014): an English page may have other blocks than the French one.
+              localized: true,
+              blocks: PAGE_BLOCKS,
+              admin: {
+                initCollapsed: true,
+                description:
+                  "Ajoutez des blocs, déplacez-les avec la poignée. L'aperçu se met à jour après chaque pause.",
+              },
+              validate: (value: unknown) => layoutProblem(value) ?? true,
+            },
+          ],
+        },
+        {
+          label: "Référencement",
+          description: "Ce que montrent les moteurs de recherche et les réseaux sociaux.",
+          fields: [
+            {
+              name: "seo",
+              label: "Référencement",
+              type: "group",
+              fields: [
+                {
+                  ...textField("title", "Titre dans les résultats de recherche", {
+                    help: "Facultatif, 70 caractères au maximum. Par défaut : le titre de la page et le nom du site.",
+                    maxLength: 70,
+                  }),
+                  localized: true,
+                },
+                {
+                  ...textareaField("description", "Description", {
+                    help: "Facultatif, 200 caractères au maximum. Une ou deux phrases qui donnent envie d'ouvrir la page.",
+                  }),
+                  maxLength: 200,
+                  localized: true,
+                },
+                imageField(
+                  "image",
+                  "Image de partage",
+                  "Facultatif. Affichée quand la page est partagée sur un réseau social. Idéalement 1200 × 630 pixels.",
+                ),
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       name: "slug",
@@ -58,17 +144,20 @@ export const Pages: CollectionConfig = {
       type: "text",
       required: true,
       index: true,
-      admin: { description: "Partie de l'adresse après le nom du site, par exemple « a-propos »." },
-      validate: (value: unknown) =>
-        typeof value === "string" && PAGE_SLUG_PATTERN.test(value)
-          ? true
-          : "Lettres minuscules, chiffres et tirets uniquement (par exemple « a-propos »).",
-    },
-    {
-      name: "content",
-      label: "Contenu",
-      type: "richText",
-      localized: true,
+      admin: {
+        position: "sidebar",
+        description:
+          `Partie de l'adresse après le nom du site, par exemple « a-propos ». « ${HOME_PAGE_SLUG} » : ` +
+          "la page d'accueil du site.",
+      },
+      validate: validatePageAddress,
+      // « Dupliquer » would otherwise be refused: two pages cannot share an address.
+      hooks: {
+        beforeDuplicate: [
+          ({ value }: { value?: unknown }) =>
+            typeof value === "string" ? `${value}-copie` : value,
+        ],
+      },
     },
   ],
 };

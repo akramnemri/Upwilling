@@ -93,6 +93,22 @@ export function visitorAccessForNonStaff(visitorRead: true | Where) {
 }
 
 /**
+ * `accessResultOverride` for public uploads (Task 5.1). Media records belong to one site, like pages; the files
+ * themselves are on public pages, so anyone may download them. Without this exception, staff logged in for one site
+ * (one session for both sites, ADR-006) would see the other site's pages without their images.
+ */
+export function publicFilesOfEverySite(args: {
+  accessKey: string;
+  accessResult: boolean | Where;
+  isReadingStaticFile?: boolean;
+  req: PayloadRequest;
+}): boolean | Where {
+  return args.accessKey === "read" && args.isReadingStaticFile === true
+    ? true
+    : visitorAccessForNonStaff(true)(args);
+}
+
+/**
  * `admin.hidden` for content collections: only content staff see them in the admin panel. Trainers have nothing
  * to manage yet (the LMS comes later), so the admin shows them their own account only, although they may read
  * published content through the API like any visitor (roadmap Task 3.3).

@@ -9,6 +9,7 @@ import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
  */
 export const REVALIDATED_COLLECTIONS = [
   "pages",
+  "media",
   "site-settings",
   "trainings",
   "trainer-profiles",

@@ -6,6 +6,7 @@ export {
   hiddenFromNonStaff,
   nobody,
   PUBLISHED,
+  publicFilesOfEverySite,
   publishedOrContentStaff,
   selfOrSuperAdmin,
   siteRole,

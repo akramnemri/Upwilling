@@ -8,6 +8,8 @@ export {
   rememberLivePageBeforeChange,
   revalidateAfterChange,
   revalidateAfterDelete,
+  revalidateMediaAfterChange,
+  revalidateMediaAfterDelete,
   revalidatePageAfterChange,
   revalidatePageAfterDelete,
 } from "./revalidation/hooks";
