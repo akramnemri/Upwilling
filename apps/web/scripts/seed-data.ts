@@ -16,6 +16,7 @@ import {
   seedBlocks,
 } from "./seed-blocks-page";
 import { seedCatalog } from "./seed-catalog";
+import { seedMembershipPlans } from "./seed-membership";
 import { seedNews } from "./seed-news";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
@@ -209,6 +210,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
 
   if (await seedNews(payload, tenantIds, imageIds)) {
     created.push("news");
+  }
+
+  if (await seedMembershipPlans(payload, tenantIds.careerboost)) {
+    created.push("membership-plans");
   }
 
   return { created };
