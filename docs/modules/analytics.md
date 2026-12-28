@@ -1,7 +1,7 @@
 # Module `analytics` — server events and page counters (Tasks 5.8a, 5.8b)
 
 Counts what our own server does and which pages are read, without personal data ([ADR-028](../decisions/ADR-028-analytics-own-counters.md)).
-Code: `apps/web/src/modules/analytics`. Membership events come with Task 5.8c ([plan](../analytics/plan-5.8.md)).
+Code: `apps/web/src/modules/analytics`. Plan: [plan-5.8.md](../analytics/plan-5.8.md).
 
 ## Server events
 
@@ -11,6 +11,8 @@ Code: `apps/web/src/modules/analytics`. Membership events come with Task 5.8c ([
 |---|---|
 | `volunteer_application_received` | A volunteer application is stored (a duplicate does not count) |
 | `contact_message_received` | A contact message is stored (same) |
+| `membership_checkout_started` | A new membership and its order are saved, before Stripe's page (Task 5.8c) |
+| `membership_activated` | A membership's payment gives it, once, in the same transaction (same) |
 | `donation_checkout_started` | Stripe's page for a donation is opened (Task 5.6) |
 | `donation_received` | A donation's payment is recorded, once, in the same transaction (Task 5.6) |
 

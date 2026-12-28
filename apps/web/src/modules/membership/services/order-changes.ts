@@ -2,8 +2,10 @@ import type { PayloadRequest } from "payload";
 
 import { getLogger } from "../../../lib/logger";
 import type { Membership } from "../../../payload-types";
+// Not through analytics/server, for the reason given in that file.
+import { recordEvent } from "../../analytics/services/record-event";
 import type { OrderStatusHandler } from "../../commerce/server";
-import { placeFor } from "../definitions";
+import { MEMBERSHIP_SITE, placeFor } from "../definitions";
 import { periodEnd } from "../membership-dates";
 import { queueReceipt, queueRefundNotice } from "../tasks/queue";
 import {
@@ -100,5 +102,7 @@ export const applyOrderToMembership: OrderStatusHandler = async (
     paidAt: paidAt.toISOString(),
   });
   await queueReceipt(req, order.id);
+  // Same transaction: a repeated webhook or job cannot count twice.
+  await recordEvent(req, MEMBERSHIP_SITE, { name: "membership_activated" });
   log.info("membership activated");
 };

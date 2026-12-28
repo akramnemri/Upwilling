@@ -135,7 +135,7 @@ export function DonationForm({ turnstileSiteKey }: Readonly<{ turnstileSiteKey: 
           label="Adresse e-mail"
           required
           requiredLabel={REQUIRED}
-          help="Pour le paiement, et pour vous joindre au sujet de ce don."
+          help="Votre reçu y sera envoyé après le paiement : vérifiez-la bien."
           error={errors.email}
           className="w-full"
         >
@@ -152,9 +152,9 @@ export function DonationForm({ turnstileSiteKey }: Readonly<{ turnstileSiteKey: 
         {/* PLACEHOLDER — to be written and validated by the PO and their legal adviser. */}
         <Text size="sm" tone="muted">
           [Texte provisoire, à valider par le PO] Votre nom et votre adresse e-mail servent à
-          traiter votre don et à tenir la comptabilité de l’association. Si vous ne payez pas, ils
-          sont effacés après {UNPAID_DONOR_RETENTION_DAYS} jours environ. Le paiement se fait sur la
-          page sécurisée de Stripe : nous ne voyons jamais votre carte.
+          traiter votre don, à vous envoyer votre reçu et à tenir la comptabilité de l’association.
+          Si vous ne payez pas, ils sont effacés après {UNPAID_DONOR_RETENTION_DAYS} jours environ.
+          Le paiement se fait sur la page sécurisée de Stripe : nous ne voyons jamais votre carte.
         </Text>
         <TurnstileWidget
           siteKey={turnstileSiteKey}

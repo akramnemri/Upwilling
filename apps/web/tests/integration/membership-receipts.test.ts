@@ -7,6 +7,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { SEED_ADMIN, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
 import { processStripeEvent } from "../../src/modules/commerce/jobs/process-stripe-event";
 import { checkPaymentSwitch } from "../../src/modules/core/legal-details";
+import { getLogger } from "../../src/lib/logger";
+import { startDonation } from "../../src/modules/membership/services/donate";
+import { applyOrderToDonation } from "../../src/modules/membership/services/donation-order-changes";
+import { eraseUnpaidDonors } from "../../src/modules/membership/services/unpaid-donors";
 import { exportMemberships } from "../../src/modules/membership/services/data-requests";
 import { startMembership } from "../../src/modules/membership/services/join";
 import { applyOrderToMembership } from "../../src/modules/membership/services/order-changes";
@@ -14,7 +18,7 @@ import { findMembershipOverview } from "../../src/modules/membership/services/ov
 import { issueReceipt, queueMissingReceipts } from "../../src/modules/membership/services/receipts";
 import config from "../../src/payload.config";
 import type * as ReceiptPdf from "../../src/modules/membership/receipts/receipt-pdf";
-import type { Membership, Receipt } from "../../src/payload-types";
+import type { Donation, Membership, Receipt } from "../../src/payload-types";
 import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
 
 // Receipts (Task 5.5 PR B, ADR-030) against a real database. Stripe is a stand-in here: paying is covered by
@@ -101,23 +105,29 @@ async function membershipsOf(user: ActingUser): Promise<Membership[]> {
   return docs;
 }
 
-/** Confirms the payment of a membership, as the webhook and its job do. */
-async function confirm(membership: Membership): Promise<void> {
+/** What a receipt can be for. */
+type Sold = Pick<Membership | Donation, "orderReference" | "amountCents">;
+
+/** Confirms a payment (or its end), as the webhook and its job do. */
+async function confirm(
+  sold: Sold,
+  [type, paymentStatus]: readonly [string, string] = ["completed", "paid"],
+): Promise<void> {
   const event = await payload.create({
     collection: "stripe-events",
     data: {
       tenant: tenantId.careerboost,
       eventId: `evt_receipt_${String(++counter)}`,
-      type: "checkout.session.completed",
+      type: `checkout.session.${type}`,
       sessionId: "cs_sim",
-      orderReference: membership.orderReference,
-      paymentStatus: "paid",
-      amountCents: membership.amountCents,
+      orderReference: sold.orderReference,
+      paymentStatus,
+      amountCents: sold.amountCents,
       currency: "eur",
     },
     overrideAccess: true,
   });
-  await processStripeEvent(payload, event.id, [applyOrderToMembership]);
+  await processStripeEvent(payload, event.id, [applyOrderToMembership, applyOrderToDonation]);
 }
 
 /** A paid membership whose receipt is still to be made. */
@@ -136,6 +146,29 @@ async function paid(user = member): Promise<Membership> {
   });
 }
 
+const DONOR = "donateur@example.test";
+/** A donation waiting for its payment. */
+async function givenBy(name = "Prénom Donateur"): Promise<Donation> {
+  await startDonation(
+    payload,
+    stripe,
+    { tenant: "careerboost", tenantId: tenantId.careerboost },
+    { name, email: DONOR, amountCents: 3_700 },
+    { successUrl: "http://x.localhost/a", cancelUrl: "http://x.localhost/b" },
+  );
+  const { docs } = await payload.find({
+    collection: "donations",
+    sort: "-id",
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  if (docs[0] === undefined) {
+    throw new Error("no donation");
+  }
+  return docs[0];
+}
+
 async function receipts(): Promise<Receipt[]> {
   const { docs } = await payload.find({
     collection: "receipts",
@@ -147,7 +180,7 @@ async function receipts(): Promise<Receipt[]> {
   });
   return docs;
 }
-async function orderIdOf({ orderReference }: Membership): Promise<number> {
+async function orderIdOf({ orderReference }: Pick<Sold, "orderReference">): Promise<number> {
   const { docs } = await payload.find({
     collection: "orders",
     where: { reference: { equals: orderReference } },
@@ -156,9 +189,9 @@ async function orderIdOf({ orderReference }: Membership): Promise<number> {
   });
   return docs[0]?.id ?? 0;
 }
-const issue = async (membership: Membership, now?: Date) =>
+const issue = async (membership: Sold, now?: Date) =>
   issueReceipt(payload, await orderIdOf(membership), now);
-async function receiptOf(membership: Membership): Promise<Receipt> {
+async function receiptOf(membership: Sold): Promise<Receipt> {
   const orderId = await orderIdOf(membership);
   const found = (await receipts()).find((doc) => doc.order === orderId);
   if (found === undefined) {
@@ -183,7 +216,7 @@ const jobs = async () => {
   return docs.map(({ taskSlug, input }) => ({ taskSlug, input }));
 };
 /** What the daily step queues for one membership: the others of the file have lost their receipts to the clean-up. */
-const missing = async (membership: Membership, now: Date) => {
+const missing = async (membership: Sold, now: Date) => {
   await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
   await queueMissingReceipts(payload, now);
   const orderId = await orderIdOf(membership);
@@ -528,14 +561,133 @@ describe("the daily step", () => {
   });
 });
 
-describe("downloading", () => {
-  const download = async (user: ActingUser | null, id: number | string) => {
-    acting.user = user;
-    return GET(new Request("http://careerboost.localhost:3000/x"), {
-      params: Promise.resolve({ id: String(id) }),
-    });
-  };
+const download = async (user: ActingUser | null, id: number | string) => {
+  acting.user = user;
+  return GET(new Request("http://careerboost.localhost:3000/x"), {
+    params: Promise.resolve({ id: String(id) }),
+  });
+};
 
+describe("a donation's receipt", () => {
+  const tomorrow = () => new Date(Date.now() + DAY_MS);
+  /** Paid after thirty days without news, once the donor's name and address were erased. */
+  async function paidAfterErasing(): Promise<Donation> {
+    const donation = await givenBy();
+    await confirm(donation, ["expired", "unpaid"]);
+    expect(await eraseUnpaidDonors(payload, new Date(Date.now() + 31 * DAY_MS))).toBeGreaterThan(0);
+    await confirm(donation);
+    return donation;
+  }
+
+  it("is numbered and emailed once, even when Stripe says « paid » twice", async () => {
+    const donation = await givenBy();
+    await confirm(donation);
+    await confirm(donation);
+    await runJobs();
+    expect(await receipts()).toHaveLength(1);
+    const receipt = await receiptOf(donation);
+    expect(receipt).toMatchObject({ kind: "donation", account: null });
+    expect(receipt.number).toMatch(/^CB-\d{4}-0001$/);
+    expect(receipt.emailedAt).toBeTruthy();
+    const text = await textOf(receipt);
+    for (const part of [
+      "Association Exemple",
+      receipt.number,
+      "Prénom Donateur",
+      "Don à l’association",
+      "37 €",
+      donation.orderReference,
+      "Ce n’est pas un reçu fiscal",
+    ]) {
+      expect(text).toContain(part);
+    }
+    expect(text).not.toMatch(/adhésion « |période|déduct|réduction/i);
+    expect(emails).toHaveLength(1);
+    expect(emails[0]).toMatchObject({
+      to: DONOR,
+      attachments: [
+        { filename: `recu-${receipt.number}.pdf`, content: Buffer.from(receipt.pdf, "base64") },
+      ],
+    });
+    // Donors have no account: nothing to follow, nothing to promise.
+    for (const body of [emails[0]?.text, emails[0]?.html]) {
+      expect(body).toContain("Merci pour votre don");
+      expect(body).not.toMatch(/\/compte|votre compte|adhésion/);
+    }
+  });
+
+  it("shares the numbers of the memberships", async () => {
+    const donation = await givenBy();
+    await confirm(donation);
+    const membership = await paid();
+    await Promise.all([issue(donation), issue(membership)]);
+    const issued = await receipts();
+    expect(issued.map(({ sequence }) => sequence).toSorted((a, b) => a - b)).toEqual([1, 2]);
+    expect(issued.map(({ kind }) => kind).toSorted()).toEqual(["donation", "membership"]);
+  });
+
+  it("does not exist before the payment, nor for one refused or abandoned", async () => {
+    const donation = await givenBy();
+    expect(await issue(donation)).toBe(false);
+    await confirm(donation, ["completed", "unpaid"]);
+    expect(await issue(donation)).toBe(false);
+    await confirm(donation, ["async_payment_failed", "unpaid"]);
+    expect(await issue(donation)).toBe(false);
+    expect(await missing(donation, tomorrow())).toEqual([]);
+    expect(await receipts()).toEqual([]);
+  });
+
+  it("without a name any more: « Donateur non identifié », no email, and nobody looks for one again", async () => {
+    const donation = await paidAfterErasing();
+    const warn = vi.spyOn(getLogger(), "warn");
+    await runJobs();
+    expect(warn.mock.calls.map(([fields]) => fields)).toContainEqual({
+      operation: "receipt.issue",
+      orderReference: donation.orderReference,
+    });
+    warn.mockRestore();
+    const receipt = await receiptOf(donation);
+    expect(receipt).toMatchObject({ payerName: "Donateur non identifié", emailedAt: null });
+    expect(await textOf(receipt)).toContain("Donateur non identifié");
+    expect(emails).toEqual([]);
+    expect(await missing(donation, tomorrow())).toEqual([]);
+  });
+
+  it("one paid before receipts existed gets it from the daily step, once", async () => {
+    const donation = await givenBy();
+    await confirm(donation);
+    expect(await missing(donation, new Date())).toEqual([]);
+    const [job, ...others] = await missing(donation, tomorrow());
+    expect(job).toMatchObject({ taskSlug: "issueReceipt" });
+    expect(others).toEqual([]);
+    await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+    await issue(donation);
+    await runJobs();
+    expect(emails).toHaveLength(1);
+    expect(await missing(donation, tomorrow())).toEqual([]);
+  });
+
+  it("can be downloaded by the association's managers only, not by an account with the donor's address", async () => {
+    const donation = await givenBy();
+    await confirm(donation);
+    await issue(donation);
+    const receipt = await receiptOf(donation);
+    await payload.create({
+      collection: "users",
+      data: { email: DONOR, password: "synthetic-password-1", _verified: true },
+      overrideAccess: true,
+    });
+    const donor = await findActingUser(payload, DONOR);
+    for (const user of [staff.manager, staff.admin]) {
+      expect((await download(user, receipt.id)).status).toBe(200);
+    }
+    for (const user of [null, donor, member, staff.editor, staff.academy, staff.trainer]) {
+      expect((await download(user, receipt.id)).status).toBe(404);
+    }
+  });
+});
+
+describe("downloading", () => {
   it("the member, the association's managers and super admins; 404 for anybody and anything else", async () => {
     const membership = await paid();
     await issue(membership);

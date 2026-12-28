@@ -5,10 +5,10 @@ needed ([ADR-031](../decisions/ADR-031-donations-without-account.md)). Payments 
 ([commerce.md](commerce.md)) and are **simulated only** until the real Stripe account exists.
 
 Code, in `apps/web/src/modules/membership`: `donations/rules.ts` (amounts, states, checks), `services/donate.ts`,
-`services/donation-order-changes.ts`, `services/unpaid-donors.ts`, `server/donation-actions.ts`.
+`services/donation-order-changes.ts`, `services/unpaid-donors.ts`, `server/donation-actions.ts`. Receipts:
+`services/receipts.ts`, shared with memberships ([membership.md](membership.md), ADR-030).
 
-**Not here:** the receipt and its email (second part of Task 5.6), and monthly donations (a separate, later task). Until the
-receipt exists, donors get no message from us.
+**Not here:** monthly donations (a separate, later task).
 
 ## Opening them
 
@@ -40,10 +40,25 @@ receipt exists, donors get no message from us.
 **Amounts** are digits only. `12,5`, `1 000` or `1e3` are refused rather than guessed, and so is a suggested amount together
 with a free one.
 
-**Refunds** are made by hand in Stripe's Dashboard. The site does not learn of them: the donation still says « Reçu ».
+**Refunds** are made by hand in Stripe's Dashboard. The site does not learn of them: the donation still says « Reçu », and its
+receipt stays.
 
 **No tax promise:** the page says that no tax receipt is given. Never write a percentage or « déductible » there without the
 association's accountant.
+
+## The receipt
+
+The transaction that marks a donation « Reçu » queues `issueReceipt`; the worker makes the PDF, numbered in the same yearly series
+as memberships, and emails it as an attachment. It says « Don à l'association » and that it is not a tax receipt.
+
+- **No link in the email, and no page to find the receipt again:** donors have no account. Managers download it from
+  « Adhésions » → « Reçus » → « Aperçu », and can send it again themselves.
+- **Paid after the donor was erased** (30 days): the receipt is made out to « Donateur non identifié » and no email is sent. The log
+  gives the order's reference. Stripe is not asked for the name.
+- **Catch-up:** once a day the worker makes receipts missing for more than an hour, donations paid before receipts existed
+  included. Those donors get their email on the first day after the update. The receipt then carries that day's date and year,
+  and the real date under « Payé le ». Before opening donations in production there is nothing to catch up.
+- **A mistyped address** sends the receipt, with the donor's name and amount, to somebody else or to nobody.
 
 ## Who can do what
 
@@ -62,7 +77,7 @@ Durations are **provisional: PO, accountant to confirm**.
 
 | Data                  | Purpose                            | Kept                                                                           |
 | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
-| Donor's name, email   | Payment, accounting, later receipt | On the order only. Paid: 10 years. Never paid: 30 days                         |
+| Donor's name, email   | Payment, accounting, receipt       | On the order. Paid: 10 years. Never paid: 30 days. The name is also in the receipt and its PDF, never deleted |
 | Donation              | What the association received       | No personal data. Kept with its order                                          |
 | Visitor's IP address  | Limits, anti-bot check             | Not stored with the donation: hashed in the rate limits, sent to Cloudflare    |
 
@@ -71,7 +86,8 @@ Durations are **provisional: PO, accountant to confirm**.
 - **An order still « En attente de paiement » or « Paiement en cours » after 30 days is not erased**: it may have been paid
   without our knowing (webhook lost), or Stripe failed when the page was opened. The worker logs a warning each day
   (`donation.eraseUnpaidDonors`): look for the order in Stripe.
-- A person's request: commerce's `exportOrders` and `anonymizeOrders`, by email address.
+- A person's request: commerce's `exportOrders` and `anonymizeOrders`, by email address. They do not include the receipt: give its
+  PDF too, downloaded by a manager.
 - Database backups keep erased data until they expire themselves.
 
 ## Counted events

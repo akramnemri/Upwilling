@@ -4,6 +4,7 @@ import { recordEvent } from "../../analytics/services/record-event";
 import type { OrderStatusHandler } from "../../commerce/server";
 import { MEMBERSHIP_SITE } from "../definitions";
 import { canMoveDonation, type DonationStatus } from "../donations/rules";
+import { queueReceipt } from "../tasks/queue";
 
 /**
  * Records a paid donation, or closes an unpaid one (Task 5.6). Called by the payment job for every order whose status
@@ -53,6 +54,7 @@ export const applyOrderToDonation: OrderStatusHandler = async (
     req,
   });
   if (to === "received") {
+    await queueReceipt(req, order.id);
     // Same transaction: a repeated webhook or job cannot count twice.
     await recordEvent(req, MEMBERSHIP_SITE, {
       name: "donation_received",

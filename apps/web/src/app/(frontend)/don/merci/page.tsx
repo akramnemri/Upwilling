@@ -15,8 +15,8 @@ export default async function DonationThanksPage() {
   return (
     <FormPage tenant={tenant} title="Merci" intro="Merci de votre soutien à Career Boost.">
       <Text>
-        Votre don sera enregistré dès que Stripe nous aura confirmé le paiement. Cette page n’est ni
-        une preuve de paiement, ni un reçu.
+        Dès que Stripe nous aura confirmé le paiement, vous recevrez un e-mail avec votre reçu.
+        Cette page n’est ni une preuve de paiement, ni un reçu.
       </Text>
       <Text>
         Une question sur votre don ? <Link href="/contact">Écrivez-nous</Link>.

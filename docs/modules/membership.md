@@ -35,8 +35,8 @@ It extends the membership that ends last (`lastToEnd`), which may be a renewal t
 
 ## The receipt
 
-One per paid **order**, in `receipts`, with a `kind` (`membership` only for now). Donations (Task 5.6) add a kind and share
-the numbers; `findSubject` in `services/receipts.ts` is the place that knows what an order was for.
+One per paid **order**, in `receipts`, with a `kind`: `membership` or `donation`, in one series of numbers
+([donations.md](donations.md)); `findSubject` in `services/receipts.ts` is the place that knows what an order was for.
 
 1. The transaction that activates a membership queues `issueReceipt` (order id). An order « à rembourser » queues
    `refundNotice` instead: an email with the amount and the order reference, no receipt, no number.

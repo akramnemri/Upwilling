@@ -1471,10 +1471,10 @@ export interface Receipt {
   payerName: string;
   issuedAt: string;
   /**
-   * Vide : l’e-mail n’est pas encore parti.
+   * Vide : l’e-mail n’est pas encore parti, ou la commande n’a pas d’adresse.
    */
   emailedAt?: string | null;
-  kind: 'membership';
+  kind: 'membership' | 'donation';
   order: number | Order;
   account?: (number | null) | User;
   year: number;
@@ -1493,7 +1493,7 @@ export interface Receipt {
   createdAt: string;
 }
 /**
- * Messages, candidatures et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ * Messages, candidatures, adhésions et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events".
@@ -1502,7 +1502,12 @@ export interface AnalyticsEvent {
   id: number;
   tenant?: (number | null) | Tenant;
   eventName:
-    'volunteer_application_received' | 'contact_message_received' | 'donation_checkout_started' | 'donation_received';
+    | 'volunteer_application_received'
+    | 'contact_message_received'
+    | 'membership_checkout_started'
+    | 'membership_activated'
+    | 'donation_checkout_started'
+    | 'donation_received';
   occurredAt: string;
   properties?:
     | {

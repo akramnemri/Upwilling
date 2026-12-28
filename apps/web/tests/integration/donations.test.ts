@@ -25,7 +25,6 @@ import { TURNSTILE_VERIFY_URL } from "../../src/modules/core/anti-bot/turnstile"
 import type { DonationValues } from "../../src/modules/membership/donations/rules";
 import { startDonation } from "../../src/modules/membership/services/donate";
 import { applyOrderToDonation } from "../../src/modules/membership/services/donation-order-changes";
-import { issueReceipt, queueMissingReceipts } from "../../src/modules/membership/services/receipts";
 import { eraseUnpaidDonors } from "../../src/modules/membership/services/unpaid-donors";
 import config from "../../src/payload.config";
 import type { Donation, Order } from "../../src/payload-types";
@@ -430,28 +429,6 @@ describe("in production, while the association's details are missing", () => {
     expect(checkPaymentSwitch("les dons", true, LEGAL, "production")).toBe(true);
     expect(checkPaymentSwitch("les dons", false, {}, "production")).toBe(true);
     expect(checkPaymentSwitch("les dons", true, {}, "recette")).toBe(true);
-  });
-});
-
-describe("the receipts of memberships", () => {
-  it("leave a paid donation alone, without failing, even with the donor's name erased", async () => {
-    await choose(await start(), "pay");
-    await runJobs();
-    const { id } = await only(orders());
-    const later = new Date(Date.now() + DAY_MS);
-    for (const customerName of [donor().name, null]) {
-      await payload.update({
-        collection: "orders",
-        id,
-        data: { customerName },
-        overrideAccess: true,
-      });
-      expect(await issueReceipt(payload, id)).toBe(false);
-      expect(await queueMissingReceipts(payload, later)).toBe(0);
-    }
-    expect((await payload.count({ collection: "receipts", overrideAccess: true })).totalDocs).toBe(
-      0,
-    );
   });
 });
 
