@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { AnalyticsEvents } from "./modules/analytics/payload";
 import {
   ownReservationsOnAnySite,
   PublicSessions,
@@ -135,6 +136,7 @@ export default buildConfig({
     Orders,
     StripeEvents,
     CommerceSettings,
+    AnalyticsEvents,
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -231,6 +233,8 @@ export default buildConfig({
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
         [CommerceSettings.slug]: { isGlobal: true },
+        // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
+        [AnalyticsEvents.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

@@ -106,6 +106,17 @@ Decisions (plan, supervisor "Go, defaults"):
   dependency. The sign-up page lost `force-dynamic` (it would turn the data cache off); it still renders per
   request through the Host header.
 
+## Update 2026-12-28 — Task 5.8a: switches that are off by default
+
+Changes D2 and D5 above for the switches that need it; the existing ones behave as before.
+
+- `FEATURE_DEFAULTS` (`core/features/definitions.ts`) holds one default per switch. It decides for a missing value,
+  `null`, a missing document, settings that cannot be read, and the checkbox of a new document.
+- `true` is the fail-open rule above. `false` means **off unless explicitly on**, for what must never start by itself.
+  First use: « Mesure d'audience ».
+- To add one: the name in `SITE_FEATURES`, its default, its texts in `FEATURE_COPY`, a line in `featuresFromSettings`, and a
+  migration (`DEFAULT false` fills the existing rows).
+
 ## Update 2026-12-28 — a queue for payments
 
 Measured on simulated payments: the worker took 5 jobs, then waited 10 seconds even when more were due, and failing

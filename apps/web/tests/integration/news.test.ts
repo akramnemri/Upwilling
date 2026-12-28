@@ -12,15 +12,13 @@ import {
   NEWS_PER_PAGE,
 } from "../../src/modules/content/services/news";
 import config from "../../src/payload.config";
-import type { News, User } from "../../src/payload-types";
+import type { News } from "../../src/payload-types";
 import { richTextWithLink, SAFE_LINKS, UNSAFE_LINKS } from "../factories/rich-text";
+import { type ActingUser, findActingUser, type Site } from "./support";
 
 // News (Task 5.3, CB-05) against a real database: who may read and write them, what the pages list, and which caches
 // a change refreshes. The pages themselves are covered by tests/e2e/news.spec.ts.
 vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: vi.fn() }));
-
-type Site = "upwilling" | "careerboost";
-type ActingUser = User & { collection: "users" };
 
 let payload: Payload;
 const tenantId = {} as Record<Site, number>;
@@ -32,19 +30,7 @@ let content: News["content"];
 
 const asUser = (user: ActingUser) => ({ user, overrideAccess: false as const });
 
-async function actingUser(email: string): Promise<ActingUser> {
-  const { docs } = await payload.find({
-    collection: "users",
-    where: { email: { equals: email } },
-    depth: 0,
-    overrideAccess: true,
-  });
-  const user = docs[0];
-  if (user === undefined) {
-    throw new Error(`seed user ${email} is missing`);
-  }
-  return { ...user, collection: "users" };
-}
+const actingUser = (email: string) => findActingUser(payload, email);
 
 async function seeded(site: Site, slug: string): Promise<News> {
   const { docs } = await payload.find({

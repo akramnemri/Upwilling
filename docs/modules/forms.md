@@ -13,7 +13,9 @@ academy). Company requests, on the academy only, are described in [requests.md](
 4. Kill switch « Formulaires ouverts » in the site's settings, read from the database: off means off at once. The page
    itself shows the closed message from the second visit (cache, ADR-007).
 5. Turnstile (ADR-006), actions `contact`, `volunteer` and `in-company-request`. A Cloudflare outage refuses the form.
-6. In one transaction: the message, and the notification job for the site's « Adresse de contact ».
+6. In one transaction: the message, the notification job for the site's « Adresse de contact », and, if the site's
+   « Mesure d'audience » switch is on, one [analytics event](analytics.md) without personal data (company requests are
+   not counted yet). A failed event is logged and the message is still saved.
 
 The same message from the same person on the same site within 24 hours is kept and notified once; the visitor sees the
 usual confirmation. This relies on a keyed hash (`dedupeKey`) with a unique index, so it also holds for simultaneous

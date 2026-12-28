@@ -1,36 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_FEATURES_ON, FEATURE_COPY, featuresFromSettings, SITE_FEATURES } from "./definitions";
+import { FEATURE_COPY, FEATURE_DEFAULTS, featuresFromSettings, SITE_FEATURES } from "./definitions";
 
-describe("featuresFromSettings (Task 3.5c)", () => {
-  it("keeps every feature on when the settings are missing (fail-open)", () => {
-    expect(featuresFromSettings(undefined)).toEqual(ALL_FEATURES_ON);
-    expect(featuresFromSettings(null)).toEqual(ALL_FEATURES_ON);
-    expect(featuresFromSettings({})).toEqual(ALL_FEATURES_ON);
-    expect(featuresFromSettings({ signUp: null, demoSection: null, forms: null })).toEqual(
-      ALL_FEATURES_ON,
-    );
+/** Off unless explicitly on. A new switch of that kind joins this list; every other one is on by default. */
+const OFF_BY_DEFAULT = ["audienceMeasurement"];
+
+describe("featuresFromSettings (Tasks 3.5c, 5.8a)", () => {
+  it("declares which switches are off by default", () => {
+    expect(SITE_FEATURES.filter((feature) => !FEATURE_DEFAULTS[feature])).toEqual(OFF_BY_DEFAULT);
   });
 
-  it("turns a feature off only when it is explicitly false", () => {
-    expect(featuresFromSettings({ signUp: false, demoSection: true })).toEqual({
-      signUp: false,
-      demoSection: true,
-      forms: true,
-      seatBooking: true,
-    });
-    expect(featuresFromSettings({ demoSection: false, forms: false })).toEqual({
-      signUp: true,
-      demoSection: false,
-      forms: false,
-      seatBooking: true,
-    });
+  it("gives every switch its default when nobody chose", () => {
+    for (const stored of [undefined, null, {}]) {
+      expect(featuresFromSettings(stored)).toEqual(FEATURE_DEFAULTS);
+    }
+    const nulls = Object.fromEntries(SITE_FEATURES.map((feature) => [feature, null]));
+    expect(featuresFromSettings(nulls)).toEqual(FEATURE_DEFAULTS);
   });
 
-  it("has a French label and message for every switch", () => {
+  it.each(SITE_FEATURES)(
+    "%s follows an explicit true or false, and changes no other switch",
+    (feature) => {
+      for (const value of [true, false]) {
+        expect(featuresFromSettings({ [feature]: value })).toEqual({
+          ...FEATURE_DEFAULTS,
+          [feature]: value,
+        });
+      }
+    },
+  );
+
+  it("has a French label for every switch, and a message where visitors notice", () => {
     for (const feature of SITE_FEATURES) {
-      expect(FEATURE_COPY[feature].label).not.toBe("");
-      expect(FEATURE_COPY[feature].offMessage).toMatch(/momentanément/);
+      const copy = FEATURE_COPY[feature];
+      expect(copy.label).not.toBe("");
+      if ("offMessage" in copy) {
+        expect(copy.offMessage).toMatch(/momentanément/);
+      } else {
+        expect(copy.help).not.toBe("");
+      }
     }
   });
 });

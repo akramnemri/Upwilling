@@ -16,8 +16,8 @@ import { deleteOldSubmissions } from "../../src/modules/forms/services/retention
 import { storeSubmission } from "../../src/modules/forms/services/submissions";
 import type { ContactSubmission } from "../../src/modules/forms/validation";
 import config from "../../src/payload.config";
-import type { User } from "../../src/payload-types";
 import { buildPerson } from "../factories/person";
+import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
 
 // Public forms (Task 5.4, CB-07) against a real database. The server actions run as in the app, with the request
 // headers and Cloudflare's answer replaced; what a visitor sees in the browser is covered by the e2e test.
@@ -29,8 +29,6 @@ vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: v
 const siteverify = vi.fn<typeof fetch>();
 vi.stubGlobal("fetch", siteverify);
 
-type Site = "upwilling" | "careerboost";
-type ActingUser = User & { collection: "users" };
 const SITES: readonly Site[] = ["upwilling", "careerboost"];
 const other = (site: Site): Site => (site === "upwilling" ? "careerboost" : "upwilling");
 
@@ -46,35 +44,13 @@ let publicAccount: ActingUser;
 
 const asUser = (user: ActingUser) => ({ user, overrideAccess: false as const });
 
-async function actingUser(email: string): Promise<ActingUser> {
-  const { docs } = await payload.find({
-    collection: "users",
-    where: { email: { equals: email } },
-    depth: 0,
-    overrideAccess: true,
-  });
-  const user = docs[0];
-  if (user === undefined) {
-    throw new Error(`seed user ${email} is missing`);
-  }
-  return { ...user, collection: "users" };
-}
+const actingUser = (email: string) => findActingUser(payload, email);
 
 beforeAll(async () => {
   payload = await getPayload({ config });
   await payload.db.migrateFresh({ forceAcceptWarning: true });
   await seed(payload);
-  const settings = await payload.find({
-    collection: "site-settings",
-    depth: 1,
-    overrideAccess: true,
-  });
-  for (const doc of settings.docs) {
-    if (typeof doc.tenant === "object" && doc.tenant !== null) {
-      tenantId[doc.tenant.slug] = doc.tenant.id;
-      settingsId[doc.tenant.slug] = doc.id;
-    }
-  }
+  await loadSiteIds(payload, tenantId, settingsId);
   for (const site of SITES) {
     staff[site] = await actingUser(SEED_STAFF[site].email);
   }

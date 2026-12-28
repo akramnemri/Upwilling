@@ -7,6 +7,7 @@ import { normalizeError } from "../lib/errors";
 import { getLogger, type Logger } from "../lib/logger";
 // Imported directly: core/payload loads every collection, and the worker loads Payload only after checking env.
 import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
+import { deleteOldEvents } from "../modules/analytics/services/retention";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
@@ -103,6 +104,7 @@ async function main(): Promise<void> {
       { name: "rate-limits", run: deleteExpiredRateLimits },
       { name: "old-jobs", run: deleteOldJobs },
       { name: "old-form-submissions", run: deleteOldSubmissions },
+      { name: "old-analytics-events", run: deleteOldEvents },
     ],
     everyMs: MAINTENANCE_EVERY_MS,
   });

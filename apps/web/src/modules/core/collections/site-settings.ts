@@ -1,6 +1,6 @@
 import type { CollectionConfig, TextareaField, TextField } from "payload";
 
-import { SITE_FEATURES, FEATURE_COPY } from "../features/definitions";
+import { FEATURE_COPY, FEATURE_DEFAULTS, SITE_FEATURES } from "../features/definitions";
 import { anyone, hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../access";
 import { revalidateSiteSettingsAfterChange } from "../revalidation/hooks";
 import { refuseSecondDocument } from "./one-per-site";
@@ -146,15 +146,19 @@ export const SiteSettings: CollectionConfig = {
       type: "group",
       admin: {
         description:
-          "Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. " +
+          "Décochez une case pour couper la fonction sur ce site : en général, les visiteurs voient un message à la place. " +
           "Le changement apparaît sur le site à la deuxième visite.",
       },
-      fields: SITE_FEATURES.map((feature) => ({
-        name: feature,
-        label: FEATURE_COPY[feature].label,
-        type: "checkbox" as const,
-        defaultValue: true,
-      })),
+      fields: SITE_FEATURES.map((feature) => {
+        const copy = FEATURE_COPY[feature];
+        return {
+          name: feature,
+          label: copy.label,
+          type: "checkbox" as const,
+          defaultValue: FEATURE_DEFAULTS[feature],
+          ...("help" in copy ? { admin: { description: copy.help } } : {}),
+        };
+      }),
     },
   ],
 };

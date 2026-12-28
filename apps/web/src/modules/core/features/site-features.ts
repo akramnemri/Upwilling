@@ -6,7 +6,7 @@ import { getPayloadClient } from "../../../lib/payload-client";
 import { cacheTag, SITE_SETTINGS_KEY } from "../revalidation/tags";
 import type { TenantSlug } from "../tenancy/hosts";
 import { findTenantId } from "../tenancy/tenant-records";
-import { ALL_FEATURES_ON, featuresFromSettings, type SiteFeatures } from "./definitions";
+import { FEATURE_DEFAULTS, featuresFromSettings, type SiteFeatures } from "./definitions";
 
 /** Safety net, as for pages (ADR-007, Task 3.5b): cached switches are read again at most an hour later. */
 export const SITE_FEATURES_TTL_SECONDS = 3600;
@@ -33,7 +33,7 @@ export async function findSiteFeatures(tenant: TenantSlug): Promise<SiteFeatures
 function logReadFailure(tenant: TenantSlug, error: unknown): void {
   getLogger().error(
     { operation: "features.read", tenant, err: normalizeError(error) },
-    "site features unreadable: every feature stays on",
+    "site features unreadable: each switch falls back to its default",
   );
 }
 
@@ -42,8 +42,8 @@ function logReadFailure(tenant: TenantSlug, error: unknown): void {
  * `<site>:site-settings:settings`, which the `site-settings` hook already refreshes through the worker (Task 3.5b).
  * Stale-while-revalidate: the first visit after a change still shows the old state.
  *
- * Fail-open (plan D5): if the database cannot be read and nothing is cached yet, every feature is on. The fallback
- * is returned outside the cache, so a database blip is never kept for an hour; a stale cached value stays served
+ * If the database cannot be read and nothing is cached yet, every switch takes its default (`FEATURE_DEFAULTS`: on for
+ * most, off for the ones that must be turned on explicitly). The fallback is returned outside the cache, so a database blip is never kept for an hour; a stale cached value stays served
  * while its refresh fails.
  */
 export async function getSiteFeatures(tenant: TenantSlug): Promise<SiteFeatures> {
@@ -54,19 +54,20 @@ export async function getSiteFeatures(tenant: TenantSlug): Promise<SiteFeatures>
     })();
   } catch (error) {
     logReadFailure(tenant, error);
-    return ALL_FEATURES_ON;
+    return FEATURE_DEFAULTS;
   }
 }
 
 /**
  * The switches as server actions enforce them (plan D6): read from the database at each call, so switching a
- * feature off takes effect at once, even while the page still shows the cached state. Fail-open as well.
+ * feature off takes effect at once, even while the page still shows the cached state. Same defaults when the
+ * database cannot be read.
  */
 export async function currentSiteFeatures(tenant: TenantSlug): Promise<SiteFeatures> {
   try {
     return await findSiteFeatures(tenant);
   } catch (error) {
     logReadFailure(tenant, error);
-    return ALL_FEATURES_ON;
+    return FEATURE_DEFAULTS;
   }
 }
