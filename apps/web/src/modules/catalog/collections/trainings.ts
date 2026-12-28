@@ -1,7 +1,11 @@
 import type { CollectionConfig } from "payload";
 
 import { hiddenFromNonStaff } from "../../core";
-import { revalidateAfterChange, revalidateAfterDelete } from "../../core/payload";
+import {
+  rememberLiveBeforeChange,
+  revalidateAfterChange,
+  revalidateAfterDelete,
+} from "../../core/payload";
 import { catalogStaff, publishedOrCatalogStaff, refuseOtherSites } from "../access";
 import { FORMATS, LEVELS, THEMES, type Choice } from "../definitions";
 import { validateDuration } from "../duration";
@@ -38,6 +42,7 @@ export const Trainings: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [refuseOtherSites],
+    beforeChange: [rememberLiveBeforeChange("trainings")],
     afterChange: [revalidateAfterChange("trainings")],
     afterDelete: [revalidateAfterDelete("trainings")],
   },

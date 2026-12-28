@@ -1,4 +1,9 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, PayloadRequest } from "payload";
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionBeforeChangeHook,
+  PayloadRequest,
+} from "payload";
 
 import type { Page, SiteSetting } from "../../../payload-types";
 import { TENANT_SLUGS, type TenantSlug } from "../tenancy/hosts";
@@ -15,6 +20,9 @@ type TenantRef = Page["tenant"];
 
 /** A document with drafts and its own address on a site: a page, a training, a trainer profile. */
 type PublishedDoc = Pick<Page, "id" | "tenant" | "slug" | "_status">;
+
+/** The collections of such documents. */
+type PublishedCollection = Exclude<RevalidatedCollection, "site-settings">;
 
 /**
  * The site a document belongs to. A system lookup (the hook runs for whoever saved, and the tenant id comes from
@@ -45,7 +53,7 @@ async function siteOf(req: PayloadRequest, tenant: TenantRef): Promise<TenantSlu
 /** Tags of a document as visitors may have seen it: none for one that is not published. */
 async function publishedTags(
   req: PayloadRequest,
-  collection: RevalidatedCollection,
+  collection: PublishedCollection,
   doc: PublishedDoc | undefined,
 ): Promise<string[]> {
   if (doc?._status !== "published") {
@@ -63,17 +71,50 @@ async function queueUnique(req: PayloadRequest, tags: string[]): Promise<void> {
   }
 }
 
+const liveKey = (collection: PublishedCollection, id: PublishedDoc["id"]): string =>
+  `revalidation:live:${collection}:${id}`;
+
+/**
+ * Notes what visitors see before a save, for `revalidateAfterChange`. Payload's `previousDoc` is the latest version:
+ * once a draft is pending on a published document it is that draft, and unpublishing would look like a change
+ * between two drafts that concerns nobody. A system read, inside the request's transaction.
+ */
+export function rememberLiveBeforeChange(
+  collection: PublishedCollection,
+): CollectionBeforeChangeHook<PublishedDoc> {
+  return async ({ data, originalDoc, req }) => {
+    // Latest version published: `previousDoc` already is what visitors see.
+    if (originalDoc !== undefined && originalDoc._status !== "published") {
+      const { docs } = await req.payload.find({
+        collection,
+        where: { id: { equals: originalDoc.id } },
+        draft: false,
+        depth: 0,
+        limit: 1,
+        overrideAccess: true,
+        req,
+      });
+      req.context[liveKey(collection, originalDoc.id)] = docs[0];
+    }
+    return data;
+  };
+}
+
 /**
  * A document published, changed, renamed, moved or unpublished: both what visitors saw before and what they will
  * see now are refreshed. Saving a draft of a document that was never published concerns no visitor.
+ * Goes with `rememberLiveBeforeChange` on the same collection.
  */
 export function revalidateAfterChange(
-  collection: RevalidatedCollection,
+  collection: PublishedCollection,
 ): CollectionAfterChangeHook<PublishedDoc> {
   return async ({ doc, previousDoc, req }) => {
+    const key = liveKey(collection, doc.id);
+    const live = req.context[key] as PublishedDoc | undefined;
+    delete req.context[key];
     await queueUnique(req, [
       // Empty on creation (Payload passes an empty object, never undefined).
-      ...(await publishedTags(req, collection, previousDoc)),
+      ...(await publishedTags(req, collection, live ?? previousDoc)),
       ...(await publishedTags(req, collection, doc)),
     ]);
     return doc;
@@ -81,7 +122,7 @@ export function revalidateAfterChange(
 }
 
 export function revalidateAfterDelete(
-  collection: RevalidatedCollection,
+  collection: PublishedCollection,
 ): CollectionAfterDeleteHook<PublishedDoc> {
   return async ({ doc, req }) => {
     await queueUnique(req, await publishedTags(req, collection, doc));
@@ -89,6 +130,7 @@ export function revalidateAfterDelete(
   };
 }
 
+export const rememberLivePageBeforeChange = rememberLiveBeforeChange("pages");
 export const revalidatePageAfterChange = revalidateAfterChange("pages");
 export const revalidatePageAfterDelete = revalidateAfterDelete("pages");
 

@@ -1,7 +1,11 @@
 import type { CollectionConfig } from "payload";
 
 import { hiddenFromNonStaff } from "../../core";
-import { revalidateAfterChange, revalidateAfterDelete } from "../../core/payload";
+import {
+  rememberLiveBeforeChange,
+  revalidateAfterChange,
+  revalidateAfterDelete,
+} from "../../core/payload";
 import { catalogStaff, publishedOrCatalogStaff, refuseOtherSites } from "../access";
 import { simpleTextEditor, slugField } from "./fields";
 
@@ -33,6 +37,7 @@ export const TrainerProfiles: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [refuseOtherSites],
+    beforeChange: [rememberLiveBeforeChange("trainer-profiles")],
     afterChange: [revalidateAfterChange("trainer-profiles")],
     afterDelete: [revalidateAfterDelete("trainer-profiles")],
   },

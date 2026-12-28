@@ -514,4 +514,34 @@ describe("cache refresh after an edit", () => {
       },
     ]);
   });
+
+  it("withdraws a training or a trainer at once, even with a pending draft", async () => {
+    const training = await payload.create({
+      collection: "trainings",
+      data: trainingData("retrait-avec-brouillon"),
+      ...asUser(staff.upwilling),
+    });
+    const trainer = await payload.create({
+      collection: "trainer-profiles",
+      data: { ...profileData("retrait-profil", tenantId.upwilling), _status: "published" },
+      ...asUser(staff.upwilling),
+    });
+    for (const [collection, id, slug] of [
+      ["trainings", training.id, training.slug],
+      ["trainer-profiles", trainer.id, trainer.slug],
+    ] as const) {
+      const target = { collection, id, ...asUser(staff.upwilling) };
+      await payload.update({ ...target, data: { _status: "draft" }, draft: true });
+      await payload.delete({ collection: "payload-jobs", where: {}, overrideAccess: true });
+      await payload.update({ ...target, data: { _status: "draft" } });
+      const jobs = await payload.find({
+        collection: "payload-jobs",
+        depth: 0,
+        overrideAccess: true,
+      });
+      expect(jobs.docs.map((job) => (job.input as { tags: string[] }).tags)).toEqual([
+        [`upwilling:${collection}:${slug}`, `upwilling:${collection}:*`],
+      ]);
+    }
+  });
 });
