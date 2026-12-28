@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — all M5 features merged; the launch (5.9) needs the supervisor and the PO;
-next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
+Updated: 2026-12-28 by Claude (coordinating session — launch preparation (5.9a), company orders (7.1) and course authoring (8.1)
+merged; the launch itself (5.9) needs the supervisor and the PO; server move **postponed**.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,7 +13,7 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **One migration PR at a time** (none open now; 7.1 or 8.1 next): after each merge the others update from
+- **One migration PR at a time** (none open now; 7.2 and 8.2 will each bring one): after each merge the others update from
   `develop` and regenerate theirs, so that it stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -86,12 +86,14 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `d625b40` (2026-12-28, PR #86).
+- `develop` = `6841cf7` (2026-12-28, PR #91), plus this update.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
-- **M5:** 5.1–5.8 merged; membership, donations and audience measurement are off by default. Left: 5.9, the launch. Its code side
-  (5.9a: security and accessibility review, list of placeholders, launch runbook) needs nobody. Monthly donations: a later task.
+- **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
+  `docs/progress/launch-careerboost-review.md`; the steps are in `docs/runbooks/launch-careerboost.md`. Monthly donations: later.
 - **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
+- **M7:** 7.1 merged for companies, off by default. Individuals wait for the lawyer. 7.2 under way, 7.3–7.5 not started.
+- **M8:** 8.1 merged (authoring in the admin only; nothing public). 8.2–8.5 not started.
 - **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
   restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
@@ -317,6 +319,15 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
   tests only. ADR-031.
 - 5.6, part B, and 5.8c — Donation receipt and email; memberships counted (CB-04, DA-01) — merged 2026-12-28 (PR #86, `d625b40`),
   manual test by the agent passed, including `/don` under production settings on the laptop. 5.6 and 5.8 complete.
+- 7.1 — Company orders for public sessions, paid by card, off by default (AC-03) — merged 2026-12-28 (PR #89, `3dfc293`), manual test
+  by the agent passed on the simulator (last seats wanted by three companies at once, late payment, cancelled session). ADR-032.
+- 5.9a — Launch preparation, code side — merged 2026-12-28 (PR #88, `8ddc4de`), manual test by the agent passed. Content-Security-Policy
+  on every page, access matrix test over every collection, editing locks closed to public accounts, both site addresses given
+  to the worker (without them every membership receipt email would have failed), launch runbook and review.
+- 8.1 — Courses, modules, lessons and private files, written in the admin (AC-13) — merged 2026-12-28 (PR #90, `1903726`), manual
+  test by the agent passed. ADR-033. It also corrects the rollback of two older migrations.
+- (launch review, R1) — One login per site instead of a cookie for all of `.upwilling.fr` — merged 2026-12-28 (PR #91, `6841cf7`), manual
+  test by the agent passed on the three addresses. ADR-006, last update.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -553,6 +564,9 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
 - ADR-030 — Payment receipts (5.5): one yearly series for the association (`CB-2026-0001`), a stored PDF that never changes, attached
   to the order; not a tax receipt. Provisional, for the PO and the accountant.
 - ADR-031 — Donations **without an account** (supervisor, 2026-12-28). Monthly donations are out of 5.6: a separate, later task.
+- ADR-032 — Company orders (7.1): buyer's account required, 20 seats and 60 minutes at most, all the seats or none; refunds by hand in
+  Stripe. Provisional.
+- ADR-033 — Online courses (8.1): a course is published as a whole; trainers write drafts of their own courses only. 034 and 035 are reserved (7.2, 8.2).
 - Payments, memberships and donations alike, are refused in production until the association's name, address and registration
   number are entered.
 
@@ -641,6 +655,12 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
   payment page closed by us is announced as `expired` (`docs/integrations/stripe.md`).
 - Supervisor: start recette again (`docker start`, database first), then **copy the new `Caddyfile.funnel`** to the laptop's funnel
   folder and reload Caddy: without it, the live preview (5.1) stays empty on recette.
+- Supervisor, before Career Boost opens (launch review): a public R2 address for images (R2), trying the restore procedure for
+  production (R4), Cloudflare Access in front of the admin (R6). The login cookie (R1) is settled: one login per site.
+- Supervisor, on recette: give existing trainer accounts the academy as their site, or they see no course (8.1).
+- PO, accountant, lawyer, **before company orders open** (7.1): the nine questions of PR #89, above all VAT, refunds, limits, and whether a
+  sole trader paying for their own training is a company. With the real Stripe account: cards only, and resuming an open page.
+- PO (8.1): publish a whole course or lesson by lesson; may editors see courses; may managers assign trainers; video providers.
 - PO: validated legal texts and the logo files for the sharing images (5.2); the questions in `docs/sessions.md` (6.2) and
   `docs/requests.md` (6.3); the academy's terms of sale, disability contact and results indicators (6.4, brief 12, 22, 23).
 - PO, accountant, lawyer: the questions in `docs/phase0/po-legal-brief.md` (VAT, invoice wording, payment by individuals,
@@ -698,9 +718,9 @@ next: 5.9a, 7.1 and 8.1, proposed to the supervisor; server move **postponed**.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Supervisor: start the three proposed sessions, or some of them: 5.9a (launch preparation, code side), 8.1 (courses and lessons)
-   and 7.1 (orders by companies). 7.1 and 8.1 follow the provisional choices of `docs/phase0/synthesis.md`.
-2. 5.9 itself (server, domain, Stripe, texts, go-live) needs the supervisor and the PO.
+1. Under way in their own sessions: 7.2 (promo codes, member and group prices) and launch points R2 and R4. Proposed: 8.2
+   (learner enrolment and access). ADR numbers: 034 for 7.2, 035 for 8.2.
+2. The launch (5.9): supervisor and PO, with the runbook and the review.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.

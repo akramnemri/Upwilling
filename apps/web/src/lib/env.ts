@@ -93,9 +93,9 @@ const envSchema = z
     SMTP_PASSWORD: z.string().optional(),
     EMAIL_FROM_ADDRESS: z.email().optional(),
     EMAIL_FROM_NAME: z.string().default("UpWilling"),
-    // Domain of the session cookie (ADR-006, Task 3.4b), so one login works on both sites. Unset means host-only
-    // (local: each *.localhost host keeps its own session). Production: `.upwilling.fr`; recette (test phase,
-    // ADR-025): the tailnet's `ts.net` domain, which browsers treat as a registrable domain.
+    // Domain of the session cookie (ADR-006). Unset means host-only: each site and the admin keep their own session,
+    // and no other server under the same domain receives it. Unset locally and in production; recette may share it
+    // on the tailnet's `ts.net` domain (ADR-025), which browsers treat as a registrable domain.
     AUTH_COOKIE_DOMAIN: z
       .string()
       .regex(/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/, "must be a domain such as .upwilling.fr")
@@ -200,18 +200,6 @@ const envSchema = z
         code: "custom",
         path: ["ADMIN_URL"],
         message: "is missing (required when APP_ROLE is cms outside local)",
-      });
-    }
-    // ADR-006: in production one session serves both sites and the admin.
-    if (
-      env.DEPLOY_ENV === "production" &&
-      (env.APP_ROLE === "web" || env.APP_ROLE === "cms") &&
-      env.AUTH_COOKIE_DOMAIN === undefined
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["AUTH_COOKIE_DOMAIN"],
-        message: "is missing (required in production for web and cms, ADR-006)",
       });
     }
     // ADR-008: production media live on R2. A production cms without it would write uploads into its own
