@@ -10,6 +10,7 @@ import { SEED_ADMIN, SEED_PUBLIC, SEED_STAFF, SEED_TRAINER, seed } from "../../s
 import { startStripeSimulator, type StripeSimulator } from "../../scripts/stripe-simulator";
 import { withErrorHandling } from "../../src/lib/http/route-handler";
 import { processStripeEvent } from "../../src/modules/commerce/jobs/process-stripe-event";
+import { PAYMENTS_QUEUE } from "../../src/modules/commerce/jobs/queue";
 import { handleStripeWebhook } from "../../src/modules/commerce/server/stripe-webhook";
 import { openPaymentPage } from "../../src/modules/commerce/services/checkout";
 import { anonymizeOrders, exportOrders } from "../../src/modules/commerce/services/data-requests";
@@ -69,7 +70,7 @@ const place = (site: Site = "upwilling", overrides: Partial<NewOrder> = {}) =>
   placeOrder(payload, siteOf(site), newOrder(overrides));
 const reload = (order: Order) =>
   payload.findByID({ collection: "orders", id: order.id, depth: 0, overrideAccess: true });
-const runJobs = () => payload.jobs.run({ limit: 100 });
+const runJobs = () => payload.jobs.run({ queue: PAYMENTS_QUEUE, limit: 100 });
 const count = async (collection: "stripe-events" | "payload-jobs") =>
   (await payload.count({ collection, overrideAccess: true })).totalDocs;
 

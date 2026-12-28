@@ -11,18 +11,18 @@ import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
 import { createMaintenance } from "./maintenance";
-import { createJobRunner } from "./run-jobs";
+import { createJobRunner, WORKER_QUEUES } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
 
 /**
  * Worker container entry point (`APP_ROLE=worker`, 01_ARCHITECTURE.md §5.3, ADR-007), bundled with Payload
  * into `dist/worker.mjs` (scripts/bundle-entries.mjs). It never serves HTTP.
  *
- * Every 10 seconds: write the heartbeat (Docker healthcheck), then run the jobs that are due (Task 3.4a:
- * emails). A job in progress always finishes before a SIGTERM stops the loop; a clean stop exits with code 0.
+ * Every 10 seconds: write the heartbeat (Docker healthcheck), then run the jobs that are due, payments first
+ * (run-jobs.ts). The next pass starts at once when this one was full. A job in progress always finishes before a
+ * SIGTERM stops the loop; a clean stop exits with code 0.
  */
 const OPERATION = "worker.loop";
-const JOBS_PER_PASS = 5;
 /** Housekeeping (Tasks 3.4d, 3.5a): once a day is plenty for hour-long windows and a 90-day retention. */
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
 /** Seats kept past their payment deadline go to the waitlist (Task 6.2): late by a minute at most. */
@@ -95,7 +95,7 @@ async function main(): Promise<void> {
   }
 
   const loadPayload = createPayloadLoader(logger);
-  const runDueJobs = createJobRunner({ loadPayload, logger, limit: JOBS_PER_PASS });
+  const runDueJobs = createJobRunner({ loadPayload, logger, queues: WORKER_QUEUES });
   const runMaintenanceIfDue = createMaintenance({
     loadPayload,
     logger,
@@ -121,8 +121,9 @@ async function main(): Promise<void> {
       logger.debug("worker heartbeat");
       // Before the jobs: the emails it queues leave in the same pass.
       await expireReservationsIfDue();
-      await runDueJobs();
+      const workLeft = await runDueJobs();
       await runMaintenanceIfDue();
+      return workLeft;
     },
   });
   logger.info("worker stopped");
