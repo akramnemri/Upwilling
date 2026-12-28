@@ -68,6 +68,8 @@ describe("seed", () => {
       "catalogue",
       "redirect:careerboost",
       "news",
+      "documents:careerboost",
+      "bureau:careerboost",
     ]);
     expect((await seed(payload)).created).toEqual([]);
 

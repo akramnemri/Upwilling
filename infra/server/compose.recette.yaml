@@ -64,11 +64,14 @@ services:
       STRIPE_SECRET_KEY__CAREERBOOST: ${STRIPE_SECRET_KEY__CAREERBOOST:-}
       # The site serves the files uploaded in the admin (Task 5.1), read-only.
       MEDIA_DIR: /data/media
+      # The association's official documents (Task 5.7, ADR-029): read-only, and only on this site.
+      DOCUMENTS_DIR: /data/documents
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - media:/data/media:ro
+      - documents:/data/documents:ro
     mem_limit: 320m
     networks:
       default: {}
@@ -94,11 +97,14 @@ services:
       STRIPE_WEBHOOK_SECRET__CAREERBOOST: ${STRIPE_WEBHOOK_SECRET__CAREERBOOST:-}
       # Uploads stay on the media volume until R2 exists (ADR-008 exception for recette, Task 3.1b).
       MEDIA_DIR: /data/media
+      # Official documents, private ones included (Task 5.7, ADR-029).
+      DOCUMENTS_DIR: /data/documents
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - media:/data/media
+      - documents:/data/documents
     mem_limit: 320m
     networks:
       default: {}
@@ -213,5 +219,7 @@ volumes:
   postgres-data: {}
   # Uploaded media (synthetic only) until R2 exists. Not backed up: recette data is disposable.
   media: {}
+  # Official documents (synthetic only) until the private bucket exists (ADR-029). Not backed up either.
+  documents: {}
   # Recette's caught emails (Task 3.4a). Disposable.
   mailpit-data: {}

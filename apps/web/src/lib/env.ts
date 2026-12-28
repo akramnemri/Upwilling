@@ -74,6 +74,8 @@ const envSchema = z
     PAYLOAD_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
     // Folder for uploaded media when R2 is not configured (ADR-008 update, Task 3.1).
     MEDIA_DIR: z.string().optional(),
+    // Folder for the association's official documents, private ones included (ADR-029, Task 5.7).
+    DOCUMENTS_DIR: z.string().optional(),
     // Cloudflare R2 (ADR-008): all four or none. None means media stay in MEDIA_DIR.
     R2_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
     R2_ACCESS_KEY_ID: z.string().optional(),

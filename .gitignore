@@ -72,3 +72,5 @@ desktop.ini
 
 # Uploaded media when R2 is not configured (Task 3.1, ADR-008).
 /apps/web/media/
+# Official documents, private ones included (Task 5.7, ADR-029).
+/apps/web/documents/

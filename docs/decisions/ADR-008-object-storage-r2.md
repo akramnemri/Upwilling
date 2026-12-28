@@ -56,3 +56,8 @@ No foreseen trigger.
 - **Open for production**: only `cms` has the R2 credentials, so the sites cannot serve R2 files yet. Recommended before
   a page with images goes live: a public R2 domain, with the file addresses pointing to it (no credentials in the web
   containers). Needs the Cloudflare account (human).
+
+## Update 2026-12-28 — Task 5.7: first private files
+
+The official documents are the first private files. Until the private bucket exists they follow ADR-029: a folder
+(`DOCUMENTS_DIR`) apart from the public media, checked at each download; production refuses uploads.

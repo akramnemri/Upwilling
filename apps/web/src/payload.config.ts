@@ -53,6 +53,7 @@ import {
   Users,
 } from "./modules/core/payload";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
+import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
@@ -61,6 +62,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const settings = getPayloadSettings();
 const mediaUpload = typeof Media.upload === "object" ? Media.upload : {};
+const documentsUpload =
+  typeof OfficialDocuments.upload === "object" ? OfficialDocuments.upload : {};
 
 /**
  * Payload CMS (Task 3.1). One configuration for the whole application; collections live in their module
@@ -137,6 +140,8 @@ export default buildConfig({
     StripeEvents,
     CommerceSettings,
     AnalyticsEvents,
+    // Private unless published: a folder of their own, never the public media one (ADR-029).
+    { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -235,6 +240,10 @@ export default buildConfig({
         [CommerceSettings.slug]: { isGlobal: true },
         // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
         [AnalyticsEvents.slug]: {},
+        // Association only (Task 5.7): the collection's own access refuses everybody but its managers.
+        [OfficialDocuments.slug]: {
+          accessResultOverride: visitorAccessForNonStaff(PUBLIC_DOCUMENTS),
+        },
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,
