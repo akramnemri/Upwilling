@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { AnalyticsEvents } from "./modules/analytics/payload";
 import {
   ownReservationsOnAnySite,
   PublicSessions,
@@ -144,6 +145,7 @@ export default buildConfig({
     CommerceSettings,
     MembershipPlans,
     Memberships,
+    AnalyticsEvents,
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -249,6 +251,8 @@ export default buildConfig({
         // Association only (Task 5.5): the collections' own access refuses the academy's staff.
         [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },
         [Memberships.slug]: { accessResultOverride: ownMembershipsOnAnySite },
+        // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
+        [AnalyticsEvents.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

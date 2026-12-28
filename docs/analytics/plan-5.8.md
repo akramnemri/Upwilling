@@ -1,6 +1,6 @@
 # Plan for Task 5.8: analytics (DA-01, DA-06)
 
-Draft of 2026-12-28. No code exists yet. Read first: [ADR-028](../decisions/ADR-028-analytics-own-counters.md),
+Draft of 2026-12-28. Part 5.8a is built ([module page](../modules/analytics.md)). Read first: [ADR-028](../decisions/ADR-028-analytics-own-counters.md),
 [events](events.md), [CNIL self-assessment](cnil-self-assessment.md). Choices marked "default" are provisional.
 
 ## Goal
@@ -13,8 +13,8 @@ Draft of 2026-12-28. No code exists yet. Read first: [ADR-028](../decisions/ADR-
 
 | Part | Content | Depends on |
 |---|---|---|
-| 5.8a | `analytics` module, `analytics_events` table, events for the two forms, daily deletion | 5.4 (merged) |
-| 5.8b | Page counters, switch, opposition button, report in the admin | 5.8a; privacy page (5.2) for the button's final place |
+| 5.8a | `analytics` module, `analytics_events` table, the switch, events for the two forms, daily deletion | 5.4 (merged) |
+| 5.8b | Page counters, opposition button, report in the admin | 5.8a; privacy page (5.2) for the button's final place |
 | 5.8c | Membership and donation events | 5.5 and 5.6 |
 
 ## Design
@@ -90,7 +90,8 @@ message is still saved.
 - Existing switches count as "on" when a value is missing. **This one must do the opposite**: off by default, and off if
   the settings cannot be read.
 - Off removes the component from pages, and the handler drops anything still arriving from pages already open.
-- Default: it does not stop server events, which are part of our own records.
+- It also stops server events: nothing at all is recorded until a site turns it on (decided 2026-12-28; the draft said
+  the opposite). Built in 5.8a.
 
 ### Deletion after 13 months (default)
 

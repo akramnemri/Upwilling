@@ -45,6 +45,7 @@ Versions checked against the installed docs and source: Next.js 16.4.6 (`node_mo
 `server/web/spec-extension/unstable-cache.js`), Payload 3.94.2.
 
 Findings that shaped the design:
+
 - The app does not enable Cache Components (`cacheComponents`), so `'use cache'` / `cacheTag` are not available. The
   "previous model" applies: `unstable_cache(fn, keyParts, { tags, revalidate })`, invalidated with
   `revalidateTag(tag, profile)`. `unstable_cache` is not deprecated in 16.4.6; the docs still recommend it for
@@ -58,6 +59,7 @@ Findings that shaped the design:
 - In `next dev`, a request with `Cache-Control: no-cache` (a hard reload) bypasses the data cache.
 
 Decisions (plan, supervisor "Go, defaults"):
+
 - D1 Data cache in each web container (Next.js' default cache handler: memory plus `.next/cache`, a tmpfs in the
   stacks, so empty after a restart). Pages stay rendered per request. A full-page cache (Cache Components or a
   per-site route segment) is left for the page builder (M5).
@@ -84,6 +86,7 @@ Decisions (plan, supervisor "Go, defaults"):
 Built on the 3.5b cache; no new API. Next.js 16.4.6 and Payload 3.94.2 unchanged.
 
 Decisions (plan, supervisor "Go, defaults"):
+
 - D1 Two switches now: `signUp` (« Inscriptions ouvertes », the first real kill switch) and `demoSection` (the
   roadmap's demo: the contact block of the home page). Checkout, membership, donations and forms get theirs when
   they are built (01_ARCHITECTURE.md §10.7). Defined in `core/features/definitions.ts`.
@@ -102,3 +105,31 @@ Decisions (plan, supervisor "Go, defaults"):
 - D7 Migration `20261210_162953_site_features` (two boolean columns, `DEFAULT true` fills existing rows). No new
   dependency. The sign-up page lost `force-dynamic` (it would turn the data cache off); it still renders per
   request through the Host header.
+
+## Update 2026-12-28 — Task 5.8a: switches that are off by default
+
+Changes D2 and D5 above for the switches that need it; the existing ones behave as before.
+
+- `FEATURE_DEFAULTS` (`core/features/definitions.ts`) holds one default per switch. It decides for a missing value,
+  `null`, a missing document, settings that cannot be read, and the checkbox of a new document.
+- `true` is the fail-open rule above. `false` means **off unless explicitly on**, for what must never start by itself.
+  First use: « Mesure d'audience ».
+- To add one: the name in `SITE_FEATURES`, its default, its texts in `FEATURE_COPY`, a line in `featuresFromSettings`, and a
+  migration (`DEFAULT false` fills the existing rows).
+
+## Update 2026-12-28 — a queue for payments
+
+Measured on simulated payments: the worker took 5 jobs, then waited 10 seconds even when more were due, and failing
+page refreshes went ahead of payment events in the shared queue. In a burst, a payment was applied 28 seconds after
+its event. Checked in Payload's docs (Jobs Queue, Queues) and the source of the installed 3.94.2.
+
+- Payment events go to their own queue, `payments`. At each pass the worker runs `payments` first (up to 5 jobs), then
+  `default` (up to 5): emails, page refreshes and everything queued without a name. Payload gives no priority between
+  queues, so the order is ours: `WORKER_QUEUES` in `src/jobs/run-jobs.ts`. **A queue missing from that list never runs.**
+- A pass that filled either limit is followed at once by the next one; otherwise the worker waits 10 seconds as before.
+  A failed job waits for its retry time and Payload leaves it out until then, so delayed retries cause no busy loop. While
+  the database is down, the worker waits too.
+- What remains: a payment that arrives during a pass waits for the end of that pass (about 5 seconds if page refreshes
+  time out, more with a very slow mail server), or for the next pass within 10 seconds when the worker is idle.
+- No migration: the queue's name is a value in an existing column. Payment events stored before the update stay in
+  `default` and still run. « Tâches de fond » lists both queues.

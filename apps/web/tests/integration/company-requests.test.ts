@@ -13,8 +13,8 @@ import {
 import { deleteOldSubmissions } from "../../src/modules/forms/services/retention";
 import { storeSubmission } from "../../src/modules/forms/services/submissions";
 import config from "../../src/payload.config";
-import type { User } from "../../src/payload-types";
 import { buildPerson } from "../factories/person";
+import { type ActingUser, findActingUser, type Site } from "./support";
 
 // In-company training requests (Task 6.3, AC-07) against a real database. What every public form shares (anti-bot,
 // switch, duplicates, transaction) is covered by forms.test.ts.
@@ -24,9 +24,6 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: vi.fn() }));
 vi.stubGlobal("fetch", () => Promise.resolve(Response.json({ success: true })));
-
-type Site = "upwilling" | "careerboost";
-type ActingUser = User & { collection: "users" };
 
 const PUBLISHED = "linux-embarque-bases";
 const DRAFT = SEED_TRAININGS.find(({ status }) => status === "draft")?.slug ?? "";
@@ -46,19 +43,7 @@ const users = {} as Record<
 
 const asUser = (user: ActingUser) => ({ user, overrideAccess: false as const });
 
-async function actingUser(email: string): Promise<ActingUser> {
-  const { docs } = await payload.find({
-    collection: "users",
-    where: { email: { equals: email } },
-    depth: 0,
-    overrideAccess: true,
-  });
-  const user = docs[0];
-  if (user === undefined) {
-    throw new Error(`user ${email} is missing`);
-  }
-  return { ...user, collection: "users" };
-}
+const actingUser = (email: string) => findActingUser(payload, email);
 
 async function newStaff(email: string, site: Site, role: "editor" | "manager") {
   await payload.create({

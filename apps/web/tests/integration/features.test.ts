@@ -69,13 +69,15 @@ const setFeatures = (site: Site, features: Record<string, boolean>, user: Acting
   });
 
 describe("per-site kill switches", () => {
-  it("are all on for a site whose settings never mentioned them", async () => {
+  it("have their default for a site whose settings never mentioned them", async () => {
     for (const site of ["upwilling", "careerboost"] as const) {
       expect(await findSiteFeatures(site)).toEqual({
         signUp: true,
         demoSection: true,
         forms: true,
         seatBooking: true,
+        audienceMeasurement: false,
+        membership: false,
       });
     }
   });
@@ -87,18 +89,24 @@ describe("per-site kill switches", () => {
       demoSection: false,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
     expect(await currentSiteFeatures("upwilling")).toEqual({
       signUp: false,
       demoSection: false,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
     expect(await findSiteFeatures("careerboost")).toEqual({
       signUp: true,
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
 
     await setFeatures("upwilling", { signUp: true, demoSection: true }, staff.upwilling);
@@ -107,6 +115,8 @@ describe("per-site kill switches", () => {
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
   });
 
@@ -135,10 +145,12 @@ describe("per-site kill switches", () => {
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
   });
 
-  it("stay on when a site has no settings document (fail-open)", async () => {
+  it("have their default when a site has no settings document", async () => {
     // Recette never ran the seed: a site may have no settings. Deleted as the system (visitors and staff cannot).
     await payload.delete({
       collection: "site-settings",
@@ -150,12 +162,16 @@ describe("per-site kill switches", () => {
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
     expect(await currentSiteFeatures("careerboost")).toEqual({
       signUp: true,
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
   });
 });

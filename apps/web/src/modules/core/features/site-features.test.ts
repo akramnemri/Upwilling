@@ -39,6 +39,8 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -58,13 +60,15 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
     ]);
   });
 
-  it("keeps every feature on when the database cannot be read (fail-open)", async () => {
+  it("gives every switch its default when the database cannot be read", async () => {
     find.mockRejectedValue(new Error("database down"));
     expect(await getSiteFeatures("upwilling")).toEqual({
       signUp: true,
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
   });
 });
@@ -77,17 +81,21 @@ describe("currentSiteFeatures (server actions)", () => {
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
     expect(cacheCalls).toEqual([]);
   });
 
-  it("keeps every feature on when the database cannot be read (fail-open)", async () => {
+  it("gives every switch its default when the database cannot be read", async () => {
     find.mockRejectedValue(new Error("database down"));
     expect(await currentSiteFeatures("upwilling")).toEqual({
       signUp: true,
       demoSection: true,
       forms: true,
       seatBooking: true,
+      audienceMeasurement: false,
+      membership: false,
     });
   });
 });
