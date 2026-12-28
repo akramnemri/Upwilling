@@ -52,6 +52,7 @@ type Session = {
   successUrl: string;
   cancelUrl: string;
   createdAt: number;
+  expiresAt: number;
   message: string | null;
 };
 
@@ -70,6 +71,7 @@ const isAction = (value: string | null): value is Action =>
 const MAX_BODY_BYTES = 100_000;
 const WEBHOOK_ATTEMPTS = 3;
 const SESSION_SECONDS = 24 * 60 * 60;
+const MIN_SESSION_SECONDS = 30 * 60;
 
 class SimulatorError extends Error {
   readonly status: number;
@@ -91,6 +93,7 @@ const SIMPLE_PARAMETERS = new Set([
   "client_reference_id",
   "success_url",
   "cancel_url",
+  "expires_at",
 ]);
 const METADATA = /^metadata\[([^\]]+)\]$/;
 const LINE =
@@ -154,6 +157,13 @@ function newSession(account: SimulatedAccount, params: URLSearchParams): Session
   if (others.length > 0) {
     throw badParameter("All line items must have the same currency.");
   }
+  const createdAt = Math.floor(Date.now() / 1000);
+  const expiresAt = params.has("expires_at")
+    ? requiredInteger(params, "expires_at", 0)
+    : createdAt + SESSION_SECONDS;
+  if (expiresAt < createdAt + MIN_SESSION_SECONDS || expiresAt > createdAt + SESSION_SECONDS) {
+    throw badParameter("expires_at must be between 30 minutes and 24 hours from now.");
+  }
   return {
     id: `cs_test_sim${randomUUID().replaceAll("-", "")}`,
     account,
@@ -167,7 +177,8 @@ function newSession(account: SimulatedAccount, params: URLSearchParams): Session
     metadata,
     successUrl: requiredUrl(params, "success_url"),
     cancelUrl: requiredUrl(params, "cancel_url"),
-    createdAt: Math.floor(Date.now() / 1000),
+    createdAt,
+    expiresAt,
     message: null,
   };
 }
@@ -267,7 +278,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
     success_url: session.successUrl,
     cancel_url: session.cancelUrl,
     created: session.createdAt,
-    expires_at: session.createdAt + SESSION_SECONDS,
+    expires_at: session.expiresAt,
     url: session.status === "open" ? `${origin}/pay/${session.id}` : null,
   });
 
@@ -338,6 +349,16 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
     underWay.add(running);
   }
 
+  /** Reads a session, closing it first if its time is over. Stripe does that by itself; here, when somebody looks. */
+  function findSession(id: string): Session | undefined {
+    const session = sessions.get(id);
+    if (session?.status === "open" && Date.now() / 1000 >= session.expiresAt) {
+      session.status = "expired";
+      inBackground(() => deliver(session, "expired"));
+    }
+    return session;
+  }
+
   /** Applies the tester's choice; gives the address to send them to, or null to stay on the page. */
   function apply(session: Session, action: Action): string | null {
     if (action === "decline") {
@@ -346,7 +367,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
       return null;
     }
     if (action === "abandon") {
-      // Stripe sends this 24 hours after an unpaid page was opened; here, at once.
+      // Stripe sends this when the time of an unpaid page is over; here, at once.
       session.status = "expired";
       inBackground(() => deliver(session, "expired"));
       return session.cancelUrl;
@@ -415,7 +436,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
     }
     const closeId = /^POST \/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(route)?.[1];
     if (closeId !== undefined) {
-      const session = sessions.get(closeId);
+      const session = findSession(closeId);
       if (session === undefined || session.account !== accountOf(request)) {
         throw new SimulatorError(404, "invalid_request_error", "No such checkout.session.");
       }
@@ -429,7 +450,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
     }
     const readId = /^GET \/v1\/checkout\/sessions\/(\w+)$/.exec(route)?.[1];
     if (readId !== undefined) {
-      const session = sessions.get(readId);
+      const session = findSession(readId);
       if (session === undefined || session.account !== accountOf(request)) {
         throw new SimulatorError(404, "invalid_request_error", "No such checkout.session.");
       }
@@ -437,7 +458,7 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
       return;
     }
     const [, method, payId = ""] = /^(GET|POST) \/pay\/(\w+)$/.exec(route) ?? [];
-    const session = sessions.get(payId);
+    const session = findSession(payId);
     if (method === undefined || session === undefined) {
       throw new SimulatorError(404, "invalid_request_error", `Unknown address: ${route}`);
     }

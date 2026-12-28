@@ -105,6 +105,19 @@ export function normalizeError(error: unknown, depth = 0): NormalizedError {
   return normalized;
 }
 
+/**
+ * What kind of failure it was, without its message: for operations on personal data, where the message may hold some (a failed
+ * SQL insert quotes its parameters).
+ */
+export function errorKinds(error: unknown): { name: string; code?: string }[] {
+  const kinds: { name: string; code?: string }[] = [];
+  for (let e = error; e instanceof Error && kinds.length <= MAX_CAUSE_DEPTH; e = e.cause) {
+    const code: unknown = "code" in e ? e.code : undefined;
+    kinds.push({ name: e.name, ...(typeof code === "string" ? { code } : {}) });
+  }
+  return kinds;
+}
+
 function describeNonError(value: unknown): string {
   if (typeof value === "string") {
     return value;

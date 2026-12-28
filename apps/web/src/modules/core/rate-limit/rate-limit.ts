@@ -36,6 +36,10 @@ export const RATE_LIMITS = {
   seatReservation: { name: "seat-reservation:ip", limit: 20, windowMs: HOUR },
   // Task 5.5: each attempt may open a payment page at Stripe.
   membershipPayment: { name: "membership-payment:ip", limit: 20, windowMs: HOUR },
+  // Task 5.6: pages of small amounts attract people testing stolen cards. The second one counts the whole site (its subject is
+  // the site): a brake for an attack from many addresses, at the price of closing donations until the hour ends.
+  donationPayment: { name: "donation-payment:ip", limit: 5, windowMs: HOUR },
+  donationPaymentSite: { name: "donation-payment:site", limit: 60, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;

@@ -30,6 +30,8 @@ under "Allowed properties".
 | `donation_checkout_started` | Our server has created the Stripe Checkout session | Server | `kind`: `one_off` or `recurring` | How many people start giving? | 5.8 (flow: 5.6) |
 | `donation_received` | The verified webhook has recorded a payment | Server | `kind`: `one_off`, `recurring_first` or `recurring_next` | How many gifts, and do recurring ones continue? | 5.8 (flow: 5.6) |
 
+Only `kind: one_off` can be recorded today; the other values come with monthly donations.
+
 `plan` is the technical key of a plan from a fixed list, never its free-text name. Amounts are left out on purpose:
 an exact amount can point to one donor, and totals can be read from the payment records.
 

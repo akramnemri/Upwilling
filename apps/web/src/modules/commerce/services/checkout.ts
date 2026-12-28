@@ -8,11 +8,13 @@ import { findOrder, lockOrder, updateLockedOrder, type CommerceSite } from "./or
 import { paymentUnavailable } from "./stripe-client";
 import { inTransaction } from "./transaction";
 
+const STRIPE_MIN_PAGE_SECONDS = 30 * 60;
+
 /**
  * Opens the hosted payment page for an order and returns its address. Safe to call again: the idempotency key is
  * the order's reference, so Stripe answers with the same page instead of opening a second one. An order has one
- * payment page, valid 24 hours (Stripe's default, also how long Stripe keeps the key); after that the order is
- * abandoned and the customer orders again.
+ * payment page, valid 24 hours (Stripe's default, also how long Stripe keeps the key) or `lifeMinutes`; after that the order
+ * is abandoned and the customer orders again.
  */
 export async function openPaymentPage(
   payload: Payload,
@@ -23,6 +25,11 @@ export async function openPaymentPage(
     /** Absolute addresses on the site. Shown to the customer only: the webhook, never these pages, confirms. */
     successUrl: string;
     cancelUrl: string;
+    /**
+     * A shorter life for the page, counted from the order's creation: a repeated call must send Stripe the same end. Stripe wants
+     * at least 30 minutes left when it opens the page, so allow a few more.
+     */
+    lifeMinutes?: number;
   },
 ): Promise<string> {
   await assertSiteMaySell(payload, site);
@@ -35,6 +42,16 @@ export async function openPaymentPage(
       status: 400,
       context: { reference: order.reference, status: order.status },
     });
+  }
+  let expiresAt: number | undefined;
+  if (args.lifeMinutes !== undefined) {
+    expiresAt = Math.floor(new Date(order.createdAt).getTime() / 1000) + args.lifeMinutes * 60;
+    if (expiresAt - Date.now() / 1000 < STRIPE_MIN_PAGE_SECONDS) {
+      throw new AppError("BAD_REQUEST", "Cette demande est trop ancienne. Merci de recommencer.", {
+        status: 409,
+        context: { reference: order.reference },
+      });
+    }
   }
   // Read back by the webhook: tells which order was paid, and for which site.
   const metadata = { orderReference: order.reference, tenant: site.tenant };
@@ -58,6 +75,7 @@ export async function openPaymentPage(
         })),
         success_url: args.successUrl,
         cancel_url: args.cancelUrl,
+        ...(expiresAt === undefined ? {} : { expires_at: expiresAt }),
       },
       { idempotencyKey: `checkout:${site.tenant}:${order.reference}` },
     );

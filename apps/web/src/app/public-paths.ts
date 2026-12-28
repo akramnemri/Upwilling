@@ -5,7 +5,7 @@ import type { TenantSlug } from "../modules/core";
 import { getSiteFeatures } from "../modules/core/server";
 import { DOCUMENTS_PATH, DOCUMENTS_SITE } from "../modules/documents";
 import { FORM_PATHS, siteOffersForm, type FormKind } from "../modules/forms";
-import { JOIN_PATH, MEMBERSHIP_SITE } from "../modules/membership";
+import { DONATE_PATH, JOIN_PATH, MEMBERSHIP_SITE } from "../modules/membership";
 
 type Entry = { path: string; updatedAt?: string };
 
@@ -19,13 +19,14 @@ export async function listSitemapEntries(tenant: TenantSlug): Promise<Entry[]> {
   const forms = (Object.keys(FORM_PATHS) as FormKind[]).filter((kind) =>
     siteOffersForm(tenant, kind),
   );
-  // Listed only while one can actually join (off by default, Task 5.5).
-  const joining = tenant === MEMBERSHIP_SITE && (await getSiteFeatures(tenant)).membership;
+  // Listed only while one can actually join or give (both off by default, Tasks 5.5, 5.6).
+  const features = tenant === MEMBERSHIP_SITE ? await getSiteFeatures(tenant) : null;
   return [
     ...pages,
     ...[...news, ...catalog].map((path) => ({ path })),
     ...forms.map((kind) => ({ path: FORM_PATHS[kind] })),
-    ...(joining ? [{ path: JOIN_PATH }] : []),
+    ...(features?.membership === true ? [{ path: JOIN_PATH }] : []),
+    ...(features?.donations === true ? [{ path: DONATE_PATH }] : []),
     // The list only, never the files (ADR-029).
     ...(tenant === DOCUMENTS_SITE ? [{ path: DOCUMENTS_PATH }] : []),
   ];

@@ -5,7 +5,9 @@ import { normalizeError } from "../../../lib/errors";
 import { getLogger } from "../../../lib/logger";
 import type { SiteSetting } from "../../../payload-types";
 import { featuresFromSettings, type TenantSlug } from "../../core";
-import { findTenantId } from "../../core/server";
+// Not through core/server: the payment job records events, so this file is part of Payload's configuration and of the
+// worker, where the pages' components and Next.js have no place.
+import { findTenantId } from "../../core/tenancy/tenant-records";
 import {
   ANALYTICS_EVENTS,
   type AnalyticsEvent,
@@ -82,7 +84,7 @@ async function insertIfMeasured(
       occurredAt: eventDay(now).toISOString(),
       properties: keepAllowedProperties(
         ANALYTICS_EVENTS[event.name].properties,
-        "properties" in event ? (event.properties as Record<string, unknown>) : {},
+        "properties" in event ? event.properties : {},
       ),
     },
     req,

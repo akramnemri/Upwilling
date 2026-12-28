@@ -2,7 +2,7 @@
 
 Career Boost only; every page answers 404 on the academy's site. Code: `apps/web/src/modules/membership`. Payments go
 through `commerce` (`docs/modules/commerce.md`) and are **simulated only** until the real Stripe account exists.
-The receipt (PDF and email) is a separate, later PR.
+The receipt (PDF and email) is a separate, later PR. Donations, in the same module: [donations.md](donations.md).
 
 ## Opening it
 

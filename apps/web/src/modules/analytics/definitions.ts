@@ -11,6 +11,8 @@ type AllowedValue = string | boolean;
 export const ANALYTICS_EVENTS = {
   volunteer_application_received: { label: "Candidature bénévole reçue", properties: {} },
   contact_message_received: { label: "Message de contact reçu", properties: {} },
+  donation_checkout_started: { label: "Don commencé", properties: { kind: ["one_off"] } },
+  donation_received: { label: "Don reçu", properties: { kind: ["one_off"] } },
 } as const satisfies Record<
   string,
   { label: string; properties: Readonly<Record<string, readonly AllowedValue[]>> }

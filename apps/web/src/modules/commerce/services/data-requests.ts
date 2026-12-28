@@ -29,6 +29,22 @@ export async function exportOrders(
   return docs;
 }
 
+async function eraseIfNeverPaid(
+  payload: Payload,
+  tenantId: number,
+  reference: string,
+): Promise<boolean> {
+  return inTransaction(payload, async (req) => {
+    // The state is read under the lock: a late payment may be turning this order into an accounting record.
+    const order = await lockOrder(req, tenantId, reference);
+    if (!NEVER_PAID.includes(order.status)) {
+      return false;
+    }
+    await updateLockedOrder(req, order, { customerName: null, customerEmail: null });
+    return true;
+  });
+}
+
 /**
  * Erases the person from their orders that were never paid, and returns how many were kept: a paid order (or one
  * being paid) is an accounting record. How long to keep each is for the PO and the accountant to confirm.
@@ -40,14 +56,9 @@ export async function anonymizeOrders(
 ): Promise<{ anonymized: number; kept: number }> {
   let anonymized = 0;
   for (const { reference } of await exportOrders(payload, tenantId, email)) {
-    await inTransaction(payload, async (req) => {
-      // The state is read under the lock: a late payment may be turning this order into an accounting record.
-      const order = await lockOrder(req, tenantId, reference);
-      if (NEVER_PAID.includes(order.status)) {
-        await updateLockedOrder(req, order, { customerName: null, customerEmail: null });
-        anonymized += 1;
-      }
-    });
+    if (await eraseIfNeverPaid(payload, tenantId, reference)) {
+      anonymized += 1;
+    }
   }
   const { totalDocs: kept } = await payload.count({
     collection: "orders",
@@ -55,4 +66,56 @@ export async function anonymizeOrders(
     overrideAccess: true,
   });
   return { anonymized, kept };
+}
+
+/**
+ * Erases the people of the orders of one kind (`referencePrefix`) created before `before` and never paid: refused or
+ * abandoned. System operation of the worker, on every site. An order still waiting for its payment is left alone and counted in
+ * `undecided`. One transaction per order, so a failure on one does not hold back the others.
+ */
+export async function eraseUnpaidCustomers(
+  payload: Payload,
+  { referencePrefix, before }: { referencePrefix: string; before: Date },
+): Promise<{ erased: number; undecided: number }> {
+  const { docs } = await payload.find({
+    collection: "orders",
+    where: {
+      and: [
+        { reference: { contains: referencePrefix } },
+        { createdAt: { less_than: before.toISOString() } },
+        { status: { not_equals: "paid" } },
+        // Already erased otherwise.
+        { customerEmail: { exists: true } },
+      ],
+    },
+    select: { reference: true, status: true, tenant: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  let erased = 0;
+  let undecided = 0;
+  const failures: unknown[] = [];
+  for (const { reference, status, tenant } of docs) {
+    if (!reference.startsWith(referencePrefix) || typeof tenant !== "number") {
+      continue;
+    }
+    if (!NEVER_PAID.includes(status)) {
+      undecided += 1;
+      continue;
+    }
+    try {
+      if (await eraseIfNeverPaid(payload, tenant, reference)) {
+        erased += 1;
+      }
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) {
+    throw new AggregateError(failures, `${failures.length} unpaid orders could not be erased`, {
+      cause: failures[0],
+    });
+  }
+  return { erased, undecided };
 }

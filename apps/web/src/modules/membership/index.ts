@@ -9,4 +9,5 @@ export {
   PAYMENT_PARAM,
   RENEWAL_WINDOW_DAYS,
 } from "./definitions";
+export { DONATE_PATH } from "./donations/rules";
 export { formatDay, formatLastDay } from "./membership-dates";
