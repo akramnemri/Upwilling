@@ -1,6 +1,11 @@
 // Server entry of the `commerce` module (see core/server.ts).
 export { handleStripeWebhook } from "./server/stripe-webhook";
-export { closePaymentPage, openPaymentPage, type ClosedPage } from "./services/checkout";
+export {
+  closePaymentPage,
+  findOpenPaymentPage,
+  openPaymentPage,
+  type ClosedPage,
+} from "./services/checkout";
 export { anonymizeOrders, eraseUnpaidCustomers, exportOrders } from "./services/data-requests";
 export type { InvoicingTool, InvoiceRequest, IssuedInvoice } from "./services/invoicing-tool";
 export { findLegalSettings, type LegalSettings } from "./services/legal-settings";

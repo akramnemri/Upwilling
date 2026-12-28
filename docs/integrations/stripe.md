@@ -4,16 +4,18 @@ Checked 2026-12-28 against Stripe's docs (sources: `docs/phase0/essai-6.md`). Tw
 (ADR-011). **Nothing here has run against the real Stripe yet**: there is no account; see `docs/modules/commerce.md` for
 the simulator.
 
-| Topic             | Verified                                                              |
-| ----------------- | --------------------------------------------------------------------- |
-| Package           | `stripe` 23.4.0, which sets the API version (`2026-12-16.endive`)     |
-| Payment page      | Checkout, hosted. No card data on our servers                         |
-| Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance          |
-| Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order  |
-| Closing a page    | `sessions.expire`, open pages only; any other is refused (2026-12-28) |
-| Life of a page    | `expires_at`, 30 minutes to 24 hours after its creation (2026-12-28)  |
-| Repeated calls    | `Idempotency-Key`, kept at least 24 hours                             |
-| Our limits        | 5 s timeout, 2 retries, every write with an idempotency key           |
+| Topic             | Verified                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Package           | `stripe` 23.4.0, which sets the API version (`2026-12-16.endive`)                                                           |
+| Payment page      | Checkout, hosted. No card data on our servers                                                                               |
+| Webhook signature | `Stripe-Signature` on the raw body, 300 seconds of tolerance                                                                |
+| Webhook delivery  | Retried for up to three days; may arrive twice or in the wrong order                                                        |
+| Closing a page    | `sessions.expire`, open pages only; any other is refused (2026-12-28)                                                       |
+| Life of a page    | `expires_at`, 30 minutes to 24 hours after its creation (2026-12-28)                                                        |
+| Cards only        | `allowed_payment_method_types: ["card"]`; `payment_method_types` is no longer a parameter of `sessions.create` (2026-12-28) |
+| Address of a page | `sessions.retrieve` gives `url` while the page is open, `null` afterwards (2026-12-28)                                      |
+| Repeated calls    | `Idempotency-Key`, kept at least 24 hours                                                                                   |
+| Our limits        | 5 s timeout, 2 retries, every write with an idempotency key                                                                 |
 
 ## Variables
 

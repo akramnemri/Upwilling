@@ -77,6 +77,7 @@ export interface Config {
     'form-submissions': FormSubmission;
     'public-sessions': PublicSession;
     'seat-reservations': SeatReservation;
+    'company-orders': CompanyOrder;
     navigation: Navigation;
     redirects: Redirect;
     news: News;
@@ -107,6 +108,7 @@ export interface Config {
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     'public-sessions': PublicSessionsSelect<false> | PublicSessionsSelect<true>;
     'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
+    'company-orders': CompanyOrdersSelect<false> | CompanyOrdersSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
@@ -142,6 +144,7 @@ export interface Config {
       revalidate: TaskRevalidate;
       seatNotification: TaskSeatNotification;
       processStripeEvent: TaskProcessStripeEvent;
+      companyOrderNotice: TaskCompanyOrderNotice;
       issueReceipt: TaskIssueReceipt;
       receiptEmail: TaskReceiptEmail;
       refundNotice: TaskRefundNotice;
@@ -305,6 +308,10 @@ export interface SiteSetting {
      * Désactivée par défaut. À activer seulement quand l’association et son conseil juridique ont validé la collecte de dons en ligne. Couper cette fonction ne touche pas aux dons déjà payés.
      */
     donations?: boolean | null;
+    /**
+     * Désactivée par défaut. À activer seulement quand les prix, la TVA et les conditions de vente sont validés par le comptable et le juriste. Couper cette fonction ne touche ni aux commandes déjà payées ni aux pages de paiement déjà ouvertes.
+     */
+    companyOrders?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1180,7 +1187,41 @@ export interface SeatReservation {
   session: number | PublicSession;
   participant?: (number | null) | User;
   participantEmail?: string | null;
+  companyOrder?: (number | null) | CompanyOrder;
   expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company-orders".
+ */
+export interface CompanyOrder {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  status: 'pending_payment' | 'confirmed' | 'to_refund' | 'cancelled';
+  session: number | PublicSession;
+  trainingTitle: string;
+  seats: number;
+  unitPriceCents: number;
+  totalCents: number;
+  vatNote: string;
+  paidAt?: string | null;
+  companyName?: string | null;
+  siren?: string | null;
+  billingAddress?: string | null;
+  contactName?: string | null;
+  participants?:
+    | {
+        name: string;
+        email: string;
+        id?: string | null;
+      }[]
+    | null;
+  buyer?: (number | null) | User;
+  orderReference: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1628,6 +1669,7 @@ export interface PayloadJob {
           | 'revalidate'
           | 'seatNotification'
           | 'processStripeEvent'
+          | 'companyOrderNotice'
           | 'issueReceipt'
           | 'receiptEmail'
           | 'refundNotice';
@@ -1670,6 +1712,7 @@ export interface PayloadJob {
         | 'revalidate'
         | 'seatNotification'
         | 'processStripeEvent'
+        | 'companyOrderNotice'
         | 'issueReceipt'
         | 'receiptEmail'
         | 'refundNotice'
@@ -1727,6 +1770,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'seat-reservations';
         value: number | SeatReservation;
+      } | null)
+    | ({
+        relationTo: 'company-orders';
+        value: number | CompanyOrder;
       } | null)
     | ({
         relationTo: 'navigation';
@@ -1894,6 +1941,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         audienceMeasurement?: T;
         membership?: T;
         donations?: T;
+        companyOrders?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2327,7 +2375,38 @@ export interface SeatReservationsSelect<T extends boolean = true> {
   session?: T;
   participant?: T;
   participantEmail?: T;
+  companyOrder?: T;
   expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "company-orders_select".
+ */
+export interface CompanyOrdersSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  session?: T;
+  trainingTitle?: T;
+  seats?: T;
+  unitPriceCents?: T;
+  totalCents?: T;
+  vatNote?: T;
+  paidAt?: T;
+  companyName?: T;
+  siren?: T;
+  billingAddress?: T;
+  contactName?: T;
+  participants?:
+    | T
+    | {
+        name?: T;
+        email?: T;
+        id?: T;
+      };
+  buyer?: T;
+  orderReference?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2696,6 +2775,19 @@ export interface TaskProcessStripeEvent {
     eventRecordId: number;
   };
   output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCompanyOrderNotice".
+ */
+export interface TaskCompanyOrderNotice {
+  input: {
+    companyOrderId: number;
+    message: 'confirmed' | 'seatsLost' | 'sessionCancelled' | 'sessionCancelledToRefund';
+  };
+  output: {
+    sent: boolean;
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

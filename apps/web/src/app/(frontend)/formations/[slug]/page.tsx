@@ -52,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       });
 }
 
-/** One training (Tasks 6.1, 6.2; AC-02, AC-05), with its next sessions. Payment comes with M7. */
+/** One training (Tasks 6.1, 6.2; AC-02, AC-05), with its next sessions. */
 export default async function TrainingPage({ params }: Props) {
   const tenant = await requireCatalogSite();
   const { slug } = await params;
@@ -82,7 +82,11 @@ export default async function TrainingPage({ params }: Props) {
               <TextSection title="Objectifs" text={training.objectives} />
               <TextSection title="Programme" text={training.programme} />
               <TextSection title="Prérequis" text={training.prerequisites} />
-              <UpcomingSessions tenant={tenant} trainingSlug={training.slug} />
+              <UpcomingSessions
+                tenant={tenant}
+                trainingSlug={training.slug}
+                hasPrice={training.price.kind === "fixed"}
+              />
             </Stack>
             <Stack gap="6">
               <PracticalCard training={training} />

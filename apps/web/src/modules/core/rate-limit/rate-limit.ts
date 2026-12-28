@@ -40,6 +40,8 @@ export const RATE_LIMITS = {
   // the site): a brake for an attack from many addresses, at the price of closing donations until the hour ends.
   donationPayment: { name: "donation-payment:ip", limit: 5, windowMs: HOUR },
   donationPaymentSite: { name: "donation-payment:site", limit: 60, windowMs: HOUR },
+  // Task 7.1: each order holds up to MAX_SEATS_PER_ORDER seats, and each attempt may open a payment page at Stripe.
+  companyOrder: { name: "company-order:ip", limit: 10, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;

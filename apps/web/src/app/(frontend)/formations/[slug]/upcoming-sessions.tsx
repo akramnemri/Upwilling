@@ -12,7 +12,11 @@ import {
 import { normalizeError } from "../../../../lib/errors";
 import { getLogger } from "../../../../lib/logger";
 import { getPayloadClient } from "../../../../lib/payload-client";
-import { formatSessionDates, RESERVATIONS_PATH } from "../../../../modules/catalog";
+import {
+  formatSessionDates,
+  newCompanyOrderHref,
+  RESERVATIONS_PATH,
+} from "../../../../modules/catalog";
 import {
   findUpcomingSessions,
   SeatForm,
@@ -28,8 +32,14 @@ import { ACCOUNT_PATHS, currentUser, getSiteFeatures } from "../../../../modules
 export async function UpcomingSessions({
   tenant,
   trainingSlug,
-}: Readonly<{ tenant: TenantSlug; trainingSlug: string }>) {
-  const data = await load(tenant, trainingSlug);
+  hasPrice,
+}: Readonly<{
+  tenant: TenantSlug;
+  trainingSlug: string;
+  /** « Sur devis » is never ordered online. */
+  hasPrice: boolean;
+}>) {
+  const data = await load(tenant, trainingSlug, hasPrice);
   return (
     <Stack as="section" gap="4">
       <Heading level={2}>Prochaines sessions</Heading>
@@ -48,16 +58,27 @@ type SessionListData = Readonly<{
   sessions: readonly SessionCard[];
   loggedIn: boolean;
   bookingOpen: boolean;
+  /** Companies may order and pay online (Task 7.1). */
+  ordersOpen: boolean;
 }>;
 
-async function load(tenant: TenantSlug, trainingSlug: string): Promise<SessionListData | null> {
+async function load(
+  tenant: TenantSlug,
+  trainingSlug: string,
+  hasPrice: boolean,
+): Promise<SessionListData | null> {
   try {
     const [sessions, user, features] = await Promise.all([
       findUpcomingSessions(tenant, trainingSlug),
       getPayloadClient().then(currentUser),
       getSiteFeatures(tenant),
     ]);
-    return { sessions, loggedIn: user !== null, bookingOpen: features.seatBooking };
+    return {
+      sessions,
+      loggedIn: user !== null,
+      bookingOpen: features.seatBooking,
+      ordersOpen: features.companyOrders && hasPrice,
+    };
   } catch (error) {
     getLogger().error(
       { operation: "catalog.upcomingSessions", err: normalizeError(error) },
@@ -67,16 +88,17 @@ async function load(tenant: TenantSlug, trainingSlug: string): Promise<SessionLi
   }
 }
 
-function SessionList({ sessions, loggedIn, bookingOpen }: SessionListData) {
+function SessionList({ sessions, loggedIn, bookingOpen, ordersOpen }: SessionListData) {
   if (sessions.length === 0) {
     return <Text tone="muted">Aucune session n’est programmée pour le moment.</Text>;
   }
   return (
     <>
       {!bookingOpen && <Alert tone="info">{FEATURE_COPY.seatBooking.offMessage}</Alert>}
-      {bookingOpen && !loggedIn && (
+      {(bookingOpen || ordersOpen) && !loggedIn && (
         <Text>
-          Pour réserver, <Link href={ACCOUNT_PATHS.login}>connectez-vous</Link> ou{" "}
+          Pour réserver{ordersOpen ? " ou commander pour votre entreprise" : ""},{" "}
+          <Link href={ACCOUNT_PATHS.login}>connectez-vous</Link> ou{" "}
           <Link href={ACCOUNT_PATHS.signUp}>créez un compte</Link>.
         </Text>
       )}
@@ -89,7 +111,11 @@ function SessionList({ sessions, loggedIn, bookingOpen }: SessionListData) {
       <ul className="flex flex-col gap-4">
         {sessions.map((session) => (
           <li key={session.id}>
-            <SessionItem session={session} canReserve={bookingOpen && loggedIn} />
+            <SessionItem
+              session={session}
+              canReserve={bookingOpen && loggedIn}
+              canOrder={ordersOpen && loggedIn}
+            />
           </li>
         ))}
       </ul>
@@ -100,7 +126,8 @@ function SessionList({ sessions, loggedIn, bookingOpen }: SessionListData) {
 function SessionItem({
   session,
   canReserve,
-}: Readonly<{ session: SessionCard; canReserve: boolean }>) {
+  canOrder,
+}: Readonly<{ session: SessionCard; canReserve: boolean; canOrder: boolean }>) {
   const dates = formatSessionDates(session.startsAt, session.endsAt);
   const full = session.seatsLeft === 0;
   return (
@@ -114,6 +141,12 @@ function SessionItem({
           <Badge>{full ? "Complet, liste d’attente ouverte" : seatsLeftLabel(session)}</Badge>
           {canReserve && (
             <SeatForm kind={full ? "joinWaitlist" : "reserve"} id={session.id} about={dates} />
+          )}
+          {canOrder && !full && (
+            <Link href={newCompanyOrderHref(session.id)}>
+              Commander pour mon entreprise
+              <span className="sr-only"> : {dates}</span>
+            </Link>
           )}
         </Stack>
       </CardBody>

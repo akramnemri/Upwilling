@@ -79,6 +79,7 @@ describe("per-site kill switches", () => {
         audienceMeasurement: false,
         membership: false,
         donations: false,
+        companyOrders: false,
       });
     }
   });
@@ -93,6 +94,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
     expect(await currentSiteFeatures("upwilling")).toEqual({
       signUp: false,
@@ -102,6 +104,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
     expect(await findSiteFeatures("careerboost")).toEqual({
       signUp: true,
@@ -111,6 +114,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
 
     await setFeatures("upwilling", { signUp: true, demoSection: true }, staff.upwilling);
@@ -122,6 +126,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
   });
 
@@ -153,6 +158,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
   });
 
@@ -171,6 +177,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
     expect(await currentSiteFeatures("careerboost")).toEqual({
       signUp: true,
@@ -180,6 +187,7 @@ describe("per-site kill switches", () => {
       audienceMeasurement: false,
       membership: false,
       donations: false,
+      companyOrders: false,
     });
   });
 });

@@ -61,32 +61,44 @@ export const VISIBLE_SESSIONS: Where = { status: { in: ["open", "cancelled"] } }
 export const visibleSessionsOrCatalogStaff: Access = ({ req }) =>
   isContentStaff(req.user) ? worksOnCatalog(req, "editor") : VISIBLE_SESSIONS;
 
-const ownReservations = (req: PayloadRequest): Where | false =>
-  req.user === null ? false : { participant: { equals: req.user.id } };
+/** The field that says whose a record is. */
+type OwnerField = "participant" | "buyer";
 
-/** Reservations are personal data: the academy's managers read them all, anybody else reads their own. */
-export const ownReservationsOrCatalogManager: Access = async ({ req }) =>
-  (await worksOnCatalog(req, "manager")) || ownReservations(req);
+const ownRecords = (field: OwnerField, req: PayloadRequest): Where | false =>
+  req.user === null ? false : { [field]: { equals: req.user.id } };
+
+const ownOrCatalogManager =
+  (field: OwnerField): Access =>
+  async ({ req }) =>
+    (await worksOnCatalog(req, "manager")) || ownRecords(field, req);
+
+/** Personal data: the academy's managers read them all, anybody else reads their own. */
+export const ownReservationsOrCatalogManager = ownOrCatalogManager("participant");
+export const ownCompanyOrdersOrCatalogManager = ownOrCatalogManager("buyer");
 
 /**
- * The multi-tenant plugin adds « on one of your sites » to every rule, which would hide their own reservations from
+ * The multi-tenant plugin adds « on one of your sites » to every rule, which would hide their own records from
  * people without a site, or on the association's. Only the academy's managers, who read everything, keep that condition.
  */
-export function ownReservationsOnAnySite({
-  accessKey,
-  accessResult,
-  req,
-}: {
-  accessKey: string;
-  accessResult: boolean | Where;
-  req: PayloadRequest;
-}): boolean | Where {
-  // Known by now for anybody who manages a site: the rule above, which ran first, looked it up.
-  const managesCatalog =
-    isSuperAdmin(req.user) ||
-    (catalogSiteId !== undefined && siteIdsWithRole(req.user, "manager").includes(catalogSiteId));
-  return accessKey !== "read" || managesCatalog ? accessResult : ownReservations(req);
-}
+const ownOnAnySite =
+  (field: OwnerField) =>
+  ({
+    accessKey,
+    accessResult,
+    req,
+  }: {
+    accessKey: string;
+    accessResult: boolean | Where;
+    req: PayloadRequest;
+  }): boolean | Where => {
+    // Known by now for anybody who manages a site: the rule above, which ran first, looked it up.
+    const managesCatalog =
+      isSuperAdmin(req.user) ||
+      (catalogSiteId !== undefined && siteIdsWithRole(req.user, "manager").includes(catalogSiteId));
+    return accessKey !== "read" || managesCatalog ? accessResult : ownRecords(field, req);
+  };
+export const ownReservationsOnAnySite = ownOnAnySite("participant");
+export const ownCompanyOrdersOnAnySite = ownOnAnySite("buyer");
 
 export const OTHER_SITE_MESSAGE =
   "Le catalogue appartient au site de l’académie. Choisissez « UpWilling Académie » dans le menu « Site », puis recommencez.";
