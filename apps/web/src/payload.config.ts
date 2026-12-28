@@ -12,6 +12,7 @@ import sharp from "sharp";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
 import { getPayloadSettings } from "./lib/payload-settings";
+import { AnalyticsEvents } from "./modules/analytics/payload";
 import {
   ownReservationsOnAnySite,
   PublicSessions,
@@ -138,6 +139,7 @@ export default buildConfig({
     Orders,
     StripeEvents,
     CommerceSettings,
+    AnalyticsEvents,
     // Private unless published: a folder of their own, never the public media one (ADR-029).
     { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
   ],
@@ -236,6 +238,8 @@ export default buildConfig({
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
         [CommerceSettings.slug]: { isGlobal: true },
+        // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
+        [AnalyticsEvents.slug]: {},
         // Association only (Task 5.7): the collection's own access refuses everybody but its managers.
         [OfficialDocuments.slug]: {
           accessResultOverride: visitorAccessForNonStaff(PUBLIC_DOCUMENTS),

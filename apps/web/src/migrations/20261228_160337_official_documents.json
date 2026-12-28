@@ -639,6 +639,13 @@
           "notNull": false,
           "default": true
         },
+        "features_audience_measurement": {
+          "name": "features_audience_measurement",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -6790,6 +6797,95 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.analytics_events": {
+      "name": "analytics_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_name": {
+          "name": "event_name",
+          "type": "enum_analytics_events_event_name",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "properties": {
+          "name": "properties",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "analytics_events_tenant_idx": {
+          "name": "analytics_events_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "analytics_events_occurred_at_idx": {
+          "name": "analytics_events_occurred_at_idx",
+          "columns": [
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "analytics_events_tenant_id_tenants_id_fk": {
+          "name": "analytics_events_tenant_id_tenants_id_fk",
+          "tableFrom": "analytics_events",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.documents": {
       "name": "documents",
       "schema": "",
@@ -7680,6 +7776,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "analytics_events_id": {
+          "name": "analytics_events_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "documents_id": {
           "name": "documents_id",
           "type": "integer",
@@ -7973,6 +8075,21 @@
           "method": "btree",
           "with": {}
         },
+        "payload_locked_documents_rels_analytics_events_id_idx": {
+          "name": "payload_locked_documents_rels_analytics_events_id_idx",
+          "columns": [
+            {
+              "expression": "analytics_events_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "payload_locked_documents_rels_documents_id_idx": {
           "name": "payload_locked_documents_rels_documents_id_idx",
           "columns": [
@@ -8204,6 +8321,19 @@
           "tableTo": "commerce_settings",
           "columnsFrom": [
             "commerce_settings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_analytics_events_fk": {
+          "name": "payload_locked_documents_rels_analytics_events_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "analytics_events",
+          "columnsFrom": [
+            "analytics_events_id"
           ],
           "columnsTo": [
             "id"
@@ -8819,6 +8949,14 @@
         "standard"
       ]
     },
+    "public.enum_analytics_events_event_name": {
+      "name": "enum_analytics_events_event_name",
+      "schema": "public",
+      "values": [
+        "volunteer_application_received",
+        "contact_message_received"
+      ]
+    },
     "public.enum_documents_category": {
       "name": "enum_documents_category",
       "schema": "public",
@@ -8871,6 +9009,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "91c6ad57-9c20-4075-947a-c3c3e168ed4a",
+  "id": "ccafd0cd-865e-46d0-80e1-73da53730371",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -83,6 +83,7 @@ export interface Config {
     orders: Order;
     'stripe-events': StripeEvent;
     'commerce-settings': CommerceSetting;
+    'analytics-events': AnalyticsEvent;
     documents: Document;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -108,6 +109,7 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
+    'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -273,13 +275,17 @@ export interface SiteSetting {
     host?: string | null;
   };
   /**
-   * Décochez une case pour couper la fonction sur ce site : les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
+   * Décochez une case pour couper la fonction sur ce site : en général, les visiteurs voient un message à la place. Le changement apparaît sur le site à la deuxième visite.
    */
   features?: {
     signUp?: boolean | null;
     demoSection?: boolean | null;
     forms?: boolean | null;
     seatBooking?: boolean | null;
+    /**
+     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
+     */
+    audienceMeasurement?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1366,6 +1372,27 @@ export interface CommerceSetting {
   createdAt: string;
 }
 /**
+ * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-events".
+ */
+export interface AnalyticsEvent {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  eventName: 'volunteer_application_received' | 'contact_message_received';
+  occurredAt: string;
+  properties?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+}
+/**
  * Documents de l’association, en PDF (8 Mo au maximum). Un document reste privé tant que « Visible sur le site » n’est pas coché.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1580,6 +1607,10 @@ export interface PayloadLockedDocument {
         value: number | CommerceSetting;
       } | null)
     | ({
+        relationTo: 'analytics-events';
+        value: number | AnalyticsEvent;
+      } | null)
+    | ({
         relationTo: 'documents';
         value: number | Document;
       } | null);
@@ -1698,6 +1729,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         demoSection?: T;
         forms?: T;
         seatBooking?: T;
+        audienceMeasurement?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2262,6 +2294,16 @@ export interface CommerceSettingsSelect<T extends boolean = true> {
   individualsPayOnline?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "analytics-events_select".
+ */
+export interface AnalyticsEventsSelect<T extends boolean = true> {
+  tenant?: T;
+  eventName?: T;
+  occurredAt?: T;
+  properties?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
