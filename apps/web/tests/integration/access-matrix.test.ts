@@ -85,6 +85,7 @@ it("a public account reads that and its own records", async () => {
   expect(await allowed(member, ["read", "readVersions"])).toEqual(
     [
       ...PUBLIC_READS,
+      "company-orders: read",
       "memberships: read",
       "payload-preferences: read",
       "receipts: read",

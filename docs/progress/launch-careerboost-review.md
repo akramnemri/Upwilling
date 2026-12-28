@@ -75,7 +75,8 @@ Fixed here:
 - Payload asked every visitor's browser for its colour preference, which made it request the first page twice: about 0.6 s on a
   phone. Now the admin only (`next.config.ts`).
 - The donation form sent a whole validation library to the browser; that library also tested whether `eval` was allowed, which the
-  new policy refuses and reports. The checks now stay on the server (`membership/donations/validation.ts`).
+  new policy refuses and reports. The checks now stay on the server (`membership/donations/validation.ts`). Same
+  change for the company order form (`catalog/company-orders/validation.ts`).
 
 ### Depends on the real content
 
@@ -107,6 +108,7 @@ Switches (« Réglages des sites » → « Interrupteurs ») of a new site:
 | Formulaires ouverts                                 | **On**  | Turn off unless the forms' privacy text is validated                    |
 | Démonstration : bloc « Contact »                    | On      | No effect once a home page is published                                 |
 | Réservation de places                               | On      | Academy only                                                            |
+| Commandes d’entreprises ouvertes (académie)         | Off     | Academy only                                                            |
 | Mesure d’audience, Adhésions ouvertes, Dons ouverts | Off     | Stay off until signed off                                               |
 
 ### In the code

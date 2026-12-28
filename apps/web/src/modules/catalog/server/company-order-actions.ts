@@ -22,11 +22,11 @@ import {
 import {
   companyOrderHref,
   MAX_SEATS_PER_ORDER,
-  parseCompanyOrder,
   PAYMENT_PARAM,
   type CompanyOrderErrors,
   type CompanyOrderValues,
 } from "../company-orders/definitions";
+import { parseCompanyOrder } from "../company-orders/validation";
 import { requireCatalogSite } from "../services/catalog-site";
 import {
   cancelCompanyOrder,
