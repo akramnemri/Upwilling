@@ -23,6 +23,13 @@ describe("site header and footer", () => {
     },
   );
 
+  it("offers the news, the academy's blog included (AC-14), in both default menus", () => {
+    for (const tenant of TENANT_SLUGS) {
+      const { items } = buildSiteChrome(tenant, null, null);
+      expect(items).toContainEqual({ label: "Actualités", href: "/actualites" });
+    }
+  });
+
   it("follows the chosen page, and `/` for the home page", () => {
     const { items } = buildSiteChrome(
       "upwilling",

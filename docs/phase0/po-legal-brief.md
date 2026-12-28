@@ -51,6 +51,8 @@
 | 19 | On a company's purchase order, is the place given at acceptance or after payment? | At acceptance | One rule to change |
 | 20 | Membership categories and amounts (association) | Invented amounts | Values to enter |
 | 21 | Can the association issue tax receipts for donations? Confirm with its accountant. | No: an ordinary receipt only | Receipt model to add |
+| 22 | Academy: who is the contact for people with disabilities, and what does the site say about access and adapted training? | Placeholder page | Text to insert |
+| 23 | Academy: which results indicators to publish, for which period and trainings, how calculated, updated how often? | Placeholder page, no figures | Text and figures to insert |
 
 ## What we need to switch to real payments
 

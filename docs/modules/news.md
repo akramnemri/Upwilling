@@ -1,7 +1,7 @@
 # News (Task 5.3, CB-05)
 
-The `news` collection (« Actualités » in the admin) belongs to the `content` module and to one site at a time. It will
-also serve the academy's blog (Task 6.4). Public pages, on both sites: `/actualites` (nine per page, `?page=2`…) and
+The `news` collection (« Actualités » in the admin) belongs to the `content` module and to one site at a time. It
+also serves the academy's blog (Task 6.4, AC-14): no second collection. Public pages, on both sites: `/actualites` (nine per page, `?page=2`…) and
 `/actualites/<adresse>`. An unknown page number or address answers 404.
 
 - **Order:** articles marked « À la une » first, then the newest « Date affichée ». That date never delays a
@@ -11,7 +11,7 @@ also serve the academy's blog (Task 6.4). Public pages, on both sites: `/actuali
 - **Image:** optional, from the article's own site only (as in the page builder). Cropped to 1200 × 630 on cards, whole on
   the article.
 
-- **Menu, search engines, sharing** (Task 5.2): `/actualites` is in the association's default menu, not in the academy's.
+- **Menu, search engines, sharing** (Task 5.2): `/actualites` is in the default menu of both sites.
   The sitemap lists the articles of its site. A shared article shows its own image. An old address follows « Redirections ».
 
 ## Who can do what
@@ -42,5 +42,5 @@ list the origins trusted with the session cookie.
 
 - The article's own site decides what the other site shows (managers only). The receiving site has no switch to refuse.
 - Nine articles per page, three from the other site, the titles « Nos nouvelles » and « Sur le site … ».
-- `/actualites` exists on the academy too, until Task 6.4 decides the blog's name and address.
-- No category or author yet.
+- The academy's blog is called « Actualités », at `/actualites`, like the association's news.
+- No category, author or image inside the text yet.

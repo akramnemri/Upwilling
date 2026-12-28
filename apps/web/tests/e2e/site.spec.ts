@@ -16,12 +16,14 @@ const SITES = [
     home: "UpWilling, accueil",
     first: "Formations",
     cta: "Demander un devis",
+    legalLinks: 6,
   },
   {
     host: "careerboost.localhost",
     home: "UpWilling Career Boost, accueil",
     first: "L’association",
     cta: "Adhérer",
+    legalLinks: 3,
   },
 ] as const;
 
@@ -49,7 +51,7 @@ for (const site of SITES) {
       await expect(footer.getByText("[À compléter : raison sociale]")).toBeVisible();
       await expect(
         footer.getByRole("navigation", { name: "Informations légales" }).getByRole("link"),
-      ).toHaveCount(3);
+      ).toHaveCount(site.legalLinks);
       await expectNoAxeViolations(page);
     });
 
