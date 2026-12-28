@@ -17,14 +17,12 @@ import { deleteOldEvents } from "../../src/modules/analytics/services/retention"
 import { storeSubmission } from "../../src/modules/forms/services/submissions";
 import type { Submission } from "../../src/modules/forms/validation";
 import config from "../../src/payload.config";
-import type { User } from "../../src/payload-types";
+import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
 
 // Server events (Task 5.8a, ADR-028) against a real database: what is counted, what is never stored, who reads it,
 // and that a failed event never costs the message it counts.
 vi.mock("../../src/modules/core/revalidation/send", () => ({ sendRevalidation: vi.fn() }));
 
-type Site = "upwilling" | "careerboost";
-type ActingUser = User & { collection: "users" };
 const SITES: readonly Site[] = ["upwilling", "careerboost"];
 const other = (site: Site): Site => (site === "upwilling" ? "careerboost" : "upwilling");
 
@@ -35,19 +33,7 @@ const manager = {} as Record<Site, ActingUser>;
 
 const asUser = (user: ActingUser) => ({ user, overrideAccess: false as const });
 
-async function actingUser(email: string): Promise<ActingUser> {
-  const { docs } = await payload.find({
-    collection: "users",
-    where: { email: { equals: email } },
-    depth: 0,
-    overrideAccess: true,
-  });
-  const user = docs[0];
-  if (user === undefined) {
-    throw new Error(`user ${email} is missing`);
-  }
-  return { ...user, collection: "users" };
-}
+const actingUser = (email: string) => findActingUser(payload, email);
 
 const execute = (query: ReturnType<typeof sql>) =>
   (
@@ -68,17 +54,7 @@ beforeAll(async () => {
   payload = await getPayload({ config });
   await payload.db.migrateFresh({ forceAcceptWarning: true });
   await seed(payload);
-  const settings = await payload.find({
-    collection: "site-settings",
-    depth: 1,
-    overrideAccess: true,
-  });
-  for (const doc of settings.docs) {
-    if (typeof doc.tenant === "object" && doc.tenant !== null) {
-      tenantId[doc.tenant.slug] = doc.tenant.id;
-      settingsId[doc.tenant.slug] = doc.id;
-    }
-  }
+  await loadSiteIds(payload, tenantId, settingsId);
   for (const site of SITES) {
     const email = `responsable.${site}@example.test`;
     await payload.create({
