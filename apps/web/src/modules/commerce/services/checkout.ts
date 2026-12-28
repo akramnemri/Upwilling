@@ -1,7 +1,8 @@
 import type { Payload } from "payload";
 import type Stripe from "stripe";
 
-import { AppError } from "../../../lib/errors";
+import { AppError, normalizeError } from "../../../lib/errors";
+import { getLogger } from "../../../lib/logger";
 import { assertSiteMaySell } from "./legal-settings";
 import { findOrder, lockOrder, updateLockedOrder, type CommerceSite } from "./orders";
 import { paymentUnavailable } from "./stripe-client";
@@ -75,4 +76,63 @@ export async function openPaymentPage(
     }
   });
   return session.url;
+}
+
+/**
+ * `closed`: nobody can pay on it any more. `used`: the customer already paid there, or started to. `unknown`: Stripe
+ * did not answer, so the page may still be open.
+ */
+export type ClosedPage = "closed" | "used" | "unknown";
+
+/**
+ * Closes an order's payment page at Stripe, when the customer chose something else instead. Never throws for Stripe: a
+ * page that stays open is a risk of a second payment, which the seller of the order must be ready for anyway. The
+ * order itself changes only through the webhook, like any other.
+ */
+export async function closePaymentPage(
+  payload: Payload,
+  stripe: Stripe,
+  site: CommerceSite,
+  reference: string,
+): Promise<ClosedPage> {
+  const order = await findOrder(payload, site.tenantId, reference);
+  if (order?.status === "processing" || order?.status === "paid") {
+    return "used";
+  }
+  if (order === null || order.status !== "awaiting_payment") {
+    return "closed";
+  }
+  const sessionId = order.stripeSessionId;
+  if (!sessionId) {
+    // Never opened, or opened and its number not saved: we cannot tell.
+    return "unknown";
+  }
+  const { sessions } = stripe.checkout;
+  try {
+    await sessions.expire(sessionId);
+    return "closed";
+  } catch (expireError) {
+    // Stripe refuses to expire a page that is not open: its status says whether it was paid or had already expired.
+    try {
+      const { status } = await sessions.retrieve(sessionId);
+      if (status === "complete") {
+        return "used";
+      }
+      if (status === "expired") {
+        return "closed";
+      }
+    } catch {
+      // Stripe is down: the first error below says as much.
+    }
+    getLogger().warn(
+      {
+        operation: "commerce.closePaymentPage",
+        tenant: site.tenant,
+        reference,
+        err: normalizeError(expireError),
+      },
+      "payment page not closed: it may still be paid",
+    );
+    return "unknown";
+  }
 }
