@@ -5,7 +5,6 @@ import {
   InlineToolbarFeature,
   ItalicFeature,
   lexicalEditor,
-  LinkFeature,
   OrderedListFeature,
   ParagraphFeature,
   UnorderedListFeature,
@@ -27,6 +26,7 @@ import {
   revalidateAfterDelete,
 } from "../../core/payload";
 import { imageField } from "../blocks/fields";
+import { safeLinkFeature } from "../blocks/rich-text";
 import { isNewsSlug, NEWS_SLUG_MAX_LENGTH } from "../news";
 import { refuseDuplicateNewsAddress } from "./page-address";
 
@@ -62,8 +62,7 @@ const articleEditor = lexicalEditor({
     UnorderedListFeature(),
     OrderedListFeature(),
     BlockquoteFeature(),
-    // Addresses only: a link to a CMS document would need its address resolved at display time.
-    LinkFeature({ enabledCollections: [] }),
+    safeLinkFeature(),
     InlineToolbarFeature(),
   ],
 });

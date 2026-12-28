@@ -424,6 +424,40 @@ describe("who may read and write news", () => {
     });
   });
 
+  it("refuses an unsafe link in the text, and accepts an ordinary one", async () => {
+    const withLink = (type: "link" | "autolink", url: string) => {
+      const block = { format: "" as const, indent: 0, version: 1, direction: "ltr" as const };
+      const text = { type: "text", text: "Lien", format: 0, mode: "normal", style: "", detail: 0 };
+      const link = {
+        ...block,
+        type,
+        id: "lien",
+        fields: { linkType: "custom", newTab: false, url },
+        children: [{ ...text, version: 1 }],
+      };
+      const paragraph = { ...block, type: "paragraph", children: [link] };
+      return payload.create({
+        collection: "news",
+        data: article("careerboost", {
+          content: { root: { ...block, type: "root", children: [paragraph] } },
+        }),
+        ...asUser(staff.careerboost),
+      });
+    };
+    for (const type of ["link", "autolink"] as const) {
+      for (const url of ["javascript:alert(1)", "JavaScript:alert(1)", "data:text/html,x"]) {
+        await expect(withLink(type, url), `${type} ${url}`).rejects.toMatchObject({
+          data: {
+            errors: expect.arrayContaining([
+              expect.objectContaining({ path: "content" }),
+            ]) as unknown,
+          },
+        });
+      }
+    }
+    await expect(withLink("link", "https://example.test/page")).resolves.toBeDefined();
+  });
+
   it("refuses an address the site cannot serve or refresh", async () => {
     for (const slug of ["Majuscules", "avec espace", "a".repeat(101)]) {
       await expect(
