@@ -146,8 +146,9 @@ services:
       SMTP_USER: ${SMTP_USER:?set SMTP_USER in .env}
       SMTP_PASSWORD: ${SMTP_PASSWORD:?set SMTP_PASSWORD in .env}
       EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:?set EMAIL_FROM_ADDRESS in .env}
-      # Links in the emails about reservations (Task 6.2).
+      # Links in the emails about reservations (Task 6.2) and in the membership receipts (Task 5.5).
       SITE_URL_UPWILLING: https://upwilling.fr
+      SITE_URL_CAREERBOOST: https://careerboost.upwilling.fr
     depends_on:
       postgres:
         condition: service_healthy

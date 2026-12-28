@@ -37,9 +37,9 @@
 	}
 }
 
-# The app sets page-level headers itself (robots, and a Content-Security-Policy later). These apply to every
-# response. No Strict-Transport-Security yet: it is hard to undo and is enabled at each site's launch
-# (Task 5.9 / 9.5, docs/runbooks/cloudflare-dns.md §1).
+# The app sets page-level headers itself (robots, Content-Security-Policy: apps/web/src/proxy.ts). These apply to
+# every response. No Strict-Transport-Security yet: it is hard to undo and is added after each site's launch
+# (Task 5.9 / 9.5, docs/runbooks/launch-careerboost.md §5).
 (security_headers) {
 	header {
 		X-Content-Type-Options "nosniff"

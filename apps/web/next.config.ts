@@ -21,4 +21,14 @@ const nextConfig: NextConfig = {
 
 // Payload's Next.js integration (Task 3.1). `devBundleServerPackages: false` as in Payload's template:
 // faster `next dev`, no effect on production builds.
-export default withPayload(nextConfig, { devBundleServerPackages: false });
+const withAdmin = withPayload(nextConfig, { devBundleServerPackages: false });
+
+export default {
+  ...withAdmin,
+  // Payload asks every visitor's browser for its light or dark preference, for the admin's theme. `Critical-CH` makes the
+  // browser ask for the page a second time: on the public sites, a slower first visit for nothing (Task 5.9).
+  headers: async () =>
+    ((await withAdmin.headers?.()) ?? []).map((rule) =>
+      rule.source === "/:path*" ? { ...rule, source: "/admin/:path*" } : rule,
+    ),
+} satisfies NextConfig;
