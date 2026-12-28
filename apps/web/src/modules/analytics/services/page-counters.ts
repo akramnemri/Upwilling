@@ -2,6 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 
 import { eventDay, eventRetentionLimit } from "../definitions";
+import { sqlClient } from "./sql-client";
 
 /**
  * The two page counters (ADR-028, Task 5.8b): plain SQL on tables Payload does not know, so that no admin list and no API
@@ -14,11 +15,6 @@ export const MAX_REFERRERS_PER_DAY = 200;
 /** Where the other domains of the day are counted. Not a possible domain: it has no dot. */
 export const OTHER_REFERRERS = "other";
 
-type SqlClient = { execute: (query: ReturnType<typeof sql>) => Promise<{ rows: unknown[] }> };
-
-const client = (payload: Payload): SqlClient =>
-  (payload.db as unknown as { drizzle: SqlClient }).drizzle;
-
 /** The day in Paris, as the `date` columns hold it. */
 const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
 
@@ -29,7 +25,7 @@ export async function countPageView(
   path: string,
   now: Date,
 ): Promise<void> {
-  await client(payload).execute(sql`
+  await sqlClient(payload).execute(sql`
     INSERT INTO "analytics_page_views" ("tenant_id", "day", "path", "views")
     VALUES (${tenantId}, ${isoDay(eventDay(now))}::date, ${path}, 1)
     ON CONFLICT ("tenant_id", "day", "path")
@@ -48,7 +44,7 @@ export async function countReferrer(
   limit: number = MAX_REFERRERS_PER_DAY,
 ): Promise<void> {
   const day = isoDay(eventDay(now));
-  await client(payload).execute(sql`
+  await sqlClient(payload).execute(sql`
     INSERT INTO "analytics_referrers" ("tenant_id", "day", "domain", "views")
     SELECT ${tenantId}::integer, ${day}::date,
       CASE WHEN "known"."listed" OR "known"."total" < ${limit}::integer
@@ -70,10 +66,10 @@ export async function deleteOldPageCounters(
   now: Date = new Date(),
 ): Promise<number> {
   const limit = isoDay(eventRetentionLimit(now));
-  const views = await client(payload).execute(
+  const views = await sqlClient(payload).execute(
     sql`DELETE FROM "analytics_page_views" WHERE "day" < ${limit}::date RETURNING 1`,
   );
-  const referrers = await client(payload).execute(
+  const referrers = await sqlClient(payload).execute(
     sql`DELETE FROM "analytics_referrers" WHERE "day" < ${limit}::date RETURNING 1`,
   );
   return views.rows.length + referrers.rows.length;

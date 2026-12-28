@@ -1,6 +1,6 @@
 # Plan for Task 5.8: analytics (DA-01, DA-06)
 
-Draft of 2026-12-28. Parts 5.8a and 5.8b-1 (everything but the report) are built: see the
+Draft of 2026-12-28. Parts 5.8a and 5.8b are built: see the
 [module page](../modules/analytics.md), which describes what the code does. Read first: [ADR-028](../decisions/ADR-028-analytics-own-counters.md),
 [events](events.md), [CNIL self-assessment](cnil-self-assessment.md). Choices marked "default" are provisional.
 
