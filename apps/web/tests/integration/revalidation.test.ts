@@ -208,7 +208,7 @@ describe("editorial changes queue revalidations (cms container)", () => {
     ]);
   });
 
-  it("an edited image refreshes the pages of its site", async () => {
+  it("an edited image refreshes its site, and the news the other site shows", async () => {
     const image = (
       await payload.find({
         collection: "media",
@@ -226,6 +226,7 @@ describe("editorial changes queue revalidations (cms container)", () => {
     });
     expect(await queuedRevalidations()).toEqual([
       { site: "careerboost", tags: ["careerboost:media:*"] },
+      { site: "upwilling", tags: ["upwilling:news:*"] },
     ]);
   });
 

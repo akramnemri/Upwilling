@@ -16,6 +16,7 @@ import {
   seedBlocks,
 } from "./seed-blocks-page";
 import { seedCatalog } from "./seed-catalog";
+import { seedNews } from "./seed-news";
 
 // Synthetic, local-only logins for http://admin.localhost:3000/admin (CLAUDE.md: no real data).
 // They all share one password; the seed refuses any DEPLOY_ENV other than local (scripts/seed.ts).
@@ -88,6 +89,7 @@ export type SeedResult = { created: string[] };
 export async function seed(payload: Payload): Promise<SeedResult> {
   const created: string[] = [];
   const tenantIds = await findTenantIds(payload);
+  const imageIds: Record<TenantSlug, number> = { upwilling: 0, careerboost: 0 };
 
   // A super admin works on every site by role: no site list needed.
   if (await ensureUser(payload, { ...SEED_ADMIN, roles: [...SEED_ADMIN.roles], tenants: [] })) {
@@ -154,6 +156,7 @@ export async function seed(payload: Payload): Promise<SeedResult> {
 
     // Files belong to one site (Task 5.1): one image each, used by the page built from blocks.
     const image = await ensureImage(payload, tenant, tenantIds[tenant]);
+    imageIds[tenant] = image.id;
     if (image.created) {
       created.push(`image:${tenant}`);
     }
@@ -198,6 +201,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
   if (existingRedirects.totalDocs === 0) {
     await payload.create({ collection: "redirects", data: redirect, overrideAccess: true });
     created.push("redirect:careerboost");
+  }
+
+  if (await seedNews(payload, tenantIds, imageIds)) {
+    created.push("news");
   }
 
   return { created };

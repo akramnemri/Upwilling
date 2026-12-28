@@ -46,7 +46,11 @@ const DEFAULT_LINKS: Readonly<
   },
   careerboost: {
     homeLabel: "UpWilling Career Boost, accueil",
-    items: [HOME, { label: "Devenir bénévole", href: "/benevolat" }],
+    items: [
+      HOME,
+      { label: "Actualités", href: "/actualites" },
+      { label: "Devenir bénévole", href: "/benevolat" },
+    ],
     cta: CONTACT,
   },
 };

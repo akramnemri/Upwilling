@@ -1,7 +1,8 @@
 /**
  * Server events (Task 5.8a, ADR-028): the append-only `analytics_events` table, and the « Mesure d'audience » switch of
  * each site. `DEFAULT false` also fills the settings rows that already exist: nothing is recorded after the deploy
- * until a site turns it on. `down` loses the recorded events and the switch.
+ * until a site turns it on. `down` loses the recorded events and the switch. Its IF EXISTS is added by hand: DROP TABLE
+ * ... CASCADE already removed that constraint.
  */
 import { type MigrateUpArgs, type MigrateDownArgs, sql } from "@payloadcms/db-postgres";
 
@@ -29,7 +30,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "analytics_events" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "analytics_events" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_analytics_events_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_analytics_events_fk";
   
   DROP INDEX "payload_locked_documents_rels_analytics_events_id_idx";
   ALTER TABLE "site_settings" DROP COLUMN "features_audience_measurement";
