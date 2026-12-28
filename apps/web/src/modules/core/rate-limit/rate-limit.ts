@@ -32,6 +32,7 @@ export const RATE_LIMITS = {
   verifyEmail: { name: "verify-email:ip", limit: 10, windowMs: 10 * MINUTE },
   contactForm: { name: "contact-form:ip", limit: 10, windowMs: HOUR },
   volunteerForm: { name: "volunteer-form:ip", limit: 10, windowMs: HOUR },
+  seatReservation: { name: "seat-reservation:ip", limit: 20, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;

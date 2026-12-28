@@ -33,6 +33,7 @@ import {
   type TrainingDetail,
 } from "../../../../modules/catalog/server";
 import { CATALOG_PARENT, CatalogShell } from "../catalog-shell";
+import { UpcomingSessions } from "./upcoming-sessions";
 
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
 }
 
-/** One training (Task 6.1; AC-02). No sign-up or order button: sessions come with Task 6.2, payment with M7. */
+/** One training (Tasks 6.1, 6.2; AC-02, AC-05), with its next sessions. Payment comes with M7. */
 export default async function TrainingPage({ params }: Props) {
   const tenant = await requireCatalogSite();
   const training = await getPublishedTraining(tenant, (await params).slug);
@@ -77,6 +78,7 @@ export default async function TrainingPage({ params }: Props) {
               <TextSection title="Objectifs" text={training.objectives} />
               <TextSection title="Programme" text={training.programme} />
               <TextSection title="Prérequis" text={training.prerequisites} />
+              <UpcomingSessions tenant={tenant} trainingSlug={training.slug} />
             </Stack>
             <Stack gap="6">
               <PracticalCard training={training} />

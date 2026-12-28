@@ -7,7 +7,7 @@
  * Next.js imports, so the collection config, the pages and the tests can all use it.
  */
 
-export const SITE_FEATURES = ["signUp", "demoSection", "forms"] as const;
+export const SITE_FEATURES = ["signUp", "demoSection", "forms", "seatBooking"] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
 
@@ -18,6 +18,7 @@ export const ALL_FEATURES_ON: SiteFeatures = Object.freeze({
   signUp: true,
   demoSection: true,
   forms: true,
+  seatBooking: true,
 });
 
 /** Admin labels and what visitors read when the feature is off (copy to be validated by the PO). */
@@ -34,6 +35,10 @@ export const FEATURE_COPY: Readonly<Record<SiteFeature, { label: string; offMess
     label: "Formulaires ouverts (contact, candidature bénévole)",
     offMessage: "Ce formulaire est momentanément fermé. Merci de réessayer plus tard.",
   },
+  seatBooking: {
+    label: "Réservation de places en session (académie)",
+    offMessage: "Les réservations sont momentanément fermées. Merci de réessayer plus tard.",
+  },
 };
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
@@ -45,5 +50,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     signUp: stored?.signUp !== false,
     demoSection: stored?.demoSection !== false,
     forms: stored?.forms !== false,
+    seatBooking: stored?.seatBooking !== false,
   };
 }

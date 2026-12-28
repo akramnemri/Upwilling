@@ -17,11 +17,13 @@ describe("featuresFromSettings (Task 3.5c)", () => {
       signUp: false,
       demoSection: true,
       forms: true,
+      seatBooking: true,
     });
     expect(featuresFromSettings({ demoSection: false, forms: false })).toEqual({
       signUp: true,
       demoSection: false,
       forms: false,
+      seatBooking: true,
     });
   });
 

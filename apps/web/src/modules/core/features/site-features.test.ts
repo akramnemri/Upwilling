@@ -38,6 +38,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       signUp: false,
       demoSection: true,
       forms: true,
+      seatBooking: true,
     });
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -63,6 +64,7 @@ describe("getSiteFeatures (cached, Task 3.5c)", () => {
       signUp: true,
       demoSection: true,
       forms: true,
+      seatBooking: true,
     });
   });
 });
@@ -74,6 +76,7 @@ describe("currentSiteFeatures (server actions)", () => {
       signUp: false,
       demoSection: true,
       forms: true,
+      seatBooking: true,
     });
     expect(cacheCalls).toEqual([]);
   });
@@ -84,6 +87,7 @@ describe("currentSiteFeatures (server actions)", () => {
       signUp: true,
       demoSection: true,
       forms: true,
+      seatBooking: true,
     });
   });
 });

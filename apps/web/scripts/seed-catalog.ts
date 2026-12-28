@@ -232,7 +232,52 @@ export async function seedCatalog(payload: Payload, academyId: number): Promise<
     });
     created = true;
   }
-  return created;
+  return (await seedSessions(payload, academyId)) || created;
+}
+
+/** Upcoming sessions of one training: one with seats, one with a single seat to try the waitlist (Task 6.2). */
+export const SEED_SESSION_TRAINING = "linux-embarque-bases";
+const SEED_SESSIONS = [
+  { inDays: 30, capacity: 10, location: "Paris 12e (démonstration)", status: "open" },
+  { inDays: 60, capacity: 1, location: "À distance (démonstration)", status: "open" },
+  { inDays: 90, capacity: 8, location: "Session non publiée (démonstration)", status: "draft" },
+] as const;
+
+/** Dates are counted from today, so a fresh seed always has sessions to come. */
+async function seedSessions(payload: Payload, academyId: number): Promise<boolean> {
+  const existing = await payload.count({ collection: "public-sessions", overrideAccess: true });
+  const training = await payload.find({
+    collection: "trainings",
+    where: {
+      and: [{ tenant: { equals: academyId } }, { slug: { equals: SEED_SESSION_TRAINING } }],
+    },
+    depth: 0,
+    limit: 1,
+    overrideAccess: true,
+  });
+  const trainingId = training.docs[0]?.id;
+  if (existing.totalDocs > 0 || trainingId === undefined) {
+    return false;
+  }
+  for (const { inDays, ...fields } of SEED_SESSIONS) {
+    const day = new Date();
+    day.setUTCDate(day.getUTCDate() + inDays);
+    await payload.create({
+      collection: "public-sessions",
+      data: {
+        ...fields,
+        training: trainingId,
+        startsAt: new Date(day.setUTCHours(8, 0, 0, 0)).toISOString(),
+        startsAt_tz: "Europe/Paris",
+        endsAt: new Date(day.setUTCHours(16, 0, 0, 0)).toISOString(),
+        endsAt_tz: "Europe/Paris",
+        tenant: academyId,
+      },
+      depth: 0,
+      overrideAccess: true,
+    });
+  }
+  return true;
 }
 
 /** Lexical rich text, one paragraph per line, the shape Payload's editor stores. */
