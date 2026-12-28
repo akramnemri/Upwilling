@@ -26,6 +26,8 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | place (dans une session) | `seat` | Capacity of a `publicSession`. |
 | réservation (d'une place) | `seatReservation` | One person's seat or waitlist place in one session (AC-05, AC-06). |
 | commande d'entreprise | `companyOrder` | Seats of one session ordered and paid by a company (AC-03). |
+| code promo | `promoCode` | A reduction the buyer types, with limits (AC-10). |
+| tarifs réduits | `reducedRates` | The member and group percentages of the academy (AC-10). |
 | liste d'attente | `waitlist` | First come, first served; a freed seat is `offered` to the next person. |
 | bénévole | `volunteer` | Career Boost (CB-07). |
 | candidature bénévole | `volunteerApplication` | A `formSubmission` of kind `volunteer` (Task 5.4). |

@@ -19,7 +19,9 @@ import {
   CompanyOrders,
   ownCompanyOrdersOnAnySite,
   ownReservationsOnAnySite,
+  PromoCodes,
   PublicSessions,
+  ReducedRates,
   seatNotificationTask,
   SeatReservations,
   TrainerProfiles,
@@ -162,6 +164,8 @@ const config = buildConfig({
     PublicSessions,
     SeatReservations,
     CompanyOrders,
+    PromoCodes,
+    ReducedRates,
     NavigationMenus,
     Redirects,
     News,
@@ -273,6 +277,9 @@ const config = buildConfig({
         [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
         [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
         [CompanyOrders.slug]: { accessResultOverride: ownCompanyOrdersOnAnySite },
+        // Prices (Task 7.2): for the academy's managers, by the collections' own access.
+        [PromoCodes.slug]: {},
+        [ReducedRates.slug]: { isGlobal: true },
         // Old addresses of each site, and one header and footer per site (Task 5.2).
         [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
         [NavigationMenus.slug]: {

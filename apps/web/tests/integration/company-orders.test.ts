@@ -72,6 +72,7 @@ const SECRET = "whsec_a";
 const DAY_MS = 86_400_000;
 const HOME = "http://upwilling.localhost:3000";
 const PRICE = 45_000;
+const NO_REDUCTION = { promoCode: "", member: false };
 const STRIPE_DOWN = {
   checkout: {
     sessions: {
@@ -167,6 +168,7 @@ const start = (
       sessionId,
       shownUnitPriceCents: PRICE,
       order: company(seats),
+      asked: NO_REDUCTION,
       home: HOME,
       ...changes,
     },
@@ -619,6 +621,7 @@ describe("what the buyer's browser cannot decide", () => {
         sessionId: session.id,
         shownUnitPriceCents: PRICE,
         order: company(1),
+        asked: NO_REDUCTION,
         home: HOME,
       }),
     ).toEqual({ ok: false, reason: "closed" });
@@ -637,7 +640,7 @@ describe("what the buyer's browser cannot decide", () => {
     await price(true);
     try {
       expect(await start(session.id)).toEqual({ ok: false, reason: "noOnlinePrice" });
-      expect((await findOrderableSession(payload, site(), session.id))?.price).toBeNull();
+      expect((await findOrderableSession(payload, site(), session.id))?.pricing).toBeNull();
     } finally {
       await price(false);
     }
@@ -655,6 +658,7 @@ describe("production", () => {
         sessionId,
         shownUnitPriceCents: PRICE,
         order: company(1),
+        asked: NO_REDUCTION,
         home: HOME,
       },
       new Date(),

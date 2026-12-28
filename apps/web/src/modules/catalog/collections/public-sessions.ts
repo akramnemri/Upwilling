@@ -5,7 +5,6 @@ import {
   type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionConfig,
-  type DateField,
 } from "payload";
 
 import type { PublicSession } from "../../../payload-types";
@@ -13,20 +12,7 @@ import { hiddenFromNonStaff } from "../../core";
 import { catalogStaff, refuseOtherSites, visibleSessionsOrCatalogStaff } from "../access";
 import { countTakenSeats, lockSession, releaseEverybody, settleSession } from "../services/seats";
 import { MAX_CAPACITY, SESSION_STATUS_LABELS, SESSION_STATUSES } from "../sessions/definitions";
-import { SESSION_TIME_ZONE } from "../sessions/session-dates";
-
-/** Typed and read on Paris time in the admin, wherever the editor's computer is; stored in UTC. */
-const parisDate = (name: string, label: string): DateField => ({
-  name,
-  label,
-  type: "date",
-  required: true,
-  timezone: {
-    defaultTimezone: SESSION_TIME_ZONE,
-    supportedTimezones: [{ label: "Heure de Paris", value: SESSION_TIME_ZONE }],
-  },
-  admin: { date: { pickerAppearance: "dayAndTime", timeIntervals: 15 } },
-});
+import { parisDate } from "./fields";
 
 const refuse = (path: string, message: string) =>
   new ValidationError({ collection: "public-sessions", errors: [{ path, message }] });

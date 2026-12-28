@@ -8,6 +8,7 @@ import {
   formatEuros,
   formatSessionDates,
   SESSION_PARAM,
+  type GroupRate,
 } from "../../../../../modules/catalog";
 import {
   CompanyOrderForm,
@@ -31,6 +32,13 @@ export const dynamic = "force-dynamic";
 const TITLE = "Commander pour mon entreprise";
 export const metadata: Metadata = { title: TITLE, robots: ACCOUNT_ROBOTS };
 
+/** « −10 % dès 3 personnes, −20 % dès 10 personnes » */
+const formatGroupRates = (rates: readonly GroupRate[]): string =>
+  rates
+    .toSorted((a, b) => a.minSeats - b.minSeats)
+    .map(({ minSeats, percent }) => `−${String(percent)} % dès ${String(minSeats)} personnes`)
+    .join(", ");
+
 /** A company orders seats in a session (Task 7.1; AC-03). Academy only. */
 export default async function NewCompanyOrderPage({
   searchParams,
@@ -52,7 +60,7 @@ export default async function NewCompanyOrderPage({
   if (session === null) {
     notFound();
   }
-  const { trainingTitle, trainingSlug, seatsLeft, price } = session;
+  const { trainingTitle, trainingSlug, seatsLeft, pricing } = session;
   const quote = <Link href={inCompanyRequestHref(trainingSlug)}>Demander un devis</Link>;
   const isOpen = features.companyOrders && (await companyOrdersOpen(payload, site));
 
@@ -67,26 +75,24 @@ export default async function NewCompanyOrderPage({
         <Alert tone="info" title="Commandes fermées">
           {FEATURE_COPY.companyOrders.offMessage} {quote}
         </Alert>
-      ) : price === null ? (
+      ) : pricing === null ? (
         <Alert tone="info">Cette formation ne peut pas être commandée en ligne. {quote}</Alert>
       ) : seatsLeft === 0 ? (
         <Alert tone="info">Cette session est complète. {quote}</Alert>
       ) : (
         <>
           <Text>
-            {formatEuros(price.unitPriceCents)} par personne ({price.vatNote}).{" "}
+            {formatEuros(pricing.listUnitPriceCents)} par personne ({pricing.vatNote}).{" "}
             {seatsLeft === 1 ? "Il reste 1 place." : `Il reste ${String(seatsLeft)} places.`}
           </Text>
+          {pricing.groupRates.length > 0 && (
+            <Text>Tarif groupe : {formatGroupRates(pricing.groupRates)}.</Text>
+          )}
           <Text>
             Cette commande est réservée aux entreprises. Vous financez vous-même votre formation ?{" "}
             <Link href="/contact">Contactez-nous</Link>.
           </Text>
-          <CompanyOrderForm
-            sessionId={session.sessionId}
-            unitPriceCents={price.unitPriceCents}
-            vatNote={price.vatNote}
-            seatsLeft={seatsLeft}
-          />
+          <CompanyOrderForm sessionId={session.sessionId} pricing={pricing} seatsLeft={seatsLeft} />
         </>
       )}
     </AccountShell>
