@@ -6,3 +6,4 @@ export { NavigationMenus } from "./collections/navigation";
 export { News } from "./collections/news";
 export { Pages } from "./collections/pages";
 export { Redirects } from "./collections/redirects";
+export { withPublicAddress } from "./collections/public-address";

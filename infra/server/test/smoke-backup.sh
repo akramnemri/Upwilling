@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Smoke test of backups and restores (Task 1.6a, ADR-026), with the real compose files laid out like a real server
 # folder. The two stacks' real database services stand in for recette (the restore target) and production (which a
-# restore must refuse); rclone's own S3 server stands in for R2, so the S3 path runs without a Cloudflare account.
+# restore must refuse, and restore-production.sh accepts under conditions, ADR-034); rclone's own S3 server stands in for R2, so the S3 path runs without a Cloudflare account.
 # Keys, passwords and rows are generated here and are synthetic.
 # Uses test project, network and volume names: safe next to the real stacks. Removes everything at the end.
 # Runs locally (Git Bash, Linux, macOS) and in CI:
@@ -24,6 +24,7 @@ RECETTE_NETWORK="${RECETTE_PROJECT}_default"
 PRODUCTION_NETWORK="${PRODUCTION_PROJECT}_default"
 EDGE_NETWORK="upwilling-smoke-backup-edge"
 S3_CONTAINER="smoke-backup-s3"
+APPLICATION_CONTAINER="smoke-backup-application"
 # Enough rows for a backup well past age's 64 KiB chunks: the truncation test below cuts after the first one.
 ROWS=20000
 failures=0
@@ -45,7 +46,7 @@ backup_compose() {
 
 cleanup() {
   echo "== Removing the test containers, volumes, networks, image and files"
-  docker rm -f "$S3_CONTAINER" >/dev/null 2>&1 || true
+  docker rm -f "$S3_CONTAINER" "$APPLICATION_CONTAINER" >/dev/null 2>&1 || true
   backup_compose --profile restore down --volumes --timeout 5 >/dev/null 2>&1 || true
   stack recette down --volumes --timeout 10 >/dev/null 2>&1 || true
   stack production down --volumes --timeout 10 >/dev/null 2>&1 || true
@@ -91,6 +92,15 @@ generate_key() {
   docker run --rm -v "$KEYS_PATH:/keys" --entrypoint age-keygen "$IMAGE" -o "/keys/$1" 2>&1 | tr -d '\r' |
     sed -n 's/^Public key: //p'
 }
+# restore_production <typed answer> <key file> <restore-production.sh arguments...>
+restore_production() {
+  local answer=$1 key=$2
+  shift 2
+  printf '%s\n' "$answer" | RESTORE_PRODUCTION_NETWORK=$PRODUCTION_NETWORK \
+    docker compose -p "$BACKUP_PROJECT-production" --project-directory "$SERVER_DIR/backup" \
+    -f "$SERVER_DIR/backup/compose.restore-production.yaml" \
+    run --rm -T -v "$KEYS_PATH/$key:/run/secrets/age-identity:ro" restore-production "$@"
+}
 # restore_with <key file> <restore.sh arguments...>
 restore_with() {
   local key=$1
@@ -105,7 +115,7 @@ docker build -q -t "$IMAGE" backup >/dev/null
 
 rm -rf "$WORK_DIR"
 mkdir -p "$SERVER_DIR/recette" "$SERVER_DIR/production" "$SERVER_DIR/backup" "$SERVER_DIR/backups" "$WORK_DIR/keys"
-cp compose.backup.yaml "$SERVER_DIR/backup/"
+cp compose.backup.yaml compose.restore-production.yaml "$SERVER_DIR/backup/"
 cp -r backup "$SERVER_DIR/backup/backup"
 BACKUPS_PATH=$(cd "$SERVER_DIR/backups" && (pwd -W 2>/dev/null || pwd))
 KEYS_PATH=$(cd "$WORK_DIR/keys" && (pwd -W 2>/dev/null || pwd))
@@ -252,6 +262,98 @@ expect "later tables are gone" \
   "$(sql "$RECETTE_PROJECT" "SELECT count(*) FROM pg_tables WHERE tablename = 'added_after_backup'")" "0"
 expect "no scratch database left" \
   "$(sql "$RECETTE_PROJECT" "SELECT count(*) FROM pg_database WHERE datname = 'app_incoming'")" "0"
+
+echo "== Production: refusals (its data stays)"
+production_value() { sql "$PRODUCTION_PROJECT" 'SELECT id FROM must_survive'; }
+kept_databases() { sql "$PRODUCTION_PROJECT" "SELECT count(*) FROM pg_database WHERE datname LIKE 'app_before_%'" postgres; }
+newest_kept() {
+  sql "$PRODUCTION_PROJECT" "SELECT max(datname) FROM pg_database WHERE datname LIKE 'app_before_%'" postgres
+}
+newest_production_backup() { in_backups "ls -1 | grep '^production-app-.*\.dump\.age$' | sort | tail -n 1"; }
+expect "the script knows every application of the stack" \
+  "$(sed -n 's/^APPLICATIONS="\(.*\)"$/\1/p' backup/restore-production.sh | tr ' ' '\n' | sort | xargs)" \
+  "$(stack production config --services | tr -d '\r' | grep -vx postgres | sort | xargs)"
+BACKUP_STACK=production BACKUP_NETWORK=$PRODUCTION_NETWORK \
+  backup_compose run --rm -T -e BACKUP_STACK=production backup once >/dev/null 2>&1
+PRODUCTION_BACKUP=$(newest_production_backup)
+# The state a restore must replace, and that `undo` must bring back.
+sql "$PRODUCTION_PROJECT" 'UPDATE must_survive SET id = 2' >/dev/null
+
+expect_refused "no role app yet: refused" "no role 'app'" \
+  restore_production production backup-key.txt apply "$PRODUCTION_BACKUP"
+stack production run --rm -T db-setup >/dev/null
+expect_refused "a recette backup never goes into production" "not the name of a production backup" \
+  restore_production production backup-key.txt apply "$GOOD"
+expect_refused "a wrong key is refused" "no identity matched" \
+  restore_production production wrong-key.txt apply "$PRODUCTION_BACKUP"
+TRUNCATED_PRODUCTION=production-app-20200102T000000Z.dump.age
+in_backups "head -c 300 '$PRODUCTION_BACKUP' > $TRUNCATED_PRODUCTION"
+expect_refused "a truncated backup is refused before anything else" "age: error" \
+  restore_production production backup-key.txt apply "$TRUNCATED_PRODUCTION"
+RESTORE_REAL_NETWORK=$PRODUCTION_NETWORK
+PRODUCTION_NETWORK=$RECETTE_NETWORK
+expect_refused "another server is refused" "this server reports cluster_name 'recette'" \
+  restore_production production backup-key.txt apply "$PRODUCTION_BACKUP"
+PRODUCTION_NETWORK=$RESTORE_REAL_NETWORK
+
+# An application that is up but holds no connection, then a connection without a container name.
+docker run -d --name "$APPLICATION_CONTAINER" --network "$PRODUCTION_NETWORK" --network-alias worker \
+  --entrypoint sleep "$IMAGE" 600 >/dev/null
+expect_refused "a running application is refused" "still running: worker" \
+  restore_production production backup-key.txt apply "$PRODUCTION_BACKUP"
+docker rm -f "$APPLICATION_CONTAINER" >/dev/null
+docker exec -d -e PGAPPNAME=smoke-client "$PRODUCTION_PROJECT-postgres-1" psql -U postgres -d app -c 'SELECT pg_sleep(600)'
+sleep 1
+expect_refused "an open connection is refused" "in use by: smoke-client" \
+  restore_production production backup-key.txt apply "$PRODUCTION_BACKUP"
+sql "$PRODUCTION_PROJECT" "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'smoke-client'" postgres >/dev/null
+expect_refused "another word than production stops" "nothing was changed" \
+  restore_production yes backup-key.txt apply "$PRODUCTION_BACKUP"
+before=$(in_backups "ls -1 | wc -l")
+expect "nothing so far changed production" "$(production_value) $(kept_databases)" "2 0"
+
+echo "== Production: restore, undo, forget"
+if output=$(restore_production production backup-key.txt apply "$PRODUCTION_BACKUP" 2>&1); then
+  pass "apply succeeds"
+else
+  fail "apply failed: $output"
+fi
+expect "the backup's data is back" "$(production_value)" "1"
+expect "restored tables belong to the app role" \
+  "$(sql "$PRODUCTION_PROJECT" "SELECT tableowner FROM pg_tables WHERE tablename = 'must_survive'")" "app"
+expect "the replaced database is kept" "$(kept_databases)" "1"
+expect "one safety copy was made" "$(in_backups "ls -1 | wc -l")" "$((before + 1))"
+SAFETY_COPY=$(newest_production_backup)
+if [[ $output == *"SAFETY COPY: $SAFETY_COPY"* ]]; then pass "its name is shown"; else fail "its name is not shown: $output"; fi
+KEPT=$(newest_kept)
+if output=$(restore_production "" backup-key.txt list 2>&1) &&
+  [[ $output == *"$SAFETY_COPY"* && $output == *"kept database: $KEPT"* && $output != *"recette-app"* ]]; then
+  pass "the list shows production's backups and the kept database"
+else
+  fail "unexpected list: $output"
+fi
+
+sleep 1
+restore_production production backup-key.txt undo "$KEPT" >/dev/null 2>&1 || fail "undo failed"
+expect "undo brings the replaced data back" "$(production_value) $(kept_databases)" "2 1"
+expect_refused "forget asks too" "nothing was changed" restore_production "" backup-key.txt forget "$(newest_kept)"
+restore_production production backup-key.txt forget "$(newest_kept)" >/dev/null 2>&1 || fail "forget failed"
+expect "forget deletes it" "$(production_value) $(kept_databases)" "2 0"
+
+# No way to write the copy: a public key age refuses.
+sed -i 's/^BACKUP_AGE_RECIPIENT=age1.*/BACKUP_AGE_RECIPIENT=age1broken/' "$SERVER_DIR/backup/.env"
+expect_refused "without a safety copy, nothing is restored" "no safety copy" \
+  restore_production production backup-key.txt apply "$PRODUCTION_BACKUP"
+expect "production is as it was" "$(production_value) $(kept_databases)" "2 0"
+restore_production production backup-key.txt apply-without-copy "$PRODUCTION_BACKUP" >/dev/null 2>&1 ||
+  fail "apply-without-copy failed"
+expect "apply-without-copy restores and keeps the replaced database" "$(production_value) $(kept_databases)" "1 1"
+sed -i "s/^BACKUP_AGE_RECIPIENT=age1.*/BACKUP_AGE_RECIPIENT=$RECIPIENT/" "$SERVER_DIR/backup/.env"
+
+# The database itself is gone: nothing to copy or to keep.
+sql "$PRODUCTION_PROJECT" 'DROP DATABASE app' postgres >/dev/null
+restore_production production backup-key.txt apply "$SAFETY_COPY" >/dev/null 2>&1 || fail "restore after a drop failed"
+expect "a deleted database comes back, here from the safety copy" "$(production_value)" "2"
 
 echo "== S3 destination (rclone's S3 server standing in for R2)"
 S3_ACCESS=$(openssl rand -hex 8)

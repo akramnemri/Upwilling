@@ -94,3 +94,8 @@ Payload), the previous behaviour stays. Checked by `smoke-backup.sh`. Backups st
 read-only backup role is deferred (supervisor, 2026-11-25).
 
 Every deploy also takes a backup just before running migrations (ADR-024 update).
+
+## Update 2026-12-29 — Task 5.9: production has its own restore
+
+ADR-034. `restore.sh` is unchanged for recette and still refuses production; the steps both share moved to
+`restore-steps.sh`.

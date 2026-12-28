@@ -36,6 +36,16 @@ describe("contentSecurityPolicy", () => {
     );
   });
 
+  it("lets images come from the site, and from the media bucket's exact address when there is one", () => {
+    expect(policy({})["img-src"]).toBe("'self' data: blob:");
+    const mediaOrigin = "https://media.example.test";
+    const page = policy({ mediaOrigin });
+    expect(page["img-src"]).toBe("'self' data: blob: https://media.example.test");
+    // Images only: nothing else may load from there.
+    const others = Object.entries(page).filter(([name]) => name !== "img-src");
+    expect(others.some(([, values]) => values.includes(mediaOrigin))).toBe(false);
+  });
+
   it("allows eval in development only", () => {
     expect(policy({ development: true })["script-src"]).toContain("'unsafe-eval'");
     expect(policy({})["script-src"]).not.toContain("eval");

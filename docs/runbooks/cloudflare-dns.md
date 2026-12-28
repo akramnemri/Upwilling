@@ -34,6 +34,7 @@
 | `admin` | A / AAAA | VPS IP | Proxied + Cloudflare Access | Task 1.5 (production stack running) |
 | `hooks` | A / AAAA | VPS IP | Proxied (no Access: providers call it) | Task 1.5 |
 | `careerboost` | A / AAAA | VPS IP | Proxied | **Career Boost launch (Task 5.9)** |
+| `media` | created by R2 | the public media bucket | Proxied | Career Boost launch: made by R2 when the bucket gets its domain (`launch-careerboost.md` §2), never by hand |
 | `@` (apex) | A / AAAA | VPS IP | Proxied | **Academy launch (Task 9.5)** |
 | `www` | CNAME | `upwilling.fr` | Proxied | With the apex (Caddy redirects `www` to the apex) |
 | `vlab` | — | unchanged | — | Never: out of scope |

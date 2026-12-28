@@ -14,6 +14,11 @@
 #      retry it every minute. Moving the tag to another commit (a fix, or rollback.yml) is the way out.
 #      Migrations are never rolled back: schema changes stay compatible with the previous release
 #      (expand -> migrate data -> contract, 03_GIT_TESTING_PIPELINE.md §10).
+#
+#   agent.sh                       the loop above (the container's default)
+#   agent.sh start-again <stack>   steps 2 to 4 for the release already deployed, then exit: after a restore, when
+#                                  its containers were removed and its database may need migrations (ADR-034). A human
+#                                  runs it with the loop stopped.
 # Runbook: docs/runbooks/local-server.md. Test: infra/server/test/smoke-deploy.sh
 set -eu
 
@@ -277,7 +282,41 @@ deploy_stack() {
   fi
 }
 
+# start_again <stack>: the current release, on its own database steps; the tag and the recorded state do not change.
+start_again() {
+  stack=$1
+  current=$(cat "$STATE_DIR/$stack/current" 2>/dev/null || true)
+  release="$STATE_DIR/$stack/releases/$current"
+  if [ -z "$current" ] || [ ! -d "$release" ]; then
+    log "$stack" "no release was ever deployed here: start the agent, it deploys the promoted one"
+    return 1
+  fi
+  log "$stack" "starting $current again"
+  if prepare_database "$stack" "$release" && start_release "$stack" "$release" "$current"; then
+    log "$stack" "started $current again"
+    return 0
+  fi
+  log "$stack" "FAILED to start $current again: see the lines above"
+  return 1
+}
+
 # ---------------------------------------------------------------------------------------------- main
+case ${1:-loop} in
+  loop) ;;
+  start-again)
+    if ! stack_file "${2:-}" >/dev/null; then
+      log agent "usage: agent.sh start-again recette|production"
+      exit 1
+    fi
+    start_again "$2"
+    exit
+    ;;
+  *)
+    log agent "usage: agent.sh [start-again recette|production]"
+    exit 1
+    ;;
+esac
+
 for stack in $DEPLOY_STACKS; do
   if ! stack_file "$stack" >/dev/null; then
     log agent "unknown stack '$stack' in DEPLOY_STACKS (expected: recette, production)"

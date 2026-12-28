@@ -14,7 +14,7 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/*
 
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
-COPY common.sh backup.sh restore.sh /usr/local/lib/upwilling-backup/
+COPY common.sh restore-steps.sh backup.sh restore.sh restore-production.sh /usr/local/lib/upwilling-backup/
 
 # Remotes are defined by RCLONE_CONFIG_* variables only: no config file, and HOME for what rclone caches.
 ENV HOME=/tmp RCLONE_CONFIG=/dev/null

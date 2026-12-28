@@ -29,6 +29,7 @@ export function proxy(request: NextRequest): NextResponse {
     nonce: crypto.randomUUID().replaceAll("-", ""),
     development: process.env.NODE_ENV === "development",
     paymentSimulator: env.STRIPE_API_URL,
+    mediaOrigin: env.MEDIA_PUBLIC_URL,
   });
   const pageHeaders: Record<string, string> = {
     [CSP_HEADER]: policy,

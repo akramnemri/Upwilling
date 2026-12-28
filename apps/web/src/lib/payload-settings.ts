@@ -41,6 +41,8 @@ export type PayloadSettings = {
   courseFilesDir: string;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
+  /** Where visitors' browsers load the media from. Undefined: from the site itself. */
+  mediaPublicUrl: string | undefined;
   /** Undefined when SMTP_HOST is unset (web and cms containers, local runs without Mailpit). */
   email: EmailSettings | undefined;
   authCookies: AuthCookieSettings;
@@ -81,6 +83,7 @@ export function getPayloadSettings(): PayloadSettings {
       documentsDir: DEFAULT_DOCUMENTS_DIR,
       courseFilesDir: DEFAULT_COURSE_FILES_DIR,
       r2: undefined,
+      mediaPublicUrl: undefined,
       email: undefined,
       authCookies: { domain: undefined, secure: true },
       csrfOrigins: [],
@@ -130,6 +133,7 @@ export function getPayloadSettings(): PayloadSettings {
             publicBucket: env.R2_PUBLIC_BUCKET,
           }
         : undefined,
+    mediaPublicUrl: env.MEDIA_PUBLIC_URL,
     // parseEnv guarantees a sender address whenever SMTP_HOST is set.
     email:
       env.SMTP_HOST !== undefined && env.EMAIL_FROM_ADDRESS !== undefined
