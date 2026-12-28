@@ -1,4 +1,4 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 
 import { getEnv, type DeployEnv } from "../../../lib/env";
 import { AppError } from "../../../lib/errors";
@@ -51,6 +51,7 @@ export const DEFAULT_LEGAL_SETTINGS: Readonly<Record<TenantSlug, LegalSettings>>
 export async function findLegalSettings(
   payload: Payload,
   site: { tenant: TenantSlug; tenantId: number },
+  req?: PayloadRequest,
 ): Promise<LegalSettings> {
   const { docs } = await payload.find({
     collection: "commerce-settings",
@@ -58,6 +59,7 @@ export async function findLegalSettings(
     depth: 0,
     limit: 1,
     overrideAccess: true,
+    ...(req === undefined ? {} : { req }),
   });
   const stored = docs[0];
   if (stored === undefined) {
@@ -79,11 +81,12 @@ export async function assertSiteMaySell(
   payload: Payload,
   site: { tenant: TenantSlug; tenantId: number },
   deployEnv: DeployEnv = getEnv().DEPLOY_ENV,
+  req?: PayloadRequest,
 ): Promise<void> {
   if (deployEnv !== "production") {
     return;
   }
-  if (!(await findLegalSettings(payload, site)).confirmed) {
+  if (!(await findLegalSettings(payload, site, req)).confirmed) {
     throw new AppError("SERVICE_UNAVAILABLE", "Le paiement en ligne n’est pas encore ouvert.", {
       status: 503,
       context: { tenant: site.tenant, reason: "legal settings not confirmed" },

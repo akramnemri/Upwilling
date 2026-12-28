@@ -56,6 +56,13 @@ import { requireSite } from "./modules/core/tenancy/missing-site";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
+import {
+  ACTIVE_PLANS,
+  applyOrderToMembership,
+  MembershipPlans,
+  Memberships,
+  ownMembershipsOnAnySite,
+} from "./modules/membership/payload";
 import { sendEmailTask } from "./modules/notifications/payload";
 import type { Config } from "./payload-types";
 
@@ -140,6 +147,8 @@ export default buildConfig({
     Orders,
     StripeEvents,
     CommerceSettings,
+    MembershipPlans,
+    Memberships,
     AnalyticsEvents,
     // Private unless published: a folder of their own, never the public media one (ADR-029).
     { ...OfficialDocuments, upload: { ...documentsUpload, staticDir: settings.documentsDir } },
@@ -179,7 +188,13 @@ export default buildConfig({
   // may neither run nor queue jobs through the REST API (the app queues through the Local API); only a super
   // admin may cancel one. The jobs collection itself is closed to every request (Payload's default).
   jobs: {
-    tasks: [sendEmailTask, revalidateTask, seatNotificationTask, processStripeEventTask],
+    tasks: [
+      sendEmailTask,
+      revalidateTask,
+      seatNotificationTask,
+      // What each kind of order gives once paid: commerce does not know what it sells.
+      processStripeEventTask([applyOrderToMembership]),
+    ],
     // Read-only list for super admins, without the jobs' input (Task 3.5a).
     jobsCollectionOverrides,
     access: {
@@ -239,6 +254,9 @@ export default buildConfig({
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
         [CommerceSettings.slug]: { isGlobal: true },
+        // Association only (Task 5.5): the collections' own access refuses the academy's staff.
+        [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },
+        [Memberships.slug]: { accessResultOverride: ownMembershipsOnAnySite },
         // Counted events (Task 5.8a): its own access keeps managers to their site; nobody writes.
         [AnalyticsEvents.slug]: {},
         // Association only (Task 5.7): the collection's own access refuses everybody but its managers.

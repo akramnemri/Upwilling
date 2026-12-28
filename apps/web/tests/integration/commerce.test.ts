@@ -233,7 +233,7 @@ describe("webhook to paid order", () => {
     await deliver(eventBody(order, { type: "async_payment_succeeded" }));
     const { docs } = await payload.find({ collection: "stripe-events", overrideAccess: true });
     expect(docs).toHaveLength(2);
-    await Promise.all(docs.map(({ id }) => processStripeEvent(payload, id)));
+    await Promise.all(docs.map(({ id }) => processStripeEvent(payload, id, [])));
     const after = await payload.find({ collection: "stripe-events", overrideAccess: true });
     // Whichever came second saw the order already paid: the lock kept them apart.
     expect(after.docs.map(({ outcome }) => outcome).sort()).toEqual([

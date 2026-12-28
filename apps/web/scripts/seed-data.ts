@@ -17,6 +17,7 @@ import {
 } from "./seed-blocks-page";
 import { SEED_BUREAU_PAGE } from "./seed-bureau-page";
 import { seedCatalog } from "./seed-catalog";
+import { seedMembershipPlans } from "./seed-membership";
 import { seedDocuments } from "./seed-documents";
 import { seedNews } from "./seed-news";
 
@@ -211,6 +212,10 @@ export async function seed(payload: Payload): Promise<SeedResult> {
 
   if (await seedNews(payload, tenantIds, imageIds)) {
     created.push("news");
+  }
+
+  if (await seedMembershipPlans(payload, tenantIds.careerboost)) {
+    created.push("membership-plans");
   }
 
   if (await seedDocuments(payload, tenantIds.careerboost)) {

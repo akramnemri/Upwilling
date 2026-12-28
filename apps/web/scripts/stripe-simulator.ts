@@ -2,7 +2,7 @@
  * Stripe simulator (ADR-011 update, D1): stands in for Stripe until the two real accounts exist, as Mailpit stands in
  * for Brevo. `pnpm stripe:simulator` from apps/web, with the Stripe variables of `.env.example`.
  *
- * It answers the calls the application makes (open and read a Checkout session), shows a payment page where the
+ * It answers the calls the application makes (open, read and close a Checkout session), shows a payment page where the
  * tester chooses what happens, and sends webhooks signed like Stripe's. No money, no real card, no Stripe account.
  * It refuses any parameter it does not simulate rather than ignoring it. Run by Node directly (type stripping), so
  * it imports nothing from src/. It listens on this machine only.
@@ -410,6 +410,20 @@ export async function startStripeSimulator(options: SimulatorOptions): Promise<S
         await readBody(request),
         typeof key === "string" ? key : undefined,
       );
+      sendJson(response, 200, sessionObject(session));
+      return;
+    }
+    const closeId = /^POST \/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(route)?.[1];
+    if (closeId !== undefined) {
+      const session = sessions.get(closeId);
+      if (session === undefined || session.account !== accountOf(request)) {
+        throw new SimulatorError(404, "invalid_request_error", "No such checkout.session.");
+      }
+      if (session.status !== "open") {
+        throw badParameter(`Only an open session can be expired: this one is ${session.status}.`);
+      }
+      session.status = "expired";
+      inBackground(() => deliver(session, "expired"));
       sendJson(response, 200, sessionObject(session));
       return;
     }

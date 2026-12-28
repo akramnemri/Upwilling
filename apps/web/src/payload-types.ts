@@ -83,6 +83,8 @@ export interface Config {
     orders: Order;
     'stripe-events': StripeEvent;
     'commerce-settings': CommerceSetting;
+    'membership-plans': MembershipPlan;
+    memberships: Membership;
     'analytics-events': AnalyticsEvent;
     documents: Document;
     'payload-kv': PayloadKv;
@@ -109,6 +111,8 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
     'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
+    'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
+    memberships: MembershipsSelect<false> | MembershipsSelect<true>;
     'analytics-events': AnalyticsEventsSelect<false> | AnalyticsEventsSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -286,6 +290,10 @@ export interface SiteSetting {
      * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les messages et les candidatures reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
      */
     audienceMeasurement?: boolean | null;
+    /**
+     * Désactivée par défaut. À activer seulement quand les formules, les montants et le paiement en ligne sont validés par l’association. Couper cette fonction ne touche ni aux adhésions en cours ni aux paiements déjà faits.
+     */
+    membership?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -1372,6 +1380,58 @@ export interface CommerceSetting {
   createdAt: string;
 }
 /**
+ * Catégories et montants proposés sur la page « Adhérer ». Une modification ne change rien aux adhésions déjà prises.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-plans".
+ */
+export interface MembershipPlan {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  name: string;
+  description?: string | null;
+  /**
+   * En centimes : 3000 pour 30 €.
+   */
+  amountCents: number;
+  /**
+   * À partir du jour du paiement.
+   */
+  durationMonths: number;
+  active?: boolean | null;
+  position: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * En lecture seule : une adhésion devient active quand Stripe confirme le paiement. Pour voir les paiements reçus en trop, filtrez sur « À rembourser ».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships".
+ */
+export interface Membership {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  status: 'pending_payment' | 'active' | 'expired' | 'cancelled';
+  /**
+   * Payée alors que la personne avait déjà une adhésion active, ou plus de compte : rien n’a été activé ni prolongé.
+   */
+  toRefund?: boolean | null;
+  member?: (number | null) | User;
+  memberEmail?: string | null;
+  planName: string;
+  amountCents: number;
+  durationMonths: number;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  paidAt?: string | null;
+  plan?: (number | null) | MembershipPlan;
+  renewalOf?: (number | null) | Membership;
+  orderReference: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Messages et candidatures comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1607,6 +1667,14 @@ export interface PayloadLockedDocument {
         value: number | CommerceSetting;
       } | null)
     | ({
+        relationTo: 'membership-plans';
+        value: number | MembershipPlan;
+      } | null)
+    | ({
+        relationTo: 'memberships';
+        value: number | Membership;
+      } | null)
+    | ({
         relationTo: 'analytics-events';
         value: number | AnalyticsEvent;
       } | null)
@@ -1730,6 +1798,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         forms?: T;
         seatBooking?: T;
         audienceMeasurement?: T;
+        membership?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -2292,6 +2361,43 @@ export interface CommerceSettingsSelect<T extends boolean = true> {
   withdrawalDays?: T;
   firstPaymentMaxPercent?: T;
   individualsPayOnline?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-plans_select".
+ */
+export interface MembershipPlansSelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  description?: T;
+  amountCents?: T;
+  durationMonths?: T;
+  active?: T;
+  position?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "memberships_select".
+ */
+export interface MembershipsSelect<T extends boolean = true> {
+  tenant?: T;
+  status?: T;
+  toRefund?: T;
+  member?: T;
+  memberEmail?: T;
+  planName?: T;
+  amountCents?: T;
+  durationMonths?: T;
+  startsAt?: T;
+  endsAt?: T;
+  paidAt?: T;
+  plan?: T;
+  renewalOf?: T;
+  orderReference?: T;
   updatedAt?: T;
   createdAt?: T;
 }

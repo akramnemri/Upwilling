@@ -2,6 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest } from "payload";
 import { z } from "zod";
 
+import { getEnv } from "../../../lib/env";
 import { AppError } from "../../../lib/errors";
 import type { Order } from "../../../payload-types";
 import type { TenantSlug } from "../../core";
@@ -44,11 +45,15 @@ const contentOf = ({ customerName, customerEmail, items }: OrderContent) =>
  * Creates an order waiting for its payment; the total is computed here. System write (`overrideAccess`): customers
  * have no write access to orders. The same reference with the same content gives the same order, so a double click
  * or a retry is harmless; the same reference with other content is refused.
+ *
+ * With `req`, the order joins the caller's transaction, to be saved together with what it pays for. Such a caller gives
+ * a new reference each time: a refused insert ends its transaction, so there is no existing order to fall back on.
  */
 export async function placeOrder(
   payload: Payload,
   site: CommerceSite,
   input: NewOrder,
+  req?: PayloadRequest,
 ): Promise<Order> {
   const parsed = orderSchema.safeParse(input);
   if (!parsed.success) {
@@ -58,7 +63,7 @@ export async function placeOrder(
       context: { fields: parsed.error.issues.map(({ path }) => path.join(".")) },
     });
   }
-  await assertSiteMaySell(payload, site);
+  await assertSiteMaySell(payload, site, getEnv().DEPLOY_ENV, req);
   const { reference, customer, items } = parsed.data;
   const content = {
     customerName: customer.name,
@@ -78,8 +83,12 @@ export async function placeOrder(
       },
       depth: 0,
       overrideAccess: true,
+      ...(req === undefined ? {} : { req }),
     });
   } catch (error) {
+    if (req !== undefined) {
+      throw error;
+    }
     // The unique reference refused a second submission.
     const existing = await findOrder(payload, site.tenantId, reference);
     if (existing === null) {

@@ -10,6 +10,7 @@ import {
   logOutAction,
   requireSite,
 } from "../../../modules/core/server";
+import { MEMBERSHIP_SITE, OWN_MEMBERSHIP_PATH } from "../../../modules/membership";
 import { ACCOUNT_ROBOTS, AccountShell } from "./account-shell";
 
 // Personal: rendered per request, for the logged-in account only.
@@ -33,6 +34,11 @@ export default async function AccountPage() {
       {tenant === CATALOG_SITE && (
         <Text>
           <Link href={RESERVATIONS_PATH}>Mes réservations</Link>
+        </Text>
+      )}
+      {tenant === MEMBERSHIP_SITE && (
+        <Text>
+          <Link href={OWN_MEMBERSHIP_PATH}>Mon adhésion</Link>
         </Text>
       )}
       {/* PLACEHOLDER — wording to be written and validated by the PO (Task 3.4, decision Q5; legal content). */}
