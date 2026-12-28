@@ -5,11 +5,12 @@
 import { formatDuration, formatEuros } from "../definitions";
 import { formatDay, formatLastDay } from "../membership-dates";
 
-/** What a receipt can be for. Donations (Task 5.6) will be another kind, in the same numbers. */
-export const RECEIPT_KINDS = ["membership"] as const;
+/** What a receipt can be for. All kinds share the same numbers. */
+export const RECEIPT_KINDS = ["membership", "donation"] as const;
 export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
 export const RECEIPT_KIND_LABELS: Readonly<Record<ReceiptKind, string>> = {
   membership: "Adhésion",
+  donation: "Don",
 };
 
 export type ReceiptLine = { label: string; value: string };
@@ -70,6 +71,13 @@ export function membershipSubject(membership: {
     },
   ];
 }
+
+export const donationSubject = (): ReceiptLine[] => [
+  { label: "Objet", value: "Don à l’association" },
+];
+
+/** Payer of a donation paid after the donor's name was erased (services/unpaid-donors.ts). */
+export const UNKNOWN_DONOR = "Donateur non identifié";
 
 const PARIS_YEAR = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric" });
 

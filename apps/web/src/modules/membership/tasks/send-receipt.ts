@@ -14,8 +14,11 @@ import { RECEIPT_EMAIL_TASK } from "./queue";
 /** One sender at a time for one receipt. */
 const EMAIL_LOCK = 55_003;
 
-/** Where each kind of receipt can be downloaded again. */
-const ACCOUNT_PAGES: Readonly<Record<ReceiptKind, string>> = { membership: OWN_MEMBERSHIP_PATH };
+/** Where each kind of receipt can be downloaded again. Donors have no account. */
+const ACCOUNT_PAGES: Readonly<Record<ReceiptKind, string | null>> = {
+  membership: OWN_MEMBERSHIP_PATH,
+  donation: null,
+};
 
 /**
  * Sends a receipt already issued, once: `emailedAt` is saved as soon as the mail server accepts it. The lock is held while
@@ -43,6 +46,7 @@ async function sendReceipt(payload: Payload, receiptId: number): Promise<boolean
     if (emailedAt || !to) {
       return false;
     }
+    const page = ACCOUNT_PAGES[kind];
     await sendSiteEmail(payload, {
       req,
       site: MEMBERSHIP_SITE,
@@ -52,7 +56,7 @@ async function sendReceipt(payload: Payload, receiptId: number): Promise<boolean
           siteName,
           number,
           kind,
-          url: `${siteUrl(MEMBERSHIP_SITE, getEnv())}${ACCOUNT_PAGES[kind]}`,
+          url: page === null ? null : `${siteUrl(MEMBERSHIP_SITE, getEnv())}${page}`,
         }),
       attachments: [
         {

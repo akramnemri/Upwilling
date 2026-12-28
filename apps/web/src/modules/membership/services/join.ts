@@ -5,6 +5,7 @@ import type Stripe from "stripe";
 
 import { getEnv, type DeployEnv } from "../../../lib/env";
 import type { Membership, MembershipPlan, Order } from "../../../payload-types";
+import { recordEvent } from "../../analytics/server";
 import {
   closePaymentPage,
   findOrder,
@@ -174,6 +175,8 @@ export async function startMembership(
       overrideAccess: true,
       req,
     });
+    // Same transaction, under the person's lock: several clicks, or reopening the page, count once.
+    await recordEvent(req, site.tenant, { name: "membership_checkout_started" });
     return { ok: true as const, reference };
   });
   if (!prepared.ok) {

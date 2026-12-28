@@ -7,12 +7,14 @@ import { inTransaction, transactionSql } from "../../commerce/server";
 import { legalIdentity } from "../../core";
 import { MEMBERSHIP_SITE } from "../definitions";
 import {
+  donationSubject,
   membershipSubject,
   receiptContent,
   receiptNumber,
   receiptYear,
   type ReceiptKind,
   type ReceiptLine,
+  UNKNOWN_DONOR,
 } from "../receipts/receipt-content";
 import { queueReceipt, queueReceiptEmail } from "../tasks/queue";
 import { idOf } from "./member-lock";
@@ -23,15 +25,16 @@ const NUMBERS_LOCK = 55_002;
 /** What an order was for. Null: nothing was given for it (« à rembourser »), or it is not sold by this module. */
 type ReceiptSubject = {
   kind: ReceiptKind;
-  /** Null once the account is deleted. */
+  /** Null once the account is deleted, and for donors, who have none. */
   accountId: number | null;
+  /** Printed when the order holds no name. Null: that never happens, so it is an error. */
+  unknownPayer: string | null;
   lines: ReceiptLine[];
 };
 
-/** The one place that knows the kinds: donations (Task 5.6) will be looked for here too. */
+/** The one place that knows the kinds. */
 async function findSubject(req: PayloadRequest, order: Order): Promise<ReceiptSubject | null> {
-  const { docs } = await req.payload.find({
-    collection: "memberships",
+  const ofOrder = {
     where: {
       and: [
         { tenant: { equals: idOf(order.tenant) } },
@@ -42,7 +45,19 @@ async function findSubject(req: PayloadRequest, order: Order): Promise<ReceiptSu
     limit: 1,
     overrideAccess: true,
     req,
-  });
+  };
+  const donations = await req.payload.find({ collection: "donations", ...ofOrder });
+  if (donations.docs[0] !== undefined) {
+    return donations.docs[0].status === "received"
+      ? {
+          kind: "donation",
+          accountId: null,
+          unknownPayer: UNKNOWN_DONOR,
+          lines: donationSubject(),
+        }
+      : null;
+  }
+  const { docs } = await req.payload.find({ collection: "memberships", ...ofOrder });
   const membership = docs[0];
   // « À rembourser » is a cancelled membership: its payer gets another email, and no receipt.
   if (
@@ -59,6 +74,7 @@ async function findSubject(req: PayloadRequest, order: Order): Promise<ReceiptSu
   return {
     kind: "membership",
     accountId: idOf(membership.member),
+    unknownPayer: null,
     lines: membershipSubject({
       planName,
       durationMonths,
@@ -71,7 +87,8 @@ async function findSubject(req: PayloadRequest, order: Order): Promise<ReceiptSu
 /**
  * Issues the receipt of a paid order and queues its email (ADR-030). Worker only, as the system. Safe to run twice: the
  * second time finds the receipt. Number, receipt, PDF and email job are saved together or not at all, so a failure leaves
- * no gap in the numbers. Returns whether a receipt was issued.
+ * no gap in the numbers. Without an address on the order (donor erased before paying), no email is queued. Returns whether a
+ * receipt was issued.
  */
 export async function issueReceipt(
   payload: Payload,
@@ -98,7 +115,8 @@ export async function issueReceipt(
       return false;
     }
     const tenantId = idOf(order.tenant);
-    if (tenantId === null || order.status !== "paid" || !order.paidAt || !order.customerName) {
+    const payerName = order.customerName || subject.unknownPayer;
+    if (tenantId === null || order.status !== "paid" || !order.paidAt || !payerName) {
       throw new Error(`order ${orderId} lacks what a receipt needs`);
     }
 
@@ -124,7 +142,7 @@ export async function issueReceipt(
       number,
       issuedAt: now,
       issuer: legalIdentity(MEMBERSHIP_SITE, settings.docs[0]?.legal ?? null),
-      payerName: order.customerName,
+      payerName,
       subject: subject.lines,
       amountCents: order.totalCents,
       paidAt: new Date(order.paidAt),
@@ -141,13 +159,20 @@ export async function issueReceipt(
         kind: subject.kind,
         order: order.id,
         account: subject.accountId,
-        payerName: order.customerName,
+        payerName,
         issuedAt: now.toISOString(),
         content,
         pdf: (await renderReceiptPdf(content, now)).toString("base64"),
       },
     });
-    await queueReceiptEmail(req, receipt.id);
+    if (order.customerEmail) {
+      await queueReceiptEmail(req, receipt.id);
+    } else {
+      getLogger().warn(
+        { operation: "receipt.issue", orderReference: order.reference },
+        "receipt issued without an email: the order holds no address",
+      );
+    }
     getLogger().info(
       { operation: "receipt.issue", orderId: order.id, receiptId: receipt.id },
       "receipt issued",
@@ -194,7 +219,8 @@ const EMAIL_ATTEMPTS_MS = 7 * 24 * HOUR_MS;
 
 /**
  * Worker, daily: queues again the receipts and receipt emails whose job failed for good, for example during a long outage.
- * Payments « à rembourser » have no receipt, and an email that left has its date: neither is queued. Returns how many were.
+ * Payments « à rembourser » have no receipt, an email that left has its date, and an order without an address gets none:
+ * nothing is queued for them. Returns how many were.
  */
 export async function queueMissingReceipts(
   payload: Payload,
@@ -209,14 +235,20 @@ export async function queueMissingReceipts(
         LEFT JOIN "receipts" r ON r."order_id" = o."id"
         WHERE r."id" IS NULL AND m."status" IN ('active', 'expired') AND m."to_refund" IS NOT TRUE
           AND m."paid_at" < ${before(LATE_MS)}
-        ORDER BY o."id"`,
+        UNION
+        SELECT o."id" FROM "donations" d
+        JOIN "orders" o ON o."reference" = d."order_reference" AND o."tenant_id" = d."tenant_id"
+        LEFT JOIN "receipts" r ON r."order_id" = o."id"
+        WHERE r."id" IS NULL AND d."status" = 'received' AND d."paid_at" < ${before(LATE_MS)}
+        ORDER BY 1`,
     );
     const notEmailed = await idsOf(
       req,
-      sql`SELECT "id" FROM "receipts"
-        WHERE "emailed_at" IS NULL AND "issued_at" < ${before(LATE_MS)}
-          AND "issued_at" > ${before(EMAIL_ATTEMPTS_MS)}
-        ORDER BY "id"`,
+      sql`SELECT r."id" FROM "receipts" r
+        JOIN "orders" o ON o."id" = r."order_id" AND o."customer_email" IS NOT NULL
+        WHERE r."emailed_at" IS NULL AND r."issued_at" < ${before(LATE_MS)}
+          AND r."issued_at" > ${before(EMAIL_ATTEMPTS_MS)}
+        ORDER BY r."id"`,
     );
     for (const id of withoutReceipt) {
       await queueReceipt(req, id);

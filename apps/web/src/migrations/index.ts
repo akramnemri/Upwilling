@@ -20,6 +20,7 @@ import * as migration_20261228_163518_membership from "./20261228_163518_members
 import * as migration_20261228_170000_page_counters from "./20261228_170000_page_counters";
 import * as migration_20261228_180708_receipts from "./20261228_180708_receipts";
 import * as migration_20261228_185934_donations from "./20261228_185934_donations";
+import * as migration_20261228_194527_donation_receipts from "./20261228_194527_donation_receipts";
 
 export const migrations = [
   {
@@ -131,5 +132,10 @@ export const migrations = [
     up: migration_20261228_185934_donations.up,
     down: migration_20261228_185934_donations.down,
     name: "20261228_185934_donations",
+  },
+  {
+    up: migration_20261228_194527_donation_receipts.up,
+    down: migration_20261228_194527_donation_receipts.down,
+    name: "20261228_194527_donation_receipts",
   },
 ];

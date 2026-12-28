@@ -1,10 +1,16 @@
 import type { EmailContent } from "../../notifications";
 import type { ReceiptKind } from "../receipts/receipt-content";
 
-const BY_KIND: Readonly<Record<ReceiptKind, { thanks: string; link: string }>> = {
+const BY_KIND: Readonly<Record<ReceiptKind, { thanks: string; again: string; link?: string }>> = {
   membership: {
     thanks: "Merci pour votre adhésion : votre paiement est bien reçu.",
+    again: "Vous pouvez aussi le télécharger depuis votre compte.",
     link: "Voir mon adhésion",
+  },
+  // Donors have no account (ADR-031): this email is their only copy.
+  donation: {
+    thanks: "Merci pour votre don : votre paiement est bien reçu.",
+    again: "Gardez cet e-mail : ce reçu n’est pas disponible sur le site.",
   },
 };
 
@@ -13,17 +19,14 @@ export function receiptEmail(facts: {
   siteName: string;
   number: string;
   kind: ReceiptKind;
-  /** The page of the account where the receipt can be downloaded. */
-  url: string;
+  /** The page of the account where the receipt can be downloaded, if there is one. */
+  url: string | null;
 }): EmailContent {
-  const { thanks, link } = BY_KIND[facts.kind];
+  const { thanks, again, link } = BY_KIND[facts.kind];
   return {
     subject: `Votre reçu n° ${facts.number} — ${facts.siteName}`,
-    intro: [
-      thanks,
-      "Vous trouverez votre reçu de paiement en pièce jointe. Vous pouvez aussi le télécharger depuis votre compte.",
-    ],
-    link: { label: link, url: facts.url },
+    intro: [thanks, `Vous trouverez votre reçu de paiement en pièce jointe. ${again}`],
+    ...(link === undefined || facts.url === null ? {} : { link: { label: link, url: facts.url } }),
     outro: ["Ce reçu de paiement n’est pas un reçu fiscal."],
   };
 }

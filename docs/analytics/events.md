@@ -25,14 +25,14 @@ under "Allowed properties".
 | `page_view` (adds one to a counter, not stored as an event) | A public page is shown. Never on `/compte/*`, `/admin`, `/dev/*` | Browser | `path` without query or hash; `referrer_domain`, counted separately | Which pages are read, and which sites send visitors? | 5.8 |
 | `volunteer_application_received` | The application is stored (a duplicate does not count) | Server | none | How many people apply each month? | 5.8 (form: 5.4) |
 | `contact_message_received` | The message is stored (both sites; a duplicate does not count) | Server | none | How many people write to us each month? | 5.8 (form: 5.4) |
-| `membership_checkout_started` | Our server has created the Stripe Checkout session | Server | `plan` | How many people start joining? | 5.8 (flow: 5.5) |
-| `membership_activated` | The verified webhook has activated the membership | Server | `plan`, `is_renewal` | How many join or renew, on which plan? | 5.8 (flow: 5.5) |
+| `membership_checkout_started` | The membership and its order are saved, just before Stripe's page opens (reopening the page does not count) | Server | none | How many people start joining? | 5.8 (flow: 5.5) |
+| `membership_activated` | The verified webhook has activated the membership (a payment « à rembourser » does not count) | Server | none | How many join or renew? | 5.8 (flow: 5.5) |
 | `donation_checkout_started` | Our server has created the Stripe Checkout session | Server | `kind`: `one_off` or `recurring` | How many people start giving? | 5.8 (flow: 5.6) |
 | `donation_received` | The verified webhook has recorded a payment | Server | `kind`: `one_off`, `recurring_first` or `recurring_next` | How many gifts, and do recurring ones continue? | 5.8 (flow: 5.6) |
 
 Only `kind: one_off` can be recorded today; the other values come with monthly donations.
 
-`plan` is the technical key of a plan from a fixed list, never its free-text name. Amounts are left out on purpose:
+Memberships carry no plan: plans are created freely in the admin, so there is no fixed list. Amounts are left out on purpose:
 an exact amount can point to one donor, and totals can be read from the payment records.
 
 ## Academy, later

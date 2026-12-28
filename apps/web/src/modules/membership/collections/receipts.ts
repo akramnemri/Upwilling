@@ -7,8 +7,8 @@ import { serveReceipt } from "../services/receipt-file";
 import { MEMBERSHIP_GROUP } from "./membership-plans";
 
 /**
- * One receipt per paid order of the association (Task 5.5 PR B, ADR-030): memberships for now, donations later in the same
- * numbers. Written once by the worker (services/receipts.ts), then only `emailedAt` changes. Nobody creates, changes or deletes one: the numbers must stay without gaps.
+ * One receipt per paid order of the association (Task 5.5 PR B, ADR-030): memberships and
+ * donations, in the same numbers. Written once by the worker (services/receipts.ts), then only `emailedAt` changes. Nobody creates, changes or deletes one: the numbers must stay without gaps.
  */
 export const Receipts: CollectionConfig = {
   slug: "receipts",
@@ -48,7 +48,9 @@ export const Receipts: CollectionConfig = {
       label: "Envoyé par e-mail le",
       type: "date",
       index: true,
-      admin: { description: "Vide : l’e-mail n’est pas encore parti." },
+      admin: {
+        description: "Vide : l’e-mail n’est pas encore parti, ou la commande n’a pas d’adresse.",
+      },
     },
     {
       name: "kind",

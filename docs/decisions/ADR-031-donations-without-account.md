@@ -28,7 +28,8 @@ personal data than the donation needs.
 
 ## Consequences
 
-- A mistyped address is not noticed: the receipt (Task 5.6, second part) will go to the wrong person or to nobody.
+- A mistyped address is not noticed: the receipt goes to the wrong person or to nobody. A manager can download it.
+- The receipt is sent as an attachment only: no public link, and no page where a donor could find it again.
 - `/compte` shows no donation, even to somebody who has an account with the same address: the address is not proven.
 - Access and erasure requests go through the email address (`exportOrders`, `anonymizeOrders`), whose owner must be checked
   by hand.

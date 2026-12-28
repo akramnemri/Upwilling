@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import { getPayload, type Payload } from "payload";
 import type Stripe from "stripe";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SEED_ADMIN, SEED_PUBLIC, SEED_STAFF, SEED_TRAINER, seed } from "../../scripts/seed-data";
 import { SEED_HIDDEN_PLAN, SEED_PLANS } from "../../scripts/seed-membership";
@@ -358,6 +358,50 @@ describe("from the form to an active membership", () => {
     });
     const overview = await findMembershipOverview(payload, tenantId.careerboost, member);
     expect(overview).toMatchObject({ canJoin: false, pending: { processing: true } });
+  });
+});
+
+describe("counting for the audience report", () => {
+  const measure = (audienceMeasurement: boolean) =>
+    payload.update({
+      collection: "site-settings",
+      where: { tenant: { equals: tenantId.careerboost } },
+      data: { features: { audienceMeasurement } },
+      overrideAccess: true,
+    });
+  const events = async () => {
+    const { docs } = await payload.find({
+      collection: "analytics-events",
+      sort: "id",
+      depth: 0,
+      overrideAccess: true,
+    });
+    return docs.map(({ eventName, properties }) => [eventName, properties]);
+  };
+  beforeEach(async () => {
+    await payload.delete({ collection: "analytics-events", where: {}, overrideAccess: true });
+    await measure(true);
+  });
+  afterEach(() => measure(false));
+
+  it("one start and one payment, however often each is repeated; never the plan or the amount", async () => {
+    await Promise.all([1, 2, 3].map(() => open()));
+    expect(await events()).toEqual([["membership_checkout_started", {}]]);
+    await choose(await open(), "pay-twice");
+    await runJobs();
+    await runJobs();
+    expect(await states()).toEqual(["active"]);
+    expect(await events()).toEqual([
+      ["membership_checkout_started", {}],
+      ["membership_activated", {}],
+    ]);
+  });
+
+  it("nothing while « Mesure d’audience » is off, and the membership is given all the same", async () => {
+    await measure(false);
+    await pay(await open());
+    expect(await states()).toEqual(["active"]);
+    expect(await events()).toEqual([]);
   });
 });
 
