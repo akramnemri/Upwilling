@@ -100,7 +100,7 @@ export const Memberships: CollectionConfig = {
     { name: "durationMonths", label: "Durée (mois)", type: "number", required: true },
     { name: "startsAt", label: "Début", type: "date" },
     // Midnight in Paris after the last day (membership-dates.ts).
-    { name: "endsAt", label: "Fin", type: "date", index: true },
+    { name: "endsAt", label: "Fin (jour non compris)", type: "date", index: true },
     { name: "paidAt", label: "Payée le", type: "date" },
     {
       name: "plan",
