@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { canMoveDonation, DONATION_STATUSES, parseDonation, type DonationValues } from "./rules";
+import { canMoveDonation, DONATION_STATUSES, type DonationValues } from "./rules";
+import { parseDonation } from "./validation";
 
 const values = (overrides: Partial<DonationValues> = {}): DonationValues => ({
   amount: "20",

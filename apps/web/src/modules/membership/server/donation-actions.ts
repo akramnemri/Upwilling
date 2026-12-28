@@ -21,10 +21,10 @@ import {
 import {
   DONATE_PATH,
   DONATION_THANKS_PATH,
-  parseDonation,
   type DonationErrors,
   type DonationValues,
 } from "../donations/rules";
+import { parseDonation } from "../donations/validation";
 import { startDonation } from "../services/donate";
 import { requireMembershipSite } from "../services/membership-site";
 

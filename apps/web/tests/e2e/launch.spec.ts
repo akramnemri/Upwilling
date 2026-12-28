@@ -20,16 +20,18 @@ const PATHS = [
   "/mentions-legales",
 ];
 
-/** What the browser blocked because of the Content-Security-Policy. */
-function watchPolicy(page: Page): string[] {
+/** What the browser blocked because of the Content-Security-Policy, also when the script hides the error. */
+async function watchPolicy(page: Page): Promise<string[]> {
   const refused: string[] = [];
-  page.on("console", (message) => {
-    // Cloudflare's own frame reports about its own policy.
-    if (
-      /content security policy/i.test(message.text()) &&
-      !/cloudflare/.test(message.location().url)
-    ) {
-      refused.push(message.text());
+  await page.exposeFunction("reportRefusal", (refusal: string) => refused.push(refusal));
+  await page.addInitScript(() => {
+    // Cloudflare's own frame has its own policy.
+    if (window === window.top) {
+      document.addEventListener("securitypolicyviolation", (event) => {
+        (window as unknown as { reportRefusal: (refusal: string) => void }).reportRefusal(
+          `${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}`,
+        );
+      });
     }
   });
   return refused;
@@ -59,7 +61,7 @@ for (const [device, viewport] of Object.entries({
 
     for (const path of PATHS) {
       test(`${path} is accessible and loads under its security policy`, async ({ page }) => {
-        const refused = watchPolicy(page);
+        const refused = await watchPolicy(page);
         const response = await page.goto(localUrl(ASSOCIATION, path), { waitUntil: "load" });
         expect(response?.headers()["content-security-policy"]).toMatch(/'nonce-[0-9a-f]{32}'/);
         // Payload's, for the admin only (next.config.ts): it would double the first request of every visitor.
@@ -70,7 +72,7 @@ for (const [device, viewport] of Object.entries({
     }
 
     test("the account is accessible, and its form works under the policy", async ({ page }) => {
-      const refused = watchPolicy(page);
+      const refused = await watchPolicy(page);
       await page.goto(localUrl(ASSOCIATION, "/compte/connexion"));
       await page.getByLabel("Adresse e-mail").fill(SEED_PUBLIC.email);
       await page.getByLabel("Mot de passe").fill(SEED_STAFF_PASSWORD);
@@ -83,6 +85,7 @@ for (const [device, viewport] of Object.entries({
 }
 
 test("an injected inline script does not run", async ({ page }) => {
+  const refused = await watchPolicy(page);
   await page.goto(localUrl(ASSOCIATION, "/contact"));
   const ran = await page.evaluate(() => {
     const script = document.createElement("script");
@@ -91,10 +94,12 @@ test("an injected inline script does not run", async ({ page }) => {
     return "injected" in window;
   });
   expect(ran).toBe(false);
+  // Also proves that the other tests would see a refusal.
+  await expect.poll(() => refused.length).toBe(1);
 });
 
 test("the admin's login page loads under its policy", async ({ page }) => {
-  const refused = watchPolicy(page);
+  const refused = await watchPolicy(page);
   const response = await page.goto(localUrl("admin.localhost", "/admin/login"));
   expect(response?.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
   expect(response?.headers()["critical-ch"]).toBeDefined();
