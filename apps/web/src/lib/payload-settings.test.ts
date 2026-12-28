@@ -8,12 +8,17 @@ afterEach(() => {
 });
 
 /** A fresh module each time: the environment is read once per process. */
-async function settingsWith(mediaDir: string, documentsDir: string) {
+async function settingsWith(
+  mediaDir: string,
+  documentsDir: string,
+  courseFilesDir = "course-files",
+) {
   vi.resetModules();
   vi.stubEnv("DATABASE_URL", "postgres://app@127.0.0.1:1/none");
   vi.stubEnv("PAYLOAD_SECRET", "unit-tests-only-not-a-real-secret-000000");
   vi.stubEnv("MEDIA_DIR", mediaDir);
   vi.stubEnv("DOCUMENTS_DIR", documentsDir);
+  vi.stubEnv("COURSE_FILES_DIR", courseFilesDir);
   const { getPayloadSettings } = await import("./payload-settings");
   return getPayloadSettings();
 }
@@ -39,4 +44,22 @@ describe("the documents folder", () => {
   ])("may not be in the media folder (%s, %s)", async (media, documents) => {
     await expect(settingsWith(media, documents)).rejects.toThrow("DOCUMENTS_DIR");
   });
+});
+
+// Private files of the academy (Task 8.1, ADR-033).
+describe("the course files folder", () => {
+  it("may be next to the other folders", async () => {
+    await expect(settingsWith("media", "documents", "course-files")).resolves.toMatchObject({
+      courseFilesDir: path.resolve("course-files"),
+    });
+  });
+
+  it.each(["media", "media/courses", "documents", "documents/courses"])(
+    "may not be in the media or documents folder (%s)",
+    async (courseFiles) => {
+      await expect(settingsWith("media", "documents", courseFiles)).rejects.toThrow(
+        "COURSE_FILES_DIR",
+      );
+    },
+  );
 });

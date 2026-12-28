@@ -114,7 +114,8 @@ export const Users: CollectionConfig = {
       access: { create: superAdminField, update: superAdminField },
       admin: {
         description:
-          "Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous.",
+          "Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous. " +
+          "« Formateur » : prépare ses cours en ligne ; ajoutez-lui le site de l’académie ci-dessous, sans quoi il ne voit aucun cours.",
       },
     },
   ],

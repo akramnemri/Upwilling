@@ -37,3 +37,5 @@ apps/web/CLAUDE.md
 apps/web/media
 # Official documents, private ones included (DOCUMENTS_DIR default, Task 5.7).
 apps/web/documents
+# Private files of the online courses (COURSE_FILES_DIR default, Task 8.1).
+apps/web/course-files

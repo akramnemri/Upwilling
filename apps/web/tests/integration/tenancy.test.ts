@@ -535,7 +535,18 @@ describe.each([
     await expect(
       payload.delete({ collection: "pages", id: pageId.upwilling, ...asUser(user) }),
     ).rejects.toThrow();
-    await expect(payload.find({ collection: "tenants", ...asUser(user) })).rejects.toThrow();
+    // A trainer reads the name of their own site, which the admin's site menu needs (Task 8.1); others read none.
+    const sites = await payload.find({ collection: "tenants", ...asUser(user) }).catch(() => null);
+    const expected = user.roles?.includes("trainer") ? ["upwilling"] : [];
+    expect(sites?.docs.map(({ slug }) => slug) ?? []).toEqual(expected);
+    await expect(
+      payload.update({
+        collection: "tenants",
+        id: tenantId.upwilling,
+        data: { name: "Modifié" },
+        ...asUser(user),
+      }),
+    ).rejects.toThrow();
     await expect(
       payload.update({
         collection: "media",

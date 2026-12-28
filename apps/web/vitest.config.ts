@@ -40,6 +40,7 @@ export default defineConfig({
             PAYLOAD_SECRET: "integration-tests-only-not-a-real-secret",
             MEDIA_DIR: join(tmpdir(), "upwilling-integration-media"),
             DOCUMENTS_DIR: join(tmpdir(), "upwilling-integration-documents"),
+            COURSE_FILES_DIR: join(tmpdir(), "upwilling-integration-course-files"),
           },
           // One file at a time: each rebuilds the same test database in its beforeAll.
           fileParallelism: false,
