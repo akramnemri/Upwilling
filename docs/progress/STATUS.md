@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — 5.1, 5.2, 5.3, 6.2, 6.3, 6.4 and the payment core merged; 5.8a in
-review, 5.5 starting; server move **postponed**.)
+Updated: 2026-12-28 by Claude (coordinating session — 5.7, membership (5.5, first PR) and page counters (5.8b, first
+PR) merged; the membership receipt and the audience report are under way; server move **postponed**.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,12 +13,13 @@ review, 5.5 starting; server move **postponed**.)
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **Parallel feature PRs each carry a migration** (now 5.8a, then 5.5): merge one at a time; after each merge the others
-  update from `develop` and regenerate theirs.
+- **One migration PR at a time** (now the membership receipt, PR #81, then 5.6): after each merge the others update from
+  `develop` and regenerate theirs, so that it stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
   names share cookies whatever the port: logging in on one logs the others out. Local cache refresh works only with the
-  site on port 3000 (`core/revalidation/task.ts`): one session at a time. Run unit tests without `DATABASE_URL` in the
+  site on port 3000 **and the worker running** (`core/revalidation/task.ts`): one session at a time. Without the worker, a
+  switch turned on in the admin never shows on the public pages. Run unit tests without `DATABASE_URL` in the
   shell: one readiness test expects it to be absent.
 - **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
 - **M4 started before the server move** (supervisor, 2026-12-28). The move of recette to the client's development server
@@ -85,11 +86,11 @@ review, 5.5 starting; server move **postponed**.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `e28fa5f` (2026-12-28, PR #74).
+- `develop` = `488e869` (2026-12-28, PR #79).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
-- **M5:** 5.1, 5.2, 5.3, 5.4 and the payment core (base of 5.5) merged. **Running:** 5.8a (analytics server events, PR #73) and
-  5.5 membership (plan approved; two PRs, the receipt comes second). Then 5.6, 5.7, 5.8b, 5.8c.
+- **M5:** 5.1, 5.2, 5.3, 5.4 and 5.7 merged. 5.5: joining and paying merged, the receipt (PDF and email) is PR #81. 5.8:
+  events and page counters merged, the report page comes next. 5.6 donations: plan being written. Then 5.8c and 5.9.
 - **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
 - **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
   restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
@@ -292,6 +293,20 @@ review, 5.5 starting; server move **postponed**.)
 - Payment core and Stripe simulator (base of 5.5, ADR-011) — merged 2026-12-28 (PR #74, `e28fa5f`, replaces #70), manual test by
   the agent passed (forged, repeated and unordered events, wrong amounts, roles). Never run against the real Stripe.
   `docs/modules/commerce.md`. Rule: an order is only updated under its lock (`lockOrder` then `updateLockedOrder`).
+- 5.8a — Analytics server events (DA-01, DA-06) — merged 2026-12-28 (PR #73, `ce667eb`), manual test by the agent passed.
+  `docs/modules/analytics.md`. « Mesure d'audience » is off by default; `FEATURE_DEFAULTS` holds each switch's default.
+- (no task) — Payment events have their own job queue, run first — merged 2026-12-28 (PR #76, `99f6890`), manual test by the
+  agent passed (slowest payment 9.5 s instead of 28 s). A new queue must be added to `WORKER_QUEUES` or it never runs.
+- 5.7 — Official documents and bureau page example (CB-08, CB-01) — merged 2026-12-28 (PR #77, `30593fa`), manual test by the
+  agent passed. Module `documents`, ADR-029. **Uploads are refused in production until the private R2 bucket exists**
+  (`documentStorageProblem`). Recette gets a new volume `documents`, created by the deployment.
+- (no task) — No content without a site; `/documents` alignment — merged 2026-12-28 (PR #80, `e2cbef1`), manual test by the
+  agent passed. A super admin must choose a site before creating a page. Drafts saved earlier without a site are not repaired.
+- 5.5, first PR — Membership: plans, joining, payment, status (CB-02, CB-03) — merged 2026-12-28 (PR #78, `a8cf84f`), manual
+  test by the agent passed, on the simulator only. `docs/modules/membership.md`. « Adhésions ouvertes » is off by default;
+  plans exist only in the local seed. Its review fixed a paid renewal wrongly marked « à rembourser ».
+- 5.8b, first PR — Page counters and refusal button (DA-01) — merged 2026-12-28 (PR #79, `488e869`), manual test by the agent
+  passed. Two tables outside Payload, no visitor data; 300 views counted per site and minute at most.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -595,6 +610,15 @@ review, 5.5 starting; server move **postponed**.)
   before `docker builder prune` (it removes other projects' build cache too).
 
 ## Waiting on human / PO
+- PO, **before memberships open** (5.5): the nine questions of PR #78, above all plans and amounts, who refunds and how, the
+  privacy text and the right of withdrawal. For the receipt (PR #81): numbers restarting each year, kept 10 years, and payments
+  refused in production while the association's name, address or registration number is empty.
+- PO (5.7): who may see private documents, the five categories, which documents must be online at launch (the private R2 bucket
+  is then needed first), which bureau members appear, with their agreement, and with photos or not.
+- PO (5.8b): the final texts of the refusal button, 13 months of retention, and that the browser's name may be read in memory to
+  leave out robots (line S3b of the CNIL self-assessment).
+- Supervisor: a Stripe account, in test mode at first: nothing has ever run against the real Stripe. To check there: whether a
+  payment page closed by us is announced as `expired` (`docs/integrations/stripe.md`).
 - Supervisor: start recette again (`docker start`, database first), then **copy the new `Caddyfile.funnel`** to the laptop's funnel
   folder and reload Caddy: without it, the live preview (5.1) stays empty on recette.
 - PO: validated legal texts and the logo files for the sharing images (5.2); the questions in `docs/sessions.md` (6.2) and
@@ -654,9 +678,9 @@ review, 5.5 starting; server move **postponed**.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Coordinating session: test and merge 5.8a (PR #73), then the two PRs of 5.5 membership (its "open" switch reuses 5.8a's
-   off-by-default mechanism), one at a time: each has a migration.
-2. Then 5.7 documents, 5.8b page counters, 5.6 donations.
+1. Coordinating session: test and merge the membership receipt (PR #81, with a migration) and the audience report (5.8b,
+   second PR, without one).
+2. Then 5.6 donations (the plan first), then 5.8c (membership and donation events). 5.9 launch needs the supervisor and the PO.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
 4. Supervisor: move `C:\upwilling-server\recette\first-admin-login.txt` into the password manager, then delete it.
