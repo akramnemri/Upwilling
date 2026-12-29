@@ -1567,6 +1567,9 @@ export interface Invoice {
 export interface CommerceSetting {
   id: number;
   tenant?: (number | null) | Tenant;
+  /**
+   * En production, ouvre les ventes et rend les factures définitives. Avant de cocher, faites relire une facture et un avoir « SPÉCIMEN » par le comptable.
+   */
   confirmed?: boolean | null;
   confirmedBy?: string | null;
   vatRegime: 'exempt_training' | 'not_applicable' | 'standard';
