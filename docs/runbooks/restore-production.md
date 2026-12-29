@@ -9,7 +9,8 @@
 **You cannot break more than is already broken.** The current database is copied, then renamed, never deleted. If a
 command says `refused` or `stopped`, nothing was changed: read the line, fix the cause, run it again.
 
-`$S` below is the server folder: the one holding `agent/`, `backup/` and `production/` (`/srv/upwilling` in `dev-server.md`).
+`$S` below is the server folder: the one holding `agent/`, `backup/` and `production/` (`/srv/upwilling`).
+Commands run as `deploy`, those with `sudo` as your admin login (`deploy` has no `sudo`): keep two terminals open.
 
 ## 0. Once, on a quiet day (part of the launch conditions)
 

@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 
 import type { User } from "../../src/payload-types";
@@ -38,4 +39,17 @@ export async function loadSiteIds(
       settingsId[doc.tenant.slug] = doc.id;
     }
   }
+}
+
+/**
+ * Empties the register of invoices between two tests, so that their orders can go too. Only the table's owner can lift its
+ * protection (ADR-037): the application never does.
+ */
+export async function deleteInvoices(payload: Payload): Promise<void> {
+  const { drizzle } = payload.db as unknown as {
+    drizzle: { execute: (query: unknown) => Promise<unknown> };
+  };
+  await drizzle.execute(sql`ALTER TABLE "invoices" DISABLE TRIGGER USER`);
+  await drizzle.execute(sql`DELETE FROM "invoices"`);
+  await drizzle.execute(sql`ALTER TABLE "invoices" ENABLE TRIGGER USER`);
 }

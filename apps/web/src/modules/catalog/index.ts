@@ -16,6 +16,7 @@ export { type GroupRate } from "./company-orders/amounts";
 export {
   COMPANY_ORDER_STATUS_LABELS,
   COMPANY_ORDERS_PATH,
+  companyInvoiceHref,
   companyOrderHref,
   newCompanyOrderHref,
   PAYMENT_PARAM,

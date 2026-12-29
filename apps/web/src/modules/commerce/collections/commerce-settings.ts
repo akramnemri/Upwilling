@@ -35,6 +35,10 @@ export const CommerceSettings: CollectionConfig = {
       label: "Réglages validés par le comptable et le juriste",
       type: "checkbox",
       defaultValue: false,
+      admin: {
+        description:
+          "En production, ouvre les ventes et rend les factures définitives. Avant de cocher, faites relire une facture et un avoir « SPÉCIMEN » par le comptable.",
+      },
     },
     {
       name: "confirmedBy",

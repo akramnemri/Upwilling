@@ -1,7 +1,7 @@
 # Edge proxy shared by both stacks (Task 1.4; 01_ARCHITECTURE.md §5.1; ADR-003, ADR-023).
 # Its own compose project because only one container can publish port 443, and it serves production and
 # recette. It joins the two edge networks the stacks also join (created beforehand, see networks below).
-# On the server: /srv/upwilling-edge (this file, caddy/Caddyfile, certs/, .env). Runbook: docs/runbooks/compose-stacks.md
+# On the server: /srv/upwilling/edge (this file, caddy/Caddyfile, certs/, .env). Runbook: docs/runbooks/compose-stacks.md
 #   docker compose -f compose.edge.yaml up -d --wait
 # Local test: infra/server/test/smoke-stacks.sh
 name: upwilling-edge

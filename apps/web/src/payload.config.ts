@@ -15,6 +15,8 @@ import { getPayloadSettings } from "./lib/payload-settings";
 import { AnalyticsEvents, audienceReportAdmin } from "./modules/analytics/payload";
 import {
   applyOrderToCompanySeats,
+  companyInvoiceEmailTask,
+  companyInvoiceTask,
   companyOrderNoticeTask,
   CompanyOrders,
   ownCompanyOrdersOnAnySite,
@@ -30,7 +32,9 @@ import {
 } from "./modules/catalog/payload";
 import {
   CommerceSettings,
+  Invoices,
   Orders,
+  ownInvoicesOnAnySite,
   processStripeEventTask,
   StripeEvents,
 } from "./modules/commerce/payload";
@@ -198,6 +202,7 @@ const config = buildConfig({
     News,
     Orders,
     StripeEvents,
+    Invoices,
     CommerceSettings,
     MembershipPlans,
     Memberships,
@@ -261,6 +266,8 @@ const config = buildConfig({
         applyOrderToCompanySeats([inviteParticipants]),
       ]),
       companyOrderNoticeTask,
+      companyInvoiceTask,
+      companyInvoiceEmailTask,
       courseInvitationTask,
       courseReviewEmailTask,
       issueReceiptTask,
@@ -329,6 +336,7 @@ const config = buildConfig({
         // Payments (ADR-011): each site is its own legal entity.
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
+        [Invoices.slug]: { accessResultOverride: ownInvoicesOnAnySite },
         [CommerceSettings.slug]: { isGlobal: true },
         // Association only (Task 5.5): the collections' own access refuses the academy's staff.
         [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },

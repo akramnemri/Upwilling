@@ -46,7 +46,7 @@ export function companyOrderEmail(
         link,
         outro: [
           "Nous n’avons rien envoyé aux personnes inscrites : prévenez-les vous-même.",
-          "Ce message n’est pas une facture.",
+          "Ce message n’est pas une facture : elle vous parvient dans un autre e-mail.",
         ],
       };
     case "seatsLost":
