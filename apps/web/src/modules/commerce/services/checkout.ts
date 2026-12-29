@@ -1,4 +1,4 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import type Stripe from "stripe";
 
 import { AppError, normalizeError } from "../../../lib/errors";
@@ -32,6 +32,11 @@ export async function openPaymentPage(
     lifeMinutes?: number;
     /** Only cards (and the wallets that hold them): for what cannot wait days for a delayed payment, such as a seat. */
     cardOnly?: boolean;
+    /**
+     * Called once per order, in the transaction that saves its page: for the seller's statistics (Task 7.5). It must not throw,
+     * or the page would be refused to the customer.
+     */
+    onFirstOpened?: (req: PayloadRequest) => Promise<void>;
   },
 ): Promise<string> {
   await assertSiteMaySell(payload, site);
@@ -94,6 +99,9 @@ export async function openPaymentPage(
     const current = await lockOrder(req, site.tenantId, order.reference);
     if (current.status === "awaiting_payment") {
       await updateLockedOrder(req, current, { stripeSessionId: session.id });
+      if (!current.stripeSessionId) {
+        await args.onFirstOpened?.(req);
+      }
     }
   });
   return session.url;

@@ -1,6 +1,8 @@
 import { Alert, Link, Text } from "@upwilling/design-system/react";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { after } from "next/server";
 
 import { getPayloadClient } from "../../../../../lib/payload-client";
 import {
@@ -13,6 +15,7 @@ import {
 import {
   CompanyOrderForm,
   companyOrdersOpen,
+  countOrderFormOpened,
   findOrderableSession,
   requireCatalogSite,
 } from "../../../../../modules/catalog/server";
@@ -45,7 +48,8 @@ export default async function NewCompanyOrderPage({
 }: Readonly<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>) {
   const tenant = await requireCatalogSite();
   const payload = await getPayloadClient();
-  if ((await currentUser(payload)) === null) {
+  const user = await currentUser(payload);
+  if (user === null) {
     redirect(ACCOUNT_PATHS.login);
   }
   const sessionId = (await searchParams)[SESSION_PARAM];
@@ -63,6 +67,19 @@ export default async function NewCompanyOrderPage({
   const { trainingTitle, trainingSlug, seatsLeft, pricing } = session;
   const quote = <Link href={inCompanyRequestHref(trainingSlug)}>Demander un devis</Link>;
   const isOpen = features.companyOrders && (await companyOrdersOpen(payload, site));
+  const showsForm = isOpen && pricing !== null && seatsLeft > 0;
+  if (showsForm && features.audienceMeasurement) {
+    // After the answer (Task 7.5): counting never makes the buyer wait. A link's prefetch does not run this page: no loading.tsx.
+    const userAgent = (await headers()).get("user-agent");
+    after(() =>
+      countOrderFormOpened(payload, {
+        userId: user.id,
+        sessionId: session.sessionId,
+        trainingId: session.trainingId,
+        userAgent,
+      }),
+    );
+  }
 
   return (
     <AccountShell tenant={tenant} title={TITLE}>

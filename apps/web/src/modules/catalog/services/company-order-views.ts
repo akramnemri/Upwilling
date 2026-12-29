@@ -16,6 +16,7 @@ import { countFreeSeats } from "./public-sessions";
 
 export type OrderableSession = {
   readonly sessionId: number;
+  readonly trainingId: number;
   readonly trainingTitle: string;
   readonly trainingSlug: string;
   readonly startsAt: Date;
@@ -85,6 +86,7 @@ export async function findOrderableSession(
   ]);
   return {
     sessionId: session.id,
+    trainingId: training.id,
     trainingTitle: training.title,
     trainingSlug: training.slug,
     startsAt: new Date(session.startsAt),
