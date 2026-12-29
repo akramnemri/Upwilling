@@ -28,6 +28,7 @@ cp .env.example apps/web/.env.local     # then set PAYLOAD_SECRET (the file says
 docker compose -f infra/local/compose.yaml up -d
 pnpm --filter @upwilling/web migrate     # creates the tables
 pnpm --filter @upwilling/web seed        # synthetic administrator + one image (scripts/seed-data.ts)
+pnpm --filter @upwilling/web sample-content add   # optional: presentable pages on both sites (docs/runbooks/sample-content.md)
 pnpm dev
 ```
 

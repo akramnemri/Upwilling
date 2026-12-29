@@ -68,7 +68,7 @@ export default async function TrainerPage({ params }: Props) {
             <Stack as="section" gap="3">
               <Heading level={2}>Présentation</Heading>
               <div data-rich-text="" className="max-w-prose">
-                <RichText data={trainer.bio} />
+                <RichText data={trainer.bio} disableContainer />
               </div>
             </Stack>
           </Stack>

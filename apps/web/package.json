@@ -21,6 +21,7 @@
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",
     "seed": "payload run scripts/seed.ts",
+    "sample-content": "node scripts/bundle-entries.mjs && node --env-file=.env.local --enable-source-maps dist/sample-content.mjs",
     "email:test": "payload run scripts/email-test.ts",
     "payment:test": "payload run scripts/payment-test.ts",
     "stripe:simulator": "node --env-file=.env.local scripts/stripe-simulator.ts",
