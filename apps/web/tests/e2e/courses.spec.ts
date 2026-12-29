@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { SEED_COURSES, SEED_OUTLINE } from "../../scripts/seed-courses";
 import {
@@ -9,6 +9,7 @@ import {
   SEED_TRAINER,
 } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // Online courses (Task 8.1) on the seeded test database: the admin preview of a lesson, and nothing on the sites.
 // Every role, publication and order are covered by tests/integration/courses.test.ts.

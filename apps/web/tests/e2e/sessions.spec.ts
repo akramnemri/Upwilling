@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { SEED_SESSION_TRAINING } from "../../scripts/seed-catalog";
 import { SEED_PUBLIC, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // Sessions and reservations (Task 6.2; AC-05, AC-06) on the seeded test database. Who gets the last seat, the waitlist
 // and the emails are covered by tests/integration/sessions.test.ts.

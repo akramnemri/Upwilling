@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import { type APIRequestContext, expect } from "@playwright/test";
 
 import { SEED_BLOCKS_PAGE_SLUG, SEED_BLOCKS_PAGES } from "../../scripts/seed-blocks-page";
 import { SEED_IMAGE_ALT, SEED_STAFF, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // The page builder (Task 5.1) on the seeded test database: a page made of every block, and who may preview a draft.
 
