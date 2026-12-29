@@ -344,6 +344,7 @@ Trois règles pendant le tournage : aucun mot de passe ni lien personnel à l’
 | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Côté académie, la première page liste les « Cours à relire ». Ouvrez le cours, puis ses leçons.                              | Administration `/admin`                                   |
 | Une remarque ? Écrivez-la dans « Relecture », puis « Demander des modifications ». Le formateur reçoit votre message.        | « Relecture »                                             |
+| Avant de publier, choisissez la « Formation du catalogue » que le cours accompagne. | « Formation du catalogue », une formation choisie |
 | Tout est bon ? « Publier le cours ». Ses modules et ses leçons sont publiés avec lui.                                        | « Publier le cours »                                      |
 | Pour inviter une personne, ouvrez « Accès aux cours », puis « Créer ». Donnez son adresse e-mail et choisissez le cours.     | « Accès aux cours » → « Créer un(e) nouveau ou nouvelle » |
 | Laissez « Début » vide pour commencer tout de suite, et « Fin » vide pour un accès sans fin.                                 | « Début », « Fin »                                        |
