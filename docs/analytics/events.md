@@ -43,13 +43,27 @@ Names are reserved, nothing is built in Task 5.8. `training` is the public slug 
 |---|---|---|---|---|---|
 | `session_seat_reserved` | A seat is held | Server | `training`, `format` | Which sessions attract people? | 6.2 |
 | `company_request_received` | An in-company request is stored | Server | `training` | Which trainings do companies ask for? | 6.3 |
-| `order_checkout_started` | Checkout is created | Server | `training`, `format` | How many start buying? | 7.5 |
-| `order_paid` | The order becomes paid | Server | `training`, `format` | How many finish? | 7.5 |
-| `order_abandoned` | An unpaid order expires | Server | `training`, `format` | Where do we lose buyers? | 7.5 |
 | `course_started` | A learner opens the first lesson | Server | `training` | Do buyers start? | 9.1 |
 | `course_completed` | The completion rule is met | Server | `training` | Do learners finish? | 9.1 |
 
-That makes 14 events in total. Catalogue pages are covered by `page_view`.
+That makes 17 events in total, with the six below. Catalogue pages are covered by `page_view`.
+
+## Academy, company orders (Task 7.5)
+
+Built. They replace the three `order_*` names first reserved here, which were never recorded. Details:
+[purchase-funnel.md](../modules/purchase-funnel.md), [ADR-040](../decisions/ADR-040-purchase-funnel.md).
+
+| Event | Sent when | From | Allowed properties | Question it answers |
+|---|---|---|---|---|
+| `order_form_opened` | A buyer is shown the form (once per buyer, session and day) | Server | `training`, `session` | How many think of ordering? |
+| `order_placed` | The order and its seats are saved | Server | `training`, `session`, `seats`, `reduced` | How many order? |
+| `order_payment_opened` | The payment page is open for the first time | Server | same | Does the payment page work? |
+| `order_paid` | The payment is recorded and the seats confirmed | Server | `training`, `session`, `seats`, `reduction` | How many finish? |
+| `order_cancelled` | The order ends without a payment | Server | as `order_placed`, and `reason` | Where do we lose buyers, and why? |
+| `order_to_refund` | Money must be given back | Server | as `order_paid`, and `reason` | How often do we fail a buyer who paid? |
+
+Here `training` and `session` are the catalogue's ids: an address can change, an id cannot. The events of an order all carry the day
+it was placed. `reduced` is yes or no; the kind, which may say that the buyer is a member, is recorded only once paid.
 
 ## Naming rule
 
@@ -57,7 +71,7 @@ That makes 14 events in total. Catalogue pages are covered by `page_view`.
 - `page_view` is the only exception.
 - 50 characters at most.
 - A name never changes meaning. If the meaning changes, create a new name.
-- Property names are `snake_case`; values come from a fixed list in code, or are true/false. Unknown properties are
+- Property names are `snake_case`; values come from a fixed list in code, are true/false, or are whole numbers with a limit. Unknown properties are
   refused by the types and removed at run time.
 - A new event needs a line in this file, in the same PR, with the question it answers.
 
@@ -84,6 +98,6 @@ as monthly counts; treat the table as if it could contain personal data (restric
 |---|---|
 | Which decisions will these numbers support? | The questions in the tables above |
 | Do we need amounts? | No; use the payment records |
-| Do we need to follow one person through a funnel? | No for Career Boost; decide for the academy at Task 7.5 |
+| Do we need to follow one person through a funnel? | No, on both sites (Task 7.5, ADR-040) |
 | Do we need unique visitors, or are page views enough? | Page views only (see the [self-assessment](cnil-self-assessment.md)) |
 | How long are events kept? | 13 months, enough to compare one month with the same month a year earlier |

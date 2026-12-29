@@ -34,6 +34,14 @@ describe("keepAllowedProperties", () => {
     ).toEqual({});
     expect(keepAllowedProperties({}, { email: "personne@example.test" })).toEqual({});
   });
+
+  it("keeps a whole number within its limit, and nothing that only looks like one", () => {
+    const numbers = { seats: { integerUpTo: 20 } };
+    expect(keepAllowedProperties(numbers, { seats: 20 })).toEqual({ seats: 20 });
+    for (const seats of [0, -1, 21, 1.5, Number.NaN, "3", null, [3]]) {
+      expect(keepAllowedProperties(numbers, { seats }), String(seats)).toEqual({});
+    }
+  });
 });
 
 describe("eventDay", () => {

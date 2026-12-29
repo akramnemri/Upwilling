@@ -667,13 +667,6 @@
           "notNull": false,
           "default": false
         },
-        "features_bank_transfers": {
-          "name": "features_bank_transfers",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "features_online_courses": {
           "name": "features_online_courses",
           "type": "boolean",
@@ -4618,14 +4611,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "payment_method": {
-          "name": "payment_method",
-          "type": "enum_company_orders_payment_method",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'card'"
-        },
         "session_id": {
           "name": "session_id",
           "type": "integer",
@@ -4696,42 +4681,6 @@
         "paid_at": {
           "name": "paid_at",
           "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "purchase_order_number": {
-          "name": "purchase_order_number",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "due_on": {
-          "name": "due_on",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "held_until": {
-          "name": "held_until",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "due_soon_reminder_at": {
-          "name": "due_soon_reminder_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "late_reminder_at": {
-          "name": "late_reminder_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "payment_recorded_by_id": {
-          "name": "payment_recorded_by_id",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -4847,21 +4796,6 @@
           "method": "btree",
           "with": {}
         },
-        "company_orders_payment_recorded_by_idx": {
-          "name": "company_orders_payment_recorded_by_idx",
-          "columns": [
-            {
-              "expression": "payment_recorded_by_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "company_orders_buyer_idx": {
           "name": "company_orders_buyer_idx",
           "columns": [
@@ -4956,19 +4890,6 @@
           "tableTo": "promo_codes",
           "columnsFrom": [
             "promo_code_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "company_orders_payment_recorded_by_id_users_id_fk": {
-          "name": "company_orders_payment_recorded_by_id_users_id_fk",
-          "tableFrom": "company_orders",
-          "tableTo": "users",
-          "columnsFrom": [
-            "payment_recorded_by_id"
           ],
           "columnsTo": [
             "id"
@@ -8051,24 +7972,6 @@
           "primaryKey": false,
           "notNull": false,
           "default": false
-        },
-        "bank_holder": {
-          "name": "bank_holder",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "iban": {
-          "name": "iban",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bic": {
-          "name": "bic",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -12005,6 +11908,227 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.course_reviews": {
+      "name": "course_reviews",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "course_id": {
+          "name": "course_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lesson_id": {
+          "name": "lesson_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_course_reviews_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "side": {
+          "name": "side",
+          "type": "enum_course_reviews_side",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "course_reviews_tenant_idx": {
+          "name": "course_reviews_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "course_reviews_course_idx": {
+          "name": "course_reviews_course_idx",
+          "columns": [
+            {
+              "expression": "course_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "course_reviews_lesson_idx": {
+          "name": "course_reviews_lesson_idx",
+          "columns": [
+            {
+              "expression": "lesson_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "course_reviews_author_idx": {
+          "name": "course_reviews_author_idx",
+          "columns": [
+            {
+              "expression": "author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "course_reviews_updated_at_idx": {
+          "name": "course_reviews_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "course_reviews_created_at_idx": {
+          "name": "course_reviews_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "course_reviews_tenant_id_tenants_id_fk": {
+          "name": "course_reviews_tenant_id_tenants_id_fk",
+          "tableFrom": "course_reviews",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "course_reviews_course_id_courses_id_fk": {
+          "name": "course_reviews_course_id_courses_id_fk",
+          "tableFrom": "course_reviews",
+          "tableTo": "courses",
+          "columnsFrom": [
+            "course_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "course_reviews_lesson_id_lessons_id_fk": {
+          "name": "course_reviews_lesson_id_lessons_id_fk",
+          "tableFrom": "course_reviews",
+          "tableTo": "lessons",
+          "columnsFrom": [
+            "lesson_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "course_reviews_author_id_users_id_fk": {
+          "name": "course_reviews_author_id_users_id_fk",
+          "tableFrom": "course_reviews",
+          "tableTo": "users",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.payload_kv": {
       "name": "payload_kv",
       "schema": "",
@@ -12704,6 +12828,12 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "course_reviews_id": {
+          "name": "course_reviews_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -13216,6 +13346,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "payload_locked_documents_rels_course_reviews_id_idx": {
+          "name": "payload_locked_documents_rels_course_reviews_id_idx",
+          "columns": [
+            {
+              "expression": "course_reviews_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -13628,6 +13773,19 @@
           "tableTo": "enrollments",
           "columnsFrom": [
             "enrollments_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_course_reviews_fk": {
+          "name": "payload_locked_documents_rels_course_reviews_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "course_reviews",
+          "columnsFrom": [
+            "course_reviews_id"
           ],
           "columnsTo": [
             "id"
@@ -14196,14 +14354,6 @@
         "cancelled"
       ]
     },
-    "public.enum_company_orders_payment_method": {
-      "name": "enum_company_orders_payment_method",
-      "schema": "public",
-      "values": [
-        "card",
-        "transfer"
-      ]
-    },
     "public.enum_company_orders_reduction_kind": {
       "name": "enum_company_orders_reduction_kind",
       "schema": "public",
@@ -14323,7 +14473,13 @@
         "membership_checkout_started",
         "membership_activated",
         "donation_checkout_started",
-        "donation_received"
+        "donation_received",
+        "order_form_opened",
+        "order_placed",
+        "order_payment_opened",
+        "order_paid",
+        "order_cancelled",
+        "order_to_refund"
       ]
     },
     "public.enum_documents_category": {
@@ -14441,6 +14597,25 @@
         "order"
       ]
     },
+    "public.enum_course_reviews_kind": {
+      "name": "enum_course_reviews_kind",
+      "schema": "public",
+      "values": [
+        "comment",
+        "submitted",
+        "resumed",
+        "changesRequested",
+        "published"
+      ]
+    },
+    "public.enum_course_reviews_side": {
+      "name": "enum_course_reviews_side",
+      "schema": "public",
+      "values": [
+        "academy",
+        "trainer"
+      ]
+    },
     "public.enum_payload_jobs_log_task_slug": {
       "name": "enum_payload_jobs_log_task_slug",
       "schema": "public",
@@ -14454,6 +14629,7 @@
         "companyInvoice",
         "companyInvoiceEmail",
         "courseInvitation",
+        "courseReviewEmail",
         "issueReceipt",
         "receiptEmail",
         "refundNotice"
@@ -14480,6 +14656,7 @@
         "companyInvoice",
         "companyInvoiceEmail",
         "courseInvitation",
+        "courseReviewEmail",
         "issueReceipt",
         "receiptEmail",
         "refundNotice"
@@ -14496,6 +14673,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "1ff3f3ab-4d6f-4288-9e9f-9a4ab5c3da71",
+  "id": "7528cd22-1df5-4267-9aab-ea4668dec5fe",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

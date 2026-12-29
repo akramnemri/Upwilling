@@ -77,7 +77,7 @@ export const FEATURE_COPY = {
     label: "Mesure d’audience",
     help:
       "Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, " +
-      "les messages, les candidatures et les dons reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
+      "les messages, les candidatures, les dons reçus et les étapes des commandes d’entreprises, sans aucune donnée personnelle. À activer seulement après validation de la mesure " +
       "d’audience par la direction.",
   },
   membership: {

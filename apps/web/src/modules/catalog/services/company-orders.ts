@@ -30,6 +30,7 @@ import {
   type AskedReductions,
   type CompanyOrderInput,
 } from "../company-orders/definitions";
+import { countOrderStep } from "./purchase-events";
 import {
   MAX_AWAITED_TRANSFERS,
   releaseMoment,
@@ -178,15 +179,16 @@ const openPage = (
   payload: Payload,
   stripe: Stripe,
   site: CommerceSite,
-  { id, orderReference }: Pick<CompanyOrder, "id" | "orderReference">,
+  order: CompanyOrder,
   home: string,
 ): Promise<string> =>
   openPaymentPage(payload, stripe, site, {
-    reference: orderReference,
-    ...returnTo(home, id),
+    reference: order.orderReference,
+    ...returnTo(home, order.id),
     lifeMinutes: PAYMENT_PAGE_MINUTES,
     // A delayed payment (SEPA debit) takes days: longer than the seats are kept.
     cardOnly: true,
+    onFirstOpened: (req) => countOrderStep(req, order, "order_payment_opened"),
   });
 
 /**
@@ -343,6 +345,7 @@ export async function startCompanyOrder(
         // The invoice says where to send the money, and by when.
         await queueCompanyInvoice(req, created.id);
       }
+      await countOrderStep(req, created, "order_placed");
       return created;
     },
   );
@@ -463,5 +466,5 @@ export async function cancelCompanyOrder(
   ) {
     return { ok: false, reason: "paid" };
   }
-  return releaseUnpaidOrder(payload, found, now);
+  return releaseUnpaidOrder(payload, found, "given_up", now);
 }

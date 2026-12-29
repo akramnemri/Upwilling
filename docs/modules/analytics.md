@@ -16,10 +16,12 @@ Code: `apps/web/src/modules/analytics`. Plan: [plan-5.8.md](../analytics/plan-5.
 | `donation_checkout_started` | Stripe's page for a donation is opened (Task 5.6) |
 | `donation_received` | A donation's payment is recorded, once, in the same transaction (Task 5.6) |
 
+The steps of a company's order (`order_*`, Task 7.5) are in [purchase-funnel.md](purchase-funnel.md).
+
 In-company requests are not counted yet: their event name is only reserved in [events.md](../analytics/events.md).
 
 One row in `analytics_events` holds the site, the event name, the **day in Paris** (stored as noon UTC, never the real
-time) and the allowed properties: `kind` for donations. No identifier, not even hashed.
+time) and the allowed properties: `kind` for donations, the training, session, seats and reduction for orders. No identifier, not even hashed.
 
 ### Rules
 
@@ -38,7 +40,8 @@ time) and the allowed properties: `kind` for donations. No identifier, not even 
 2. Add it to `ANALYTICS_EVENTS` with its French label and allowed property values, then create the migration (the
    name is a database enum).
 3. Call `recordEvent(req, tenant, event)` from `modules/analytics/server`, with the `req` of the transaction that makes the
-   change, and await it. Unknown properties are refused by the types and removed at run time.
+   change, and await it. If working out its properties needs the database, pass a function instead: a failure in it is then
+   forgotten too. Unknown properties are refused by the types and removed at run time.
 
 ## Page counters
 
