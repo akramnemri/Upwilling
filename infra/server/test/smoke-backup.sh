@@ -88,9 +88,15 @@ in_backups() {
 # who_connects <project>: which roles can open the database app (local connections need no password). The analyst's
 # reader must not (Task 9.2, ADR-044), also after a restore, which makes a new database.
 who_connects() {
-  local role
+  local project=$1 role answer
   for role in app analytics_reader analytics_writer; do
-    if docker exec "$1-postgres-1" psql -h 127.0.0.1 -U "$role" -d app -Atc 'SELECT 1' >/dev/null 2>&1; then printf '%s ' "$role"; fi
+    answer=$(docker exec "$project-postgres-1" psql -h 127.0.0.1 -U "$role" -d app -Atc 'SELECT 1' 2>&1 | tr -d '\r' || true)
+    # Any error other than the refusal shows in the result: a missing role must not look like a closed door.
+    case $answer in
+      1) printf '%s ' "$role" ;;
+      *'permission denied for database "app"'*) ;;
+      *) printf '%s: %s ' "$role" "$answer" ;;
+    esac
   done
 }
 count_backups() { in_backups "ls -1 | grep -c '^recette-app-2026.*\.dump\.age$' || true"; }

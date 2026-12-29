@@ -8,12 +8,11 @@ import type { Payload } from "payload";
  * other names: roles belong to the whole PostgreSQL server, which a developer's computer shares between databases.
  */
 
-type Client = {
+export type ConnectedClient = {
   connect: () => Promise<void>;
   query: (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
   end: () => Promise<void>;
 };
-export type ConnectedClient = Client;
 
 const DATABASE = "test_analytics";
 export const WRITER = "test_analytics_writer";
@@ -41,9 +40,9 @@ function setupLines(): string[] {
     );
 }
 
-export async function connect(payload: Payload, url: string): Promise<Client> {
+export async function connect(payload: Payload, url: string): Promise<ConnectedClient> {
   const { pg } = payload.db as unknown as {
-    pg: { Client: new (config: { connectionString: string }) => Client };
+    pg: { Client: new (config: { connectionString: string }) => ConnectedClient };
   };
   const client = new pg.Client({ connectionString: url });
   await client.connect();

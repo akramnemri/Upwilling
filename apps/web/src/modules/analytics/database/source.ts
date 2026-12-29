@@ -180,7 +180,7 @@ async function readCounter(
     WHERE to_char(c."day", 'YYYY-MM-01') BETWEEN ${first} AND ${current}
     GROUP BY 1, 2, 3`);
   return [...new Set(rows.map(({ site }) => site))]
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .flatMap((site) =>
       publishCounts(
         rows
