@@ -441,7 +441,7 @@ describe("what is never stored", () => {
     await payload.db.updateOne({
       collection: "company-orders",
       id,
-      data: { reductionKind: "member" },
+      data: { reductionKind: "member", reductionLabel: "Tarif membre", reductionUnitCents: 4_500 },
     });
     await tell(id, "expired");
     const cancelled = (await events()).at(-1);

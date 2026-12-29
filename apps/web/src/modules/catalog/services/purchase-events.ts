@@ -6,7 +6,7 @@ import type { AnalyticsEvent } from "../../analytics/definitions";
 import { recordEvent } from "../../analytics/services/record-event";
 import type { CompanyOrderStatus } from "../company-orders/definitions";
 import { CATALOG_SITE } from "../definitions";
-import type { CancelReason, RefundReason } from "../funnel/report";
+import type { CancelReason, PaidReduction, RefundReason } from "../funnel/report";
 
 /**
  * Counts the steps of a company's order (Task 7.5; DA-02, ADR-040). Every call takes the `req` of the change it counts: a
@@ -32,10 +32,11 @@ async function describe(req: PayloadRequest, order: CompanyOrder) {
   if (session === null) {
     throw new Error("the session of the order is missing");
   }
+  const reduction: PaidReduction = order.reductionKind ?? "none";
   const about = { training: idOf(session.training), session: session.id, seats: order.seats };
   return {
     unpaid: { ...about, reduced: Boolean(order.reductionKind) },
-    paid: { ...about, reduction: order.reductionKind ?? "none" },
+    paid: { ...about, reduction },
   };
 }
 

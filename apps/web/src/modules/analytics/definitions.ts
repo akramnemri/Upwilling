@@ -65,12 +65,20 @@ type PropertiesOf<Name extends AnalyticsEventName> = {
     : number;
 };
 
-/** One event to record. `properties` exists only for the events that have some. */
-export type AnalyticsEvent = {
-  [Name in AnalyticsEventName]: keyof PropertiesOf<Name> extends never
-    ? { name: Name }
-    : { name: Name; properties: PropertiesOf<Name> };
+/** The events without properties. */
+type PlainEventName = {
+  [Name in AnalyticsEventName]: keyof PropertiesOf<Name> extends never ? Name : never;
 }[AnalyticsEventName];
+
+/** One event to record. `properties` exists only for the events that have some. */
+export type AnalyticsEvent =
+  | { name: PlainEventName }
+  | {
+      [Name in Exclude<AnalyticsEventName, PlainEventName>]: {
+        name: Name;
+        properties: PropertiesOf<Name>;
+      };
+    }[Exclude<AnalyticsEventName, PlainEventName>];
 
 /**
  * Second barrier behind the types: keeps a property only if it is listed with that very value, or is a number within its
