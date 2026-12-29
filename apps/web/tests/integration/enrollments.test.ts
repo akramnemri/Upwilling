@@ -22,7 +22,10 @@ import { courseFileHref } from "../../src/modules/lms/enrollments/definitions";
 import { ENROLLMENT_MESSAGES } from "../../src/modules/lms/enrollments/hooks";
 import { serveCourseFile } from "../../src/modules/lms/server/serve-course-file";
 import { claimEnrollment } from "../../src/modules/lms/services/claim-enrollment";
-import { followedCourseIds } from "../../src/modules/lms/services/course-access";
+import {
+  followedCourseFiles,
+  followedCourseIds,
+} from "../../src/modules/lms/services/course-access";
 import {
   anonymizeEnrollments,
   closeEndedEnrollments,
@@ -353,6 +356,18 @@ describe("following a course", () => {
   ])("%s: nothing", async (_name, data) => {
     await follow(who.learner, data);
     expect(await reaches(who.learner)).toEqual(everything(false));
+  });
+
+  it("leaves the language of the request alone: the admin redirects without end otherwise", async () => {
+    await follow(who.learner);
+    await inTransaction(payload, async (req) => {
+      req.user = who.learner;
+      req.locale = "fr";
+      const fallback = req.fallbackLocale;
+      expect(await followedCourseFiles(req)).not.toBe(false);
+      expect(req.locale).toBe("fr");
+      expect(req.fallbackLocale).toEqual(fallback);
+    });
   });
 
   it("the start is included, the end is not", async () => {
