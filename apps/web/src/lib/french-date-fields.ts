@@ -25,7 +25,7 @@ export const frenchDateFields: Plugin = (config) => {
         const displayFormat = appearance === "dayAndTime" ? DAY_AND_TIME : DAY;
         field.admin = {
           ...field.admin,
-          date: { displayFormat, timeFormat: "HH:mm", ...date } as typeof date,
+          date: { displayFormat, timeFormat: "HH:mm", ...date } as NonNullable<typeof date>,
         };
       },
     });
