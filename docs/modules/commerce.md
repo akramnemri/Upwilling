@@ -3,7 +3,7 @@
 Orders paid online through Stripe Checkout, for both sites. Code: `apps/web/src/modules/commerce`. Decisions: ADR-011
 and its update of 2026-12-28 (everything is simulated until the real accounts and the legal answers exist). Used by the
 membership (`docs/modules/membership.md`, Task 5.5) and donations (`docs/modules/donations.md`, Task 5.6) and company orders
-(`docs/modules/company-orders.md`, Task 7.1).
+(`docs/modules/company-orders.md`, Task 7.1). Invoices and credit notes: `docs/modules/invoices.md` (Task 7.4).
 
 ## From the order to the payment
 
@@ -59,13 +59,11 @@ lists what remains to check with the real Stripe.
 
 « Ventes » → « Réglages de vente », one document per site: VAT regime and wording, payment terms, withdrawal delay,
 first payment cap, online payment by individuals, and « Réglages validés par le comptable et le juriste ». Without a
-document, provisional defaults apply (`services/legal-settings.ts`). Today the code acts on the validation only; the
-other values are used by the tasks that need them (7.1, 7.4).
+document, provisional defaults apply (`services/legal-settings.ts`). Company orders and invoices use the VAT regime, its
+wording and the validation; the other values wait for the tasks that need them.
 
 **In production:** no simulator, no Stripe test key (the container does not start), no test event (refused), and no
 order for a site whose settings are not validated.
-
-`services/invoicing-tool.ts` describes what the invoicing tool must do. It has no implementation before Task 7.4.
 
 ## Who can do what
 

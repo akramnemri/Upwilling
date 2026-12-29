@@ -56,6 +56,13 @@ export type CompanyPrice = {
   readonly reduction: AppliedReduction | null;
 };
 
+/** The VAT wording of a price or an invoice, marked while nobody has validated it. */
+export const vatNoteOf = ({
+  confirmed,
+  vatMention,
+}: Pick<LegalSettings, "confirmed" | "vatMention">): string =>
+  confirmed ? vatMention : `[Mention provisoire] ${vatMention}`;
+
 /**
  * What is charged for one seat without reduction, or `null` when these seats cannot be sold online: a price « sur devis », or a
  * legal entity that charges VAT. Adding the tax means rounding rules and invoices that nobody has validated, and leaving it out
@@ -63,14 +70,14 @@ export type CompanyPrice = {
  */
 export function listPrice(
   price: TrainingPrice,
-  { confirmed, vatRegime, vatMention }: LegalSettings,
+  settings: LegalSettings,
 ): Pick<CompanyPricing, "listUnitPriceCents" | "vatNote"> | null {
-  if (price.kind === "onQuote" || vatRegime === "standard") {
+  if (price.kind === "onQuote" || settings.vatRegime === "standard") {
     return null;
   }
   return {
     listUnitPriceCents: price.exclTaxCents,
-    vatNote: confirmed ? vatMention : `[Mention provisoire] ${vatMention}`,
+    vatNote: vatNoteOf(settings),
   };
 }
 

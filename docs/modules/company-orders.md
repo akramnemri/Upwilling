@@ -51,6 +51,11 @@ code in `company-orders/promo-codes.ts`, what is read from the database in `serv
 the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again. Today: the `lms` module
 invites the participants to the training's online courses, and takes that back when the order becomes `to_refund` ([lms.md](lms.md)).
 
+## Invoices
+
+A confirmed order gets an invoice, and a credit note if it becomes `to_refund` afterwards: [invoices.md](invoices.md). `moveCompanyOrder`
+queues the job.
+
 ## Who reads the orders
 
 The buyer (their own), the managers of the academy (not its editors) and super admins. Nobody writes them.
@@ -59,7 +64,7 @@ The buyer (their own), the managers of the academy (not its editors) and super a
 
 | Data                                          | Purpose              | Kept                                                  |
 | --------------------------------------------- | -------------------- | ----------------------------------------------------- |
-| Company, SIREN, billing address, contact      | Order, invoice (7.4) | Paid: accounting record. Unpaid: erased after 30 days |
+| Company, SIREN, billing address, contact      | Order, invoice | Paid: accounting record. Unpaid: erased after 30 days |
 | Names and email addresses of the participants | Know who comes       | Same                                                  |
 | « Tarif membre » (the buyer is a member)      | Justify the price    | Same                                                  |
 
