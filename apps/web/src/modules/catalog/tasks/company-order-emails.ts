@@ -51,7 +51,7 @@ export function companyOrderEmail(
         ],
         link,
         outro: [
-          "Nous n’avons rien envoyé aux personnes inscrites : prévenez-les vous-même.",
+          "Prévenez les personnes inscrites de la date et du lieu : nous ne le faisons pas.",
           facts.transfer === null
             ? "Ce message n’est pas une facture : elle vous parvient dans un autre e-mail."
             : "La facture vous a été envoyée dans un autre e-mail, dès la commande.",
@@ -110,7 +110,10 @@ export function companyOrderEmail(
           ...toRefund,
         ],
         link,
-        outro: ["Prévenez les personnes inscrites : nous ne leur avons rien envoyé.", noNews],
+        outro: [
+          "Prévenez les personnes inscrites de l’annulation : nous ne le faisons pas.",
+          noNews,
+        ],
       };
   }
 }
