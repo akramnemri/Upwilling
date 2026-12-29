@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 2026-12-29 by Claude (coordinating session — 7.3, 7.4, 7.5, 8.3, 8.4, 8.5, the trainer guide and 9.1 merged. M7 and M8 are built,
+Updated: 2026-12-29 by Claude (coordinating session — 7.3, 7.4, 7.5, 8.3, 8.4, 8.5, the trainer guide, 9.1 and 9.2 merged. M7 and M8 are built,
 all switched off until the decisions they wait for. Recette is stopped at `c85bca3`.)
 
 ## Handoff for the next session (read first)
@@ -13,7 +13,7 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **One migration PR at a time** (9.2 may bring one): after each merge the others update from `develop` and regenerate theirs, so that it
+- **One migration PR at a time**: after each merge the others update from `develop` and regenerate theirs, so that it
   stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -90,7 +90,7 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `c041b29` (2026-12-29, PR #107), plus this update.
+- `develop` = `064882a` (2026-12-29, PR #110), plus this update.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -100,7 +100,8 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
   Left: the answers of the PO and the accountant, a real Stripe account, and sales to individuals, which wait for the lawyer.
 - **M8:** 8.1 to 8.5 merged; learners' access is off by default. 8.6: the trainer guide is written (`docs/guides/trainer.md`); the pilot
   course with the PO is left.
-- **M9:** 9.1 merged. 9.2 (analytics database and its nightly copy) under way, branch `feat/DA-07-analytics-database`. 9.3 needs the server.
+- **M9:** 9.1 and 9.2 merged. The analytics database is off until a server has its two passwords (`docs/runbooks/analytics-database.md`).
+  9.3 (Metabase) needs the server; ADR-044 has four questions for the PO.
 - **Recette was updated on 2026-12-29** to `c85bca3` (19 migrations, backup made just before, all containers healthy, version checked from
   outside), then **stopped the same night**, at the supervisor's request, to leave memory to the parallel sessions. Nobody has gone
   through its pages since the update. To start it: database, then backup and sites, funnel, and the deploy agent last (it installs
@@ -358,6 +359,8 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - 7.3 — Orders by bank transfer, with a purchase order number (AC-08) — merged 2026-12-29 (PR #105, `ef38133`), manual test by the agent
   passed; its part in the purchase statistics was reviewed and tested by its session. ADR-042.
 - 9.1 — Learning events and data retention (DA-03, DA-09) — merged 2026-12-29 (PR #108, `1839a9d`), manual test by the agent passed. ADR-043.
+- 9.2 — Analytics database and its nightly copy (DA-07) — merged 2026-12-29 (PR #110, `064882a`), manual test by the agent passed: worker
+  with and without it, wrong password, rights of both roles. ADR-044.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -600,8 +603,8 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - ADR-034 — Production restore: the old database is renamed, not deleted; up to 24 h of data can be lost. Provisional.
 - ADR-035 — Access to courses (8.2): made for an address, opened by a personal link; 12 months after the session for an order. Provisional.
 - ADR-036 — Pricing (7.2): the best reduction alone, per person, 90 % at most. Provisional.
-- ADR-037 to ADR-043, all provisional: invoices (7.4), learner progress (8.3), course review (8.4), purchase funnel (7.5), Markdown (8.5),
-  transfers (7.3), learning events and retention (9.1). 044 is taken by 9.2. Next free: 045.
+- ADR-037 to ADR-044, all provisional: invoices (7.4), learner progress (8.3), course review (8.4), purchase funnel (7.5), Markdown (8.5),
+  transfers (7.3), learning events and retention (9.1), analytics database (9.2). Next free: 045.
 - Managers of the academy create trainers and assign their courses (8.4; ADR-006 and ADR-033 amended).
 - An empty module blocks the submission and the publication of a course (PR #107, provisional).
 - No `loading.tsx` above the lesson page (8.3) nor on the order form (7.5): pages only prefetched would be counted as opened.
@@ -769,8 +772,9 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Agent: finish 9.2 (analytics database, nightly copy of monthly totals, never one row per person). Then, when recette runs again,
-   the exit checks of M6 to M8 there, the sample content and the tutorial video for the PO.
+1. No build task is left that needs neither the PO, the server nor a lawyer. Supervisor: start recette again (order in "Current
+   position"). Then the agent does the exit checks of M6 to M8 there, the sample content (script without accounts, by PR) and the
+   tutorial video for the PO.
 2. The launch (5.9): supervisor and PO, with the runbook and the review.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
