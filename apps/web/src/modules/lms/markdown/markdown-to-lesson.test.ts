@@ -29,7 +29,7 @@ type Node = {
   tag?: string;
   text?: string;
   start?: number;
-  fields?: Record<string, unknown>;
+  fields?: { blockType?: string; [key: string]: unknown };
   children?: Node[];
 };
 const nodes = (markdown: string) => imported(markdown).content.root.children as unknown as Node[];
@@ -40,7 +40,7 @@ const words = (node: Node | undefined): string =>
 /** Each node in short: its type or block, and its text. */
 const outline = (markdown: string) =>
   nodes(markdown).map((node) =>
-    `${String(node.fields?.blockType ?? node.tag ?? node.type)} ${words(node)}`.trim(),
+    `${node.fields?.blockType ?? node.tag ?? node.type} ${words(node)}`.trim(),
   );
 const lines = (markdown: string) => imported(markdown).remarks.map(({ line }) => line);
 
@@ -240,4 +240,29 @@ describe("refused files", () => {
     const result = markdownToLesson(fill(part), FILES);
     expect(typeof result.ok).toBe("boolean");
   }, 15_000); // prettier-ignore
+
+  // A pattern that tries again at each space takes a minute on these.
+  const spaces = " ".repeat(MAX_MARKDOWN_BYTES - 20);
+  it.each([
+    ["a line under a table's first row", `a|b\n${spaces}x|`],
+    ["dashes, then spaces", `a|b\n-|-${spaces}x`],
+    ["the middle of a text", `a${spaces}b`],
+    ["the end of a line", `a${spaces}\nb`],
+    ["the start of a line", `a\n${spaces}b`],
+    ["encoded spaces", `a${"&#32;".repeat(20_000)}b`],
+    ["a header", `---\n${spaces}\n--- x`],
+    ["the end of a header", `---\na: b\n---${spaces}x`],
+    ["a quote", `> a\n>${spaces}b`],
+    ["a callout", `> [!NOTE]${spaces}b`],
+    ["a list", `- a\n-${spaces}b`],
+    ["a fence", `\`\`\`c${spaces}title="a"\nint x;\n\`\`\``],
+    ["a title", `#${spaces}a\n\nb`],
+    ["a link", `[a](${spaces}/b)`],
+  ])(
+    "answers quickly to a long run of spaces in %s",
+    (_name, markdown) => {
+      expect(typeof markdownToLesson(markdown, FILES).ok).toBe("boolean");
+    },
+    10_000,
+  );
 });

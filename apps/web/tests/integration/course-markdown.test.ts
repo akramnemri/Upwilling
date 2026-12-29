@@ -131,8 +131,13 @@ describe("import", () => {
         }),
       );
     const { totalDocs } = await versions();
-    const file =
-      "# Un nouveau titre\n\nUn *texte*.\n\n![La carte](schema-led-demonstration.png)\n\n![Absente](absente.png)\n";
+    // Payload renames a file whose name is taken in the folder, which outlives the test database.
+    const { docs: images } = await payload.find({
+      collection: "course-files",
+      where: { and: [{ course: { equals: ids.course } }, { mimeType: { equals: "image/png" } }] },
+      ...system,
+    });
+    const file = `# Un nouveau titre\n\nUn *texte*.\n\n![La carte](${images[0]?.filename ?? ""})\n\n![Absente](absente.png)\n`;
     const checked = await importAs("trainer", file, false);
     expect(checked).toMatchObject({
       status: 200,

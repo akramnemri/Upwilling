@@ -242,10 +242,7 @@ function phrasing(nodes: Stored[], problems: string[]): PhrasingContent[] {
           url: typeof url === "string" ? url : "",
           title: newTab === true ? NEW_TAB_TITLE : null,
           // A link holds no other link.
-          children: phrasing(node.children ?? [], problems) as Extract<
-            PhrasingContent,
-            { type: "link" }
-          >["children"],
+          children: phrasing(node.children ?? [], problems),
         },
       });
     } else if (node.type === "text" || node.type === "tab") {

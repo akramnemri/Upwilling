@@ -1,4 +1,5 @@
 "use client"; // Reads the chosen file, and the state of the open document in Payload's admin.
+/* eslint-disable better-tailwindcss/no-unknown-classes -- Payload's own classes, and ours from custom.scss: this is the admin. */
 
 import { Button, useConfig, useDocumentInfo, useFormModified, useLocale } from "@payloadcms/ui";
 import { useId, useRef, useState } from "react";

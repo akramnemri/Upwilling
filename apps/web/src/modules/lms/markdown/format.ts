@@ -1,5 +1,5 @@
 import type { Lesson } from "../../../payload-types";
-import { CALLOUT_KINDS, CODE_LANGUAGES } from "../definitions";
+import { type CALLOUT_KINDS, CODE_LANGUAGES } from "../definitions";
 
 /**
  * The Markdown form of a lesson (Task 8.5, ADR-041), shared by the import and the export. Standard CommonMark, so any

@@ -448,7 +448,7 @@ class LessonReader {
       const web = /^www\./i.test(url) ? " Pour une adresse web, commencez par https://." : "";
       this.remark(
         node,
-        `${kind} « ${shorten(name || url)} » n’est pas dans les fichiers du cours : ajoutez-le aux « Fichiers de cours », puis importez de nouveau ou choisissez-le dans le bloc.${web}`,
+        `${kind} « ${shorten(name || url)} » n’est pas dans les « Fichiers de cours » de ce cours. Ajoutez ce fichier, puis importez de nouveau ou choisissez-le dans le bloc.${web}`,
       );
     } else if (file.filename.normalize("NFC") !== name) {
       this.remark(
@@ -798,8 +798,8 @@ function firstHtml(node: Nodes): Nodes | undefined {
   return "children" in node ? node.children.map(firstHtml).find(Boolean) : undefined;
 }
 
-/** A single line break in a Markdown file is a space: files are often cut at 80 characters. */
-const oneLine = (text: string) => text.replace(/[ \t]*\n[ \t]*/g, " ");
+/** A single line break in a Markdown file is a space: files are often cut at 80 characters. The parser trims the lines. */
+const oneLine = (text: string) => text.replaceAll("\n", " ");
 
 /** Whatever its capitals and accents. */
 function isTitle(title: string | null, expected: string): boolean {
@@ -816,15 +816,26 @@ const isFileAddress = (url: string) => !/^(?:[a-z][a-z\d+.-]+:|[/\\#?]|$)/i.test
 /** Rows, with a line of dashes under the first one. */
 function isTable(source: string): boolean {
   const lines = source.split("\n");
-  return lines.some(
-    (line, index) =>
-      index > 0 &&
-      line.includes("|") &&
-      /^[\s>]*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/.test(line) &&
-      lines[index - 1]?.includes("|") === true &&
+  return lines.some((line, index) => {
+    const above = lines[index - 1];
+    return (
+      above?.includes("|") === true &&
       // Written by the export: a paragraph with a line break, not a table.
-      lines[index - 1]?.endsWith("\\") === false,
-  );
+      !above.endsWith("\\") &&
+      line.includes("|") &&
+      isDashes(line)
+    );
+  });
+}
+
+/** `| --- | :-: |`. Cell by cell: one pattern for the whole line takes seconds on a line full of spaces. */
+function isDashes(line: string): boolean {
+  const cells = line
+    .replace(/^[\s>]+/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+  const inside = cells.slice(cells[0] === "" ? 1 : 0, cells.at(-1) === "" ? -1 : undefined);
+  return inside.length > 0 && inside.every((cell) => /^:?-+:?$/.test(cell));
 }
 
 /** The lines of an element inside a quote or a list, without the marks and spaces of what contains it. */
