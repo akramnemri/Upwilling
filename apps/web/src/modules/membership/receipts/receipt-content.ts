@@ -2,6 +2,7 @@
  * What a receipt says (Task 5.5 PR B, ADR-030). These facts are saved with the receipt when it is issued: nothing here is
  * read again later. No Payload or Next.js import.
  */
+import { pdfAmount } from "../../../lib/pdf/pdf-text";
 import { formatDuration, formatEuros } from "../definitions";
 import { formatDay, formatLastDay } from "../membership-dates";
 
@@ -45,7 +46,7 @@ export function receiptContent(facts: ReceiptFacts): ReceiptContent {
       { label: "Émis le", value: formatDay(facts.issuedAt) },
       { label: "Reçu de", value: facts.payerName },
       ...facts.subject,
-      { label: "Montant payé", value: formatEuros(facts.amountCents) },
+      { label: "Montant payé", value: pdfAmount(formatEuros(facts.amountCents)) },
       { label: "Payé le", value: formatDay(facts.paidAt) },
       { label: "Moyen de paiement", value: "Paiement en ligne" },
       { label: "Référence", value: facts.orderReference },
