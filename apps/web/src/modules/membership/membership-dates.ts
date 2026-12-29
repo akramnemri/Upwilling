@@ -1,3 +1,5 @@
+import { withFirstOfMonth } from "../../lib/french-date";
+
 /**
  * Membership periods are whole days in France: a membership ends at midnight, Paris time, whatever the server's time
  * zone. Dates are stored in UTC.
@@ -35,10 +37,10 @@ export function periodEnd(startsAt: Date, months: number): Date {
 
 /** « 28 décembre 2026 » */
 export function formatDay(date: Date): string {
-  return frenchDay.format(date);
+  return withFirstOfMonth(frenchDay.format(date));
 }
 
 /** The last day included in a period that ends at `endsAt`. */
 export function formatLastDay(endsAt: Date): string {
-  return frenchDay.format(new Date(endsAt.getTime() - 1));
+  return withFirstOfMonth(frenchDay.format(new Date(endsAt.getTime() - 1)));
 }

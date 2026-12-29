@@ -1,3 +1,5 @@
+import { withFirstOfMonth } from "../../lib/french-date";
+
 /**
  * News addresses and dates (Task 5.3, CB-05), as pure functions shared by the collection and the pages. The same
  * news serve the academy's blog (Task 6.4).
@@ -40,5 +42,5 @@ const machineReadable = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }
 /** « 12 mars 2027 », and the same day for `<time>`. */
 export function formatNewsDate(isoDate: string): { date: string; dateTime: string } {
   const date = new Date(isoDate);
-  return { date: readable.format(date), dateTime: machineReadable.format(date) };
+  return { date: withFirstOfMonth(readable.format(date)), dateTime: machineReadable.format(date) };
 }

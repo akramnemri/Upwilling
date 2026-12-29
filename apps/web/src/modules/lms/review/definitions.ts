@@ -1,3 +1,5 @@
+import { withFirstOfMonth } from "../../../lib/french-date";
+
 /**
  * Review of a course before its publication (Task 8.4, ADR-039). Free of Payload and Next.js imports: shared by the
  * collections, the admin's screens and the tests.
@@ -79,4 +81,5 @@ const moment = new Intl.DateTimeFormat("fr-FR", {
   timeStyle: "short",
   timeZone: "Europe/Paris",
 });
-export const formatReviewDate = (value: string): string => moment.format(new Date(value));
+export const formatReviewDate = (value: string): string =>
+  withFirstOfMonth(moment.format(new Date(value)));

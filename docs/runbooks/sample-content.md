@@ -10,11 +10,11 @@
 
 ## Recette
 
-The release that holds this command must be deployed first. In the folder of the recette stack (laptop:
-`C:\upwilling-server\recette`; server: `/srv/upwilling/recette`), with the options used to start the stack:
+The release that holds this command must be deployed first. The deploy agent keeps the compose files of each release in its own
+volume, so the command goes through it. One line, in PowerShell or bash:
 
 ```bash
-docker compose -f compose.recette.yaml run --rm --no-deps --entrypoint node cms /app/apps/web/dist/sample-content.mjs add --confirm-recette
+docker exec upwilling-deploy-agent-agent-1 sh -c 'D=/state/recette/releases/$(cat /state/recette/current); docker compose -p upwilling-recette --project-directory $D -f $D/compose.recette.yaml --env-file /srv/recette/.env --env-file $D/image.env run --rm -T --no-deps --entrypoint node cms /app/apps/web/dist/sample-content.mjs add --confirm-recette'
 ```
 
 It takes less than a minute and ends with « 45 fait(s), 0 laissé(s). ». The worker then refreshes the pages: wait a minute, and reload twice.

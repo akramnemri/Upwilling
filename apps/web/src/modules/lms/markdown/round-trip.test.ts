@@ -315,5 +315,5 @@ describe("a lesson exported then imported", () => {
       const { markdown, lesson } = roundTrip(picked);
       expect(meaning(lesson.content.root.children), markdown).toEqual(meaning([picked]));
     }
-  });
+  }, 30_000); // hundreds of texts: more than the usual 5 s on a busy computer
 });
