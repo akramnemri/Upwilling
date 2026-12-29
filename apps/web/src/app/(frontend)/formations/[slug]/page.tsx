@@ -132,7 +132,7 @@ function TextSection({
     <Stack as="section" gap="3">
       <Heading level={2}>{title}</Heading>
       <div data-rich-text="" className="max-w-prose">
-        <RichText data={text} />
+        <RichText data={text} disableContainer />
       </div>
     </Stack>
   );

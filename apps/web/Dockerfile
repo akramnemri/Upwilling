@@ -57,6 +57,10 @@ COPY --from=build /repo/apps/web/dist ./apps/web/dist
 COPY --from=build /repo/apps/web/public ./apps/web/public
 COPY --chmod=755 apps/web/docker/entrypoint.sh /usr/local/bin/upwilling-entrypoint
 
+# `sharp` for dist/sample-content.mjs, which is outside Next.js: the copy that Next.js already brought. The build fails here if it
+# moves.
+RUN ln -s "$(readlink -e apps/web/.next/node_modules/sharp-*)" apps/web/node_modules/sharp
+
 # Next.js writes its data cache here at runtime: the one writable app path (compose mounts a tmpfs on it).
 RUN mkdir -p apps/web/.next/cache && chown node:node apps/web/.next/cache
 # Uploads while R2 is not configured (MEDIA_DIR, ADR-008, Task 3.1b): recette mounts a named volume here.

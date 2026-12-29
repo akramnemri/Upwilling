@@ -49,3 +49,13 @@ else
   rm -f "$receipt"
   exit 1
 fi
+
+echo "== Checking that the image can draw the sample content (docs/runbooks/sample-content.md)"
+# The one command that needs sharp outside Next.js: a missing native file fails here, not on recette.
+if docker run --rm --read-only --network none -e DEPLOY_ENV=local --entrypoint node "$image" \
+  /app/apps/web/dist/sample-content.mjs check-images; then
+  echo "  ok    the images are drawn"
+else
+  echo "  FAIL  the images cannot be drawn"
+  exit 1
+fi

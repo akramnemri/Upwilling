@@ -279,5 +279,5 @@ function PageBlockSection({ block }: Readonly<{ block: PageBlock }>): ReactNode 
 }
 
 export function OptionalRichText({ data }: Readonly<{ data: Page["content"] }>) {
-  return data ? <RichText data={data} /> : null;
+  return data ? <RichText data={data} disableContainer /> : null;
 }
