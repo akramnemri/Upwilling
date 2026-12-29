@@ -19,14 +19,19 @@ import {
   RATE_LIMITS,
   siteUrl,
 } from "../../core/server";
+import type { CompanyPricing } from "../company-orders/amounts";
 import {
   companyOrderHref,
   MAX_SEATS_PER_ORDER,
   PAYMENT_PARAM,
+  PRICE_INTENT,
+  type AskedReductions,
   type CompanyOrderErrors,
   type CompanyOrderValues,
 } from "../company-orders/definitions";
 import { parseCompanyOrder } from "../company-orders/validation";
+import { quoteCompanyOrder } from "../services/company-order-views";
+import type { RefusedReductions } from "../services/company-pricing";
 import { requireCatalogSite } from "../services/catalog-site";
 import {
   cancelCompanyOrder,
@@ -41,15 +46,13 @@ import { readId } from "./read-id";
  * cookie, the price from the database. Next.js refuses an action whose Origin does not match the host (CSRF).
  */
 
-/** `errors` name the fields to correct; `message` is for a refusal no field explains. */
+/** What the form shows again. `pricing` is null when the server did not get that far: the page's first price stands. */
+type Sent = { values: CompanyOrderValues; asked: AskedReductions; pricing: CompanyPricing | null };
+/** `errors` name the fields to correct; `message` is for a refusal no field explains. `priced`: nothing ordered yet. */
 export type CompanyOrderState =
   | { status: "idle" }
-  | {
-      status: "error";
-      errors: CompanyOrderErrors;
-      message?: string;
-      values: CompanyOrderValues;
-    };
+  | ({ status: "priced" } & Sent)
+  | ({ status: "error"; errors: CompanyOrderErrors; message?: string } & Sent);
 export type OrderButtonState = { status: "idle" } | { status: "error"; message: string };
 
 const text = (formData: FormData, name: string): string => {
@@ -77,9 +80,33 @@ function readValues(formData: FormData): CompanyOrderValues {
   };
 }
 
+const readAsked = (formData: FormData): AskedReductions => ({
+  promoCode: text(formData, "promoCode").trim(),
+  member: formData.get("member") === "on",
+});
+
+const CODE_REFUSALS: Readonly<Record<NonNullable<RefusedReductions["code"]>, string>> = {
+  invalid: "Ce code n’existe pas ou n’est pas valable aujourd’hui.",
+  otherTraining: "Ce code ne concerne pas cette formation.",
+  exhausted: "Ce code a déjà été utilisé le nombre de fois prévu.",
+  alreadyUsed: "Vous avez déjà utilisé ce code.",
+  tooLow: "Ce code ne peut pas être utilisé pour une formation à ce prix.",
+};
+const reductionErrors = ({ code, member }: RefusedReductions): CompanyOrderErrors => ({
+  ...(code !== undefined && {
+    promoCode: `${CODE_REFUSALS[code]} Corrigez-le, ou videz ce champ pour commander sans.`,
+  }),
+  ...(member !== undefined && {
+    member:
+      "Nous n’avons pas trouvé d’adhésion active à Career Boost avec ce compte. Décochez cette case pour commander sans ce tarif.",
+  }),
+});
+
 const CLOSED_MESSAGE = "Cette session n’est plus ouverte aux réservations.";
 
-function refusal(result: Exclude<StartedOrder, { ok: true }>): string {
+function refusal(
+  result: Exclude<StartedOrder, { ok: true } | { reason: "reductionRefused" }>,
+): string {
   switch (result.reason) {
     case "notReady":
       return FEATURE_COPY.companyOrders.offMessage;
@@ -90,7 +117,7 @@ function refusal(result: Exclude<StartedOrder, { ok: true }>): string {
     case "noOnlinePrice":
       return "Cette formation ne peut pas être commandée en ligne. Demandez-nous un devis.";
     case "priceChanged":
-      return "Le prix a changé depuis l’ouverture de cette page. Rechargez-la pour voir le nouveau prix.";
+      return "Le prix a changé : nous avons mis le total à jour. Vérifiez-le avant de commander.";
     case "notEnoughSeats":
       return result.seatsLeft === 0
         ? "Cette session est complète."
@@ -118,11 +145,14 @@ export async function startCompanyOrderAction(
   formData: FormData,
 ): Promise<CompanyOrderState> {
   const values = readValues(formData);
-  const refuse = (message: string, errors: CompanyOrderErrors = {}): CompanyOrderState => ({
+  const asked = readAsked(formData);
+  const refuse = (message: string, pricing: CompanyPricing | null = null): CompanyOrderState => ({
     status: "error",
-    errors,
+    errors: {},
     message,
     values,
+    asked,
+    pricing,
   });
   const { home, ...site } = await siteOf();
   let destination: string = ACCOUNT_PATHS.login;
@@ -134,13 +164,30 @@ export async function startCompanyOrderAction(
       if (!(await currentSiteFeatures(site.tenant)).companyOrders) {
         return refuse(FEATURE_COPY.companyOrders.offMessage);
       }
-      const parsed = parseCompanyOrder(values);
-      if (!parsed.ok) {
-        return { status: "error", errors: parsed.errors, values };
-      }
       const sessionId = readId(formData, "session");
+      if (sessionId === null) {
+        return refuse(CLOSED_MESSAGE);
+      }
+      // Before anything looks at the code: whatever else is wrong with the form, the answer tells whether it exists.
+      if (asked.promoCode !== "" && (await overLimit(RATE_LIMITS.promoCode))) {
+        return refuse(RATE_LIMITED_MESSAGE);
+      }
+      const quote = () => quoteCompanyOrder(payload, site, { user, sessionId, asked });
+      const priceOnly = formData.get("intent") === PRICE_INTENT;
+      const parsed = priceOnly ? null : parseCompanyOrder(values);
+      if (parsed?.ok !== true) {
+        const quoted = await quote();
+        if (quoted === null) {
+          return refuse(CLOSED_MESSAGE);
+        }
+        const errors = { ...parsed?.errors, ...reductionErrors(quoted.refused) };
+        const sent = { values, asked, pricing: quoted.pricing };
+        return Object.keys(errors).length === 0
+          ? { status: "priced", ...sent }
+          : { status: "error", errors, ...sent };
+      }
       const shownUnitPriceCents = readId(formData, "unitPriceCents");
-      if (sessionId === null || shownUnitPriceCents === null) {
+      if (shownUnitPriceCents === null) {
         return refuse(CLOSED_MESSAGE);
       }
       if (await overLimit(RATE_LIMITS.companyOrder)) {
@@ -151,10 +198,20 @@ export async function startCompanyOrderAction(
         sessionId,
         shownUnitPriceCents,
         order: parsed.data,
+        asked,
         home,
       });
       if (!result.ok && result.reason !== "alreadyPending") {
-        return refuse(refusal(result));
+        const pricing = (await quote())?.pricing ?? null;
+        return result.reason === "reductionRefused"
+          ? {
+              status: "error",
+              errors: reductionErrors(result.refused),
+              values,
+              asked,
+              pricing,
+            }
+          : refuse(refusal(result), pricing);
       }
       const page = companyOrderHref(result.companyOrderId);
       destination = result.ok

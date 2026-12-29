@@ -162,6 +162,13 @@ function Summary({ order }: Readonly<{ order: OwnCompanyOrder }>) {
           {order.seats} × {formatEuros(order.unitPriceCents)} = {formatEuros(order.totalCents)} (
           {order.vatNote})
         </Fact>
+        {order.reduction !== null && (
+          <Fact term="Réduction">
+            {order.reduction.label}
+            {order.reduction.code !== null && ` (code ${order.reduction.code})`} : −
+            {formatEuros(order.reduction.unitCents)} par personne, déjà déduits du total
+          </Fact>
+        )}
         {order.paidAt !== null && <Fact term="Payée le">{formatMoment(order.paidAt)}</Fact>}
         {order.companyName !== null && (
           <Fact term="Entreprise">

@@ -1,6 +1,8 @@
 // Payload entry of the `catalog` module: its collections, for payload.config.ts only (see content/payload.ts).
 export { CompanyOrders } from "./collections/company-orders";
+export { PromoCodes } from "./collections/promo-codes";
 export { PublicSessions } from "./collections/public-sessions";
+export { ReducedRates } from "./collections/reduced-rates";
 export { SeatReservations } from "./collections/seat-reservations";
 export { TrainerProfiles } from "./collections/trainer-profiles";
 export { Trainings } from "./collections/trainings";

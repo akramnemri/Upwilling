@@ -12,6 +12,7 @@ export {
 } from "./catalog-query";
 export { CATALOG_SITE, FORMATS, labelOf, LEVELS, THEMES, type Choice } from "./definitions";
 export { formatDuration } from "./duration";
+export { type GroupRate } from "./company-orders/amounts";
 export {
   COMPANY_ORDER_STATUS_LABELS,
   COMPANY_ORDERS_PATH,

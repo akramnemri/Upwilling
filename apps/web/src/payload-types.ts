@@ -78,6 +78,8 @@ export interface Config {
     'public-sessions': PublicSession;
     'seat-reservations': SeatReservation;
     'company-orders': CompanyOrder;
+    'promo-codes': PromoCode;
+    'reduced-rates': ReducedRate;
     navigation: Navigation;
     redirects: Redirect;
     news: News;
@@ -121,6 +123,8 @@ export interface Config {
     'public-sessions': PublicSessionsSelect<false> | PublicSessionsSelect<true>;
     'seat-reservations': SeatReservationsSelect<false> | SeatReservationsSelect<true>;
     'company-orders': CompanyOrdersSelect<false> | CompanyOrdersSelect<true>;
+    'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
+    'reduced-rates': ReducedRatesSelect<false> | ReducedRatesSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     news: NewsSelect<false> | NewsSelect<true>;
@@ -1228,6 +1232,11 @@ export interface CompanyOrder {
   trainingTitle: string;
   seats: number;
   unitPriceCents: number;
+  reductionKind?: ('code' | 'member' | 'group') | null;
+  reductionLabel?: string | null;
+  reductionUnitCents?: number | null;
+  reductionCode?: string | null;
+  promoCode?: (number | null) | PromoCode;
   totalCents: number;
   vatNote: string;
   paidAt?: string | null;
@@ -1244,6 +1253,79 @@ export interface CompanyOrder {
     | null;
   buyer?: (number | null) | User;
   orderReference: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Réductions sur les commandes d’entreprises. Une seule réduction s’applique par commande, la plus avantageuse : un code ne s’ajoute ni au tarif groupe, ni au tarif membre.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Décochez pour arrêter ce code tout de suite. Les commandes déjà faites ne changent pas.
+   */
+  active?: boolean | null;
+  /**
+   * Commandes payées ou en attente de paiement. Une commande annulée ou à rembourser rend son utilisation.
+   */
+  uses?: number | null;
+  /**
+   * Enregistré en majuscules ; l’acheteur peut le taper en minuscules. Pour un code réservé à quelques personnes, choisissez-en un difficile à deviner.
+   */
+  code: string;
+  /**
+   * Visible par l’acheteur, sur la page de paiement et sur sa commande, par exemple « Offre de rentrée ».
+   */
+  label: string;
+  kind: 'percent' | 'amount';
+  percent?: number | null;
+  /**
+   * En centimes d’euro, sans virgule : tapez 5000 pour 50 € de moins par personne. Le code est refusé si le prix restant est inférieur à 0,50 €.
+   */
+  amountCents?: number | null;
+  startsAt?: string | null;
+  startsAt_tz?: 'Europe/Paris' | null;
+  endsAt: string;
+  endsAt_tz: 'Europe/Paris';
+  /**
+   * Vide : valable pour toutes les formations.
+   */
+  training?: (number | null) | Training;
+  /**
+   * Une commande compte pour une utilisation, quel que soit le nombre de places.
+   */
+  maxUses: number;
+  maxUsesPerAccount: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Réductions sur les commandes d’entreprises, pour toutes les formations. Une seule réduction s’applique par commande : la plus avantageuse, codes promo compris.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reduced-rates".
+ */
+export interface ReducedRate {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Vide : pas de tarif membre. S’applique à toute la commande quand l’acheteur a une adhésion active avec le même compte.
+   */
+  memberPercent?: number | null;
+  /**
+   * Vide : pas de tarif groupe.
+   */
+  groupRates?:
+    | {
+        minSeats: number;
+        percent: number;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1967,6 +2049,14 @@ export interface PayloadLockedDocument {
         value: number | CompanyOrder;
       } | null)
     | ({
+        relationTo: 'promo-codes';
+        value: number | PromoCode;
+      } | null)
+    | ({
+        relationTo: 'reduced-rates';
+        value: number | ReducedRate;
+      } | null)
+    | ({
         relationTo: 'navigation';
         value: number | Navigation;
       } | null)
@@ -2603,6 +2693,11 @@ export interface CompanyOrdersSelect<T extends boolean = true> {
   trainingTitle?: T;
   seats?: T;
   unitPriceCents?: T;
+  reductionKind?: T;
+  reductionLabel?: T;
+  reductionUnitCents?: T;
+  reductionCode?: T;
+  promoCode?: T;
   totalCents?: T;
   vatNote?: T;
   paidAt?: T;
@@ -2619,6 +2714,46 @@ export interface CompanyOrdersSelect<T extends boolean = true> {
       };
   buyer?: T;
   orderReference?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  tenant?: T;
+  active?: T;
+  uses?: T;
+  code?: T;
+  label?: T;
+  kind?: T;
+  percent?: T;
+  amountCents?: T;
+  startsAt?: T;
+  startsAt_tz?: T;
+  endsAt?: T;
+  endsAt_tz?: T;
+  training?: T;
+  maxUses?: T;
+  maxUsesPerAccount?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reduced-rates_select".
+ */
+export interface ReducedRatesSelect<T extends boolean = true> {
+  tenant?: T;
+  memberPercent?: T;
+  groupRates?:
+    | T
+    | {
+        minSeats?: T;
+        percent?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

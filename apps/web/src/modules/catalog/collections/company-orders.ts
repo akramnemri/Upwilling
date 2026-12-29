@@ -2,7 +2,14 @@ import type { CollectionConfig } from "payload";
 
 import { hiddenFromNonStaff, nobody } from "../../core";
 import { ownCompanyOrdersOrCatalogManager } from "../access";
+import { REDUCTION_KINDS } from "../company-orders/amounts";
 import { COMPANY_ORDER_STATUS_LABELS, COMPANY_ORDER_STATUSES } from "../company-orders/definitions";
+
+const REDUCTION_KIND_LABELS: Readonly<Record<(typeof REDUCTION_KINDS)[number], string>> = {
+  code: "Code promo",
+  member: "Tarif membre",
+  group: "Tarif groupe",
+};
 
 /**
  * Seats a company ordered in a public session (Task 7.1; AC-03). Personal data: a contact and participants. Nobody writes here
@@ -53,9 +60,32 @@ export const CompanyOrders: CollectionConfig = {
     { name: "seats", label: "Nombre de places", type: "number", required: true },
     {
       name: "unitPriceCents",
-      label: "Prix par personne (centimes)",
+      label: "Prix payé par personne (centimes)",
       type: "number",
       required: true,
+    },
+    // The reduction as it was when ordered (Task 7.2): the code or the rate may change afterwards. All empty without one.
+    {
+      name: "reductionKind",
+      label: "Réduction",
+      type: "select",
+      options: REDUCTION_KINDS.map((value) => ({ value, label: REDUCTION_KIND_LABELS[value] })),
+    },
+    { name: "reductionLabel", label: "Intitulé de la réduction", type: "text" },
+    {
+      name: "reductionUnitCents",
+      label: "Réduction par personne (centimes), déjà déduite du prix payé",
+      type: "number",
+    },
+    { name: "reductionCode", label: "Code utilisé", type: "text" },
+    {
+      // Counts the uses of the code (services/company-pricing.ts).
+      name: "promoCode",
+      label: "Code promo",
+      type: "relationship",
+      relationTo: "promo-codes",
+      index: true,
+      admin: { hidden: true },
     },
     { name: "totalCents", label: "Total (centimes)", type: "number", required: true },
     { name: "vatNote", label: "Mention de TVA", type: "text", required: true },

@@ -11,13 +11,19 @@ import { lockSession } from "./seats";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** What is erased. The rest (session, seats, amount) says nothing about anybody. */
+/** What is erased. The rest (session, seats, amount to pay) says nothing about anybody. */
 const NOBODY = {
   companyName: null,
   siren: null,
   billingAddress: null,
   contactName: null,
   participants: [],
+  // « Tarif membre » says something about the buyer; an order nobody paid needs none of it.
+  reductionKind: null,
+  reductionLabel: null,
+  reductionUnitCents: null,
+  reductionCode: null,
+  promoCode: null,
 } satisfies Partial<CompanyOrder>;
 
 /** `cancelled` only: anything else was paid, or may still be. Read again under the lock, as a late payment may arrive. */

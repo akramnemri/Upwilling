@@ -14,10 +14,13 @@ import {
 } from "@upwilling/design-system/react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { companyPrice, type CompanyPricing } from "../company-orders/amounts";
 import {
   MAX_SEATS_PER_ORDER,
   PAYMENT_PAGE_MINUTES,
+  PRICE_INTENT,
   UNPAID_ORDER_RETENTION_DAYS,
+  type AskedReductions,
   type CompanyOrderErrors,
   type CompanyOrderField,
   type CompanyOrderValues,
@@ -33,6 +36,7 @@ const EMPTY: Omit<CompanyOrderValues, "participants"> = {
   contactName: "",
   onBehalfOfCompany: false,
 };
+const NOTHING_ASKED: AskedReductions = { promoCode: "", member: false };
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   companyName: "Raison sociale",
   siren: "Numéro SIREN",
@@ -40,6 +44,8 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   contactName: "Votre nom et prénom",
   participants: "Personnes à inscrire",
   onBehalfOfCompany: "Commande pour une entreprise",
+  promoCode: "Code promo",
+  member: "Tarif membre",
 };
 const fieldId = (name: CompanyOrderField): string => `commande-${name.replaceAll(".", "-")}`;
 
@@ -54,15 +60,15 @@ function labelOfField(name: CompanyOrderField): string {
 type Row = { key: number; name: string; email: string };
 
 /**
- * Company, participants, then Stripe's payment page (Task 7.1). The total shown here is information: the server computes its own.
+ * Company, participants, then Stripe's payment page (Task 7.1). The total shown here is information: the server computes its own,
+ * and refuses the order if they differ. A code or the member rate counts once the server has accepted it (Task 7.2).
  * Every message comes from the server. After a refusal the focus moves to it.
  */
 export function CompanyOrderForm({
   sessionId,
-  unitPriceCents,
-  vatNote,
+  pricing: firstPricing,
   seatsLeft,
-}: Readonly<{ sessionId: number; unitPriceCents: number; vatNote: string; seatsLeft: number }>) {
+}: Readonly<{ sessionId: number; pricing: CompanyPricing; seatsLeft: number }>) {
   const [state, formAction] = useActionState<CompanyOrderState, FormData>(startCompanyOrderAction, {
     status: "idle",
   });
@@ -86,7 +92,10 @@ export function CompanyOrderForm({
     }
   }, [rows]);
 
-  const values = state.status === "error" ? state.values : EMPTY;
+  const values = state.status === "idle" ? EMPTY : state.values;
+  const asked = state.status === "idle" ? NOTHING_ASKED : state.asked;
+  const pricing = (state.status === "idle" ? null : state.pricing) ?? firstPricing;
+  const price = companyPrice(pricing, rows.length);
   const errors: CompanyOrderErrors =
     state.status !== "error"
       ? {}
@@ -115,7 +124,7 @@ export function CompanyOrderForm({
   return (
     <form action={formAction} noValidate>
       <input type="hidden" name="session" value={sessionId} />
-      <input type="hidden" name="unitPriceCents" value={unitPriceCents} />
+      <input type="hidden" name="unitPriceCents" value={price.unitPriceCents} />
       <Stack gap="6" align="start">
         {state.status === "error" && (
           <div ref={answer} tabIndex={-1} className="w-full focus-visible:outline-hidden">
@@ -307,12 +316,64 @@ export function CompanyOrderForm({
           error={errors.onBehalfOfCompany}
           label={`Je commande au nom de cette entreprise, qui paie la formation ${REQUIRED}`}
         />
+        <div className="flex w-full flex-col items-start gap-4">
+          <Field
+            id={fieldId("promoCode")}
+            label={FIELD_LABELS.promoCode}
+            help="Facultatif. Une seule réduction s’applique par commande, la plus avantageuse."
+            error={errors.promoCode}
+            className="w-full"
+          >
+            {(control) => (
+              <Input
+                name="promoCode"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                defaultValue={asked.promoCode}
+                {...control}
+              />
+            )}
+          </Field>
+          {pricing.memberPercent !== null && (
+            <Checkbox
+              id={fieldId("member")}
+              name="member"
+              defaultChecked={asked.member}
+              error={errors.member}
+              label={`Je suis membre de Career Boost : −${String(pricing.memberPercent)} %`}
+              // PLACEHOLDER — to be validated by the PO and their legal adviser.
+              help="[Texte provisoire, à valider par le PO] En cochant, vous demandez à l’académie de vérifier votre adhésion auprès de l’association, avec ce compte. L’académie verra que vous êtes membre."
+            />
+          )}
+          <SubmitButton
+            variant="secondary"
+            size="sm"
+            name="intent"
+            value={PRICE_INTENT}
+            pendingLabel="Calcul du prix"
+          >
+            Appliquer la réduction
+          </SubmitButton>
+        </div>
         <div className="w-full" aria-live="polite">
+          {price.reduction !== null && (
+            <Text>
+              {price.reduction.label} : −{formatEuros(price.reduction.unitCents)} par personne, au
+              lieu de {formatEuros(pricing.listUnitPriceCents)}.
+            </Text>
+          )}
+          {pricing.code !== null && price.reduction?.kind !== "code" && (
+            <Text size="sm">
+              Votre code {pricing.code.code} n’est pas utilisé : cette autre réduction est au moins
+              aussi avantageuse.
+            </Text>
+          )}
           <Text size="xl" weight="bold">
-            Total : {formatEuros(unitPriceCents * rows.length)}
+            Total : {formatEuros(price.totalCents)}
           </Text>
           <Text size="sm" tone="muted">
-            {rows.length} × {formatEuros(unitPriceCents)}. {vatNote}.
+            {rows.length} × {formatEuros(price.unitPriceCents)}. {pricing.vatNote}.
           </Text>
         </div>
         {/* PLACEHOLDER — to be written and validated by the PO and their legal adviser. */}

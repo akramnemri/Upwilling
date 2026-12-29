@@ -667,13 +667,6 @@
           "notNull": false,
           "default": false
         },
-        "features_online_courses": {
-          "name": "features_online_courses",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -4635,6 +4628,37 @@
           "primaryKey": false,
           "notNull": true
         },
+        "reduction_kind": {
+          "name": "reduction_kind",
+          "type": "enum_company_orders_reduction_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reduction_label": {
+          "name": "reduction_label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reduction_unit_cents": {
+          "name": "reduction_unit_cents",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reduction_code": {
+          "name": "reduction_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "promo_code_id": {
+          "name": "promo_code_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "total_cents": {
           "name": "total_cents",
           "type": "numeric",
@@ -4750,6 +4774,21 @@
           "method": "btree",
           "with": {}
         },
+        "company_orders_promo_code_idx": {
+          "name": "company_orders_promo_code_idx",
+          "columns": [
+            {
+              "expression": "promo_code_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "company_orders_buyer_idx": {
           "name": "company_orders_buyer_idx",
           "columns": [
@@ -4838,12 +4877,452 @@
           "onDelete": "set null",
           "onUpdate": "no action"
         },
+        "company_orders_promo_code_id_promo_codes_id_fk": {
+          "name": "company_orders_promo_code_id_promo_codes_id_fk",
+          "tableFrom": "company_orders",
+          "tableTo": "promo_codes",
+          "columnsFrom": [
+            "promo_code_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
         "company_orders_buyer_id_users_id_fk": {
           "name": "company_orders_buyer_id_users_id_fk",
           "tableFrom": "company_orders",
           "tableTo": "users",
           "columnsFrom": [
             "buyer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.promo_codes": {
+      "name": "promo_codes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "code": {
+          "name": "code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum_promo_codes_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'percent'"
+        },
+        "percent": {
+          "name": "percent",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "starts_at": {
+          "name": "starts_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "startsat_tz": {
+          "name": "startsat_tz",
+          "type": "enum_promo_codes_startsat_tz",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'Europe/Paris'"
+        },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "endsat_tz": {
+          "name": "endsat_tz",
+          "type": "enum_promo_codes_endsat_tz",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Europe/Paris'"
+        },
+        "training_id": {
+          "name": "training_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "max_uses": {
+          "name": "max_uses",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "max_uses_per_account": {
+          "name": "max_uses_per_account",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "promo_codes_tenant_idx": {
+          "name": "promo_codes_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "promo_codes_training_idx": {
+          "name": "promo_codes_training_idx",
+          "columns": [
+            {
+              "expression": "training_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "promo_codes_updated_at_idx": {
+          "name": "promo_codes_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "promo_codes_created_at_idx": {
+          "name": "promo_codes_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tenant_code_idx": {
+          "name": "tenant_code_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "promo_codes_tenant_id_tenants_id_fk": {
+          "name": "promo_codes_tenant_id_tenants_id_fk",
+          "tableFrom": "promo_codes",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "promo_codes_training_id_trainings_id_fk": {
+          "name": "promo_codes_training_id_trainings_id_fk",
+          "tableFrom": "promo_codes",
+          "tableTo": "trainings",
+          "columnsFrom": [
+            "training_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reduced_rates_group_rates": {
+      "name": "reduced_rates_group_rates",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "min_seats": {
+          "name": "min_seats",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "percent": {
+          "name": "percent",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reduced_rates_group_rates_order_idx": {
+          "name": "reduced_rates_group_rates_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reduced_rates_group_rates_parent_id_idx": {
+          "name": "reduced_rates_group_rates_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reduced_rates_group_rates_parent_id_fk": {
+          "name": "reduced_rates_group_rates_parent_id_fk",
+          "tableFrom": "reduced_rates_group_rates",
+          "tableTo": "reduced_rates",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reduced_rates": {
+      "name": "reduced_rates",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "member_percent": {
+          "name": "member_percent",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "reduced_rates_tenant_idx": {
+          "name": "reduced_rates_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reduced_rates_updated_at_idx": {
+          "name": "reduced_rates_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "reduced_rates_created_at_idx": {
+          "name": "reduced_rates_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reduced_rates_tenant_id_tenants_id_fk": {
+          "name": "reduced_rates_tenant_id_tenants_id_fk",
+          "tableFrom": "reduced_rates",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
           ],
           "columnsTo": [
             "id"
@@ -10755,320 +11234,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.enrollments": {
-      "name": "enrollments",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "course_id": {
-          "name": "course_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "starts_at": {
-          "name": "starts_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "startsat_tz": {
-          "name": "startsat_tz",
-          "type": "enum_enrollments_startsat_tz",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Europe/Paris'"
-        },
-        "ends_at": {
-          "name": "ends_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "endsat_tz": {
-          "name": "endsat_tz",
-          "type": "enum_enrollments_endsat_tz",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "'Europe/Paris'"
-        },
-        "status": {
-          "name": "status",
-          "type": "enum_enrollments_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'invited'"
-        },
-        "origin": {
-          "name": "origin",
-          "type": "enum_enrollments_origin",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'manager'"
-        },
-        "company_order_id": {
-          "name": "company_order_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "claimed_at": {
-          "name": "claimed_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "learner_id": {
-          "name": "learner_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "link_expires_at": {
-          "name": "link_expires_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "token_hash": {
-          "name": "token_hash",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp(3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "enrollments_tenant_idx": {
-          "name": "enrollments_tenant_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_email_idx": {
-          "name": "enrollments_email_idx",
-          "columns": [
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_course_idx": {
-          "name": "enrollments_course_idx",
-          "columns": [
-            {
-              "expression": "course_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_status_idx": {
-          "name": "enrollments_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_company_order_idx": {
-          "name": "enrollments_company_order_idx",
-          "columns": [
-            {
-              "expression": "company_order_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_learner_idx": {
-          "name": "enrollments_learner_idx",
-          "columns": [
-            {
-              "expression": "learner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_token_hash_idx": {
-          "name": "enrollments_token_hash_idx",
-          "columns": [
-            {
-              "expression": "token_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_updated_at_idx": {
-          "name": "enrollments_updated_at_idx",
-          "columns": [
-            {
-              "expression": "updated_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "enrollments_created_at_idx": {
-          "name": "enrollments_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "enrollments_tenant_id_tenants_id_fk": {
-          "name": "enrollments_tenant_id_tenants_id_fk",
-          "tableFrom": "enrollments",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "enrollments_course_id_courses_id_fk": {
-          "name": "enrollments_course_id_courses_id_fk",
-          "tableFrom": "enrollments",
-          "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "enrollments_company_order_id_company_orders_id_fk": {
-          "name": "enrollments_company_order_id_company_orders_id_fk",
-          "tableFrom": "enrollments",
-          "tableTo": "company_orders",
-          "columnsFrom": [
-            "company_order_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "enrollments_learner_id_users_id_fk": {
-          "name": "enrollments_learner_id_users_id_fk",
-          "tableFrom": "enrollments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "learner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payload_kv": {
       "name": "payload_kv",
       "schema": "",
@@ -11649,6 +11814,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "promo_codes_id": {
+          "name": "promo_codes_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reduced_rates_id": {
+          "name": "reduced_rates_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "navigation_id": {
           "name": "navigation_id",
           "type": "integer",
@@ -11741,12 +11918,6 @@
         },
         "course_files_id": {
           "name": "course_files_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "enrollments_id": {
-          "name": "enrollments_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
@@ -11953,6 +12124,36 @@
           "columns": [
             {
               "expression": "company_orders_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_promo_codes_id_idx": {
+          "name": "payload_locked_documents_rels_promo_codes_id_idx",
+          "columns": [
+            {
+              "expression": "promo_codes_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "payload_locked_documents_rels_reduced_rates_id_idx": {
+          "name": "payload_locked_documents_rels_reduced_rates_id_idx",
+          "columns": [
+            {
+              "expression": "reduced_rates_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12202,21 +12403,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "payload_locked_documents_rels_enrollments_id_idx": {
-          "name": "payload_locked_documents_rels_enrollments_id_idx",
-          "columns": [
-            {
-              "expression": "enrollments_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -12369,6 +12555,32 @@
           "tableTo": "company_orders",
           "columnsFrom": [
             "company_orders_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_promo_codes_fk": {
+          "name": "payload_locked_documents_rels_promo_codes_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "promo_codes",
+          "columnsFrom": [
+            "promo_codes_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "payload_locked_documents_rels_reduced_rates_fk": {
+          "name": "payload_locked_documents_rels_reduced_rates_fk",
+          "tableFrom": "payload_locked_documents_rels",
+          "tableTo": "reduced_rates",
+          "columnsFrom": [
+            "reduced_rates_id"
           ],
           "columnsTo": [
             "id"
@@ -12577,19 +12789,6 @@
           "tableTo": "course_files",
           "columnsFrom": [
             "course_files_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payload_locked_documents_rels_enrollments_fk": {
-          "name": "payload_locked_documents_rels_enrollments_fk",
-          "tableFrom": "payload_locked_documents_rels",
-          "tableTo": "enrollments",
-          "columnsFrom": [
-            "enrollments_id"
           ],
           "columnsTo": [
             "id"
@@ -13158,6 +13357,37 @@
         "cancelled"
       ]
     },
+    "public.enum_company_orders_reduction_kind": {
+      "name": "enum_company_orders_reduction_kind",
+      "schema": "public",
+      "values": [
+        "code",
+        "member",
+        "group"
+      ]
+    },
+    "public.enum_promo_codes_kind": {
+      "name": "enum_promo_codes_kind",
+      "schema": "public",
+      "values": [
+        "percent",
+        "amount"
+      ]
+    },
+    "public.enum_promo_codes_startsat_tz": {
+      "name": "enum_promo_codes_startsat_tz",
+      "schema": "public",
+      "values": [
+        "Europe/Paris"
+      ]
+    },
+    "public.enum_promo_codes_endsat_tz": {
+      "name": "enum_promo_codes_endsat_tz",
+      "schema": "public",
+      "values": [
+        "Europe/Paris"
+      ]
+    },
     "public.enum_news_status": {
       "name": "enum_news_status",
       "schema": "public",
@@ -13324,38 +13554,6 @@
         "en"
       ]
     },
-    "public.enum_enrollments_startsat_tz": {
-      "name": "enum_enrollments_startsat_tz",
-      "schema": "public",
-      "values": [
-        "Europe/Paris"
-      ]
-    },
-    "public.enum_enrollments_endsat_tz": {
-      "name": "enum_enrollments_endsat_tz",
-      "schema": "public",
-      "values": [
-        "Europe/Paris"
-      ]
-    },
-    "public.enum_enrollments_status": {
-      "name": "enum_enrollments_status",
-      "schema": "public",
-      "values": [
-        "invited",
-        "active",
-        "ended",
-        "withdrawn"
-      ]
-    },
-    "public.enum_enrollments_origin": {
-      "name": "enum_enrollments_origin",
-      "schema": "public",
-      "values": [
-        "manager",
-        "order"
-      ]
-    },
     "public.enum_payload_jobs_log_task_slug": {
       "name": "enum_payload_jobs_log_task_slug",
       "schema": "public",
@@ -13366,7 +13564,6 @@
         "seatNotification",
         "processStripeEvent",
         "companyOrderNotice",
-        "courseInvitation",
         "issueReceipt",
         "receiptEmail",
         "refundNotice"
@@ -13390,7 +13587,6 @@
         "seatNotification",
         "processStripeEvent",
         "companyOrderNotice",
-        "courseInvitation",
         "issueReceipt",
         "receiptEmail",
         "refundNotice"
@@ -13407,6 +13603,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "4f298421-1838-4c1b-9a2e-7a826ccd7410",
+  "id": "c6cb6b5e-ffde-43b7-955d-99eda2b4d8ae",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

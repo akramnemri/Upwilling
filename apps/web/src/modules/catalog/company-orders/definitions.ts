@@ -12,6 +12,9 @@ export const SESSION_PARAM = "session";
 /** Chooses a wording when the buyer comes back from Stripe, or could not get there. Proves nothing: anybody can type it. */
 export const PAYMENT_PARAM = "paiement";
 
+/** `intent` of the button that only works out the price: anything else orders. */
+export const PRICE_INTENT = "price";
+
 export const newCompanyOrderHref = (sessionId: number): string =>
   `${NEW_COMPANY_ORDER_PATH}?${SESSION_PARAM}=${String(sessionId)}`;
 export const companyOrderHref = (orderId: number): string =>
@@ -75,10 +78,17 @@ export type CompanyOrderValues = {
   onBehalfOfCompany: boolean;
   participants: Participant[];
 };
+/** Reductions the buyer asks for (Task 7.2), as typed. The group rate needs no asking. */
+export type AskedReductions = {
+  promoCode: string;
+  /** They say they are a member of the association: only then is it checked. */
+  member: boolean;
+};
 export type CompanyOrderInput = Omit<CompanyOrderValues, "onBehalfOfCompany">;
 
 export type CompanyOrderField =
   | Exclude<keyof CompanyOrderValues, "participants">
+  | keyof AskedReductions
   | "participants"
   | `participants.${number}.name`
   | `participants.${number}.email`;
