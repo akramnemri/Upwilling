@@ -18,12 +18,14 @@ export interface MaintenanceOptions<TPayload> {
   steps: readonly MaintenanceStep<TPayload>[];
   /** How often the steps run. The first worker pass runs them once. */
   everyMs: number;
+  /** How long to wait after a failed step. By default the next pass tries again, seconds later. */
+  retryMs?: number;
   now?: () => number;
 }
 
 /**
  * Housekeeping of the worker (Tasks 3.4d, 3.5a, 6.2): every `everyMs`, each step handles what has expired. Never throws:
- * a failed step is logged and the whole pass is retried on the next loop, like the job runner. Each step only
+ * a failed step is logged and the whole pass is retried on the next loop (or after `retryMs`), like the job runner. Each step only
  * touches expired rows, so running one twice is harmless.
  */
 export function createMaintenance<TPayload>({
@@ -31,11 +33,16 @@ export function createMaintenance<TPayload>({
   logger,
   steps,
   everyMs,
+  retryMs = 0,
   now = Date.now,
 }: MaintenanceOptions<TPayload>) {
   let lastDone: number | undefined;
+  let lastFailed: number | undefined;
   return async function runMaintenanceIfDue(): Promise<void> {
     if (lastDone !== undefined && now() - lastDone < everyMs) {
+      return;
+    }
+    if (lastFailed !== undefined && now() - lastFailed < retryMs) {
       return;
     }
     let payload: TPayload;
@@ -58,10 +65,11 @@ export function createMaintenance<TPayload>({
         failed = true;
         logger.warn(
           { step: step.name, err: normalizeError(error) },
-          "maintenance: step failed, retried on the next pass",
+          "maintenance: step failed, retried later",
         );
       }
     }
+    lastFailed = failed ? now() : undefined;
     if (!failed) {
       lastDone = now();
     }

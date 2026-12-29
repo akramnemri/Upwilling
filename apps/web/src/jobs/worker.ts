@@ -7,6 +7,7 @@ import { normalizeError } from "../lib/errors";
 import { getLogger, type Logger } from "../lib/logger";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { DAILY_STEPS } from "./daily-steps";
+import { copyForAnalysts } from "../modules/analytics/database/copy";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner, WORKER_QUEUES } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
@@ -24,6 +25,8 @@ const OPERATION = "worker.loop";
 const MAINTENANCE_EVERY_MS = 24 * 60 * 60 * 1000;
 /** Seats kept past their payment deadline go to the waitlist (Task 6.2): late by a minute at most. */
 const EXPIRY_EVERY_MS = 60 * 1000;
+/** The analytics database may be down for long: it is not asked again at every pass (Task 9.2). */
+const COPY_RETRY_MS = 60 * 60 * 1000;
 
 /**
  * Payload, started on first use rather than at import: the environment is validated first (a clear message
@@ -105,6 +108,14 @@ async function main(): Promise<void> {
     steps: [{ name: "overdue-reservations", run: expireOverdueReservations }],
     everyMs: EXPIRY_EVERY_MS,
   });
+  // Apart from the daily steps: a failure here must not make them all run again.
+  const copyForAnalystsIfDue = createMaintenance({
+    loadPayload,
+    logger,
+    steps: [{ name: "analytics-copy", run: (payload) => copyForAnalysts(payload) }],
+    everyMs: MAINTENANCE_EVERY_MS,
+    retryMs: COPY_RETRY_MS,
+  });
   logger.info({ intervalMs: WORKER_HEARTBEAT_INTERVAL_MS }, "worker started");
   await runWorkerLoop({
     signal: controller.signal,
@@ -116,6 +127,8 @@ async function main(): Promise<void> {
       await expireReservationsIfDue();
       const workLeft = await runDueJobs();
       await runMaintenanceIfDue();
+      // After them: what they delete is not copied.
+      await copyForAnalystsIfDue();
       return workLeft;
     },
   });
