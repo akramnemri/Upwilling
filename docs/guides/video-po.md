@@ -186,7 +186,7 @@ Trois règles pendant le tournage : aucun mot de passe ni lien personnel à l’
 | Écrivez le titre. Puis l’adresse, en minuscules, avec des tirets : « prochains-ateliers ».                                                                         | « Titre », « Adresse »                               |
 | Le résumé s’affiche dans la liste. Une ou deux phrases suffisent.                                                                                                  | « Résumé »                                           |
 | Ajoutez une image si vous en avez une. Elle est facultative, et sera recadrée sur la carte.                                                                        | « Image » → « Choisir parmi les existant(e)s »       |
-| Écrivez ensuite le texte. La barre d’outils donne les titres, les listes, le gras et les liens.                                                                    | « Texte »                                            |
+| Écrivez ensuite le texte. Sélectionnez des mots : une petite barre propose les titres, les listes, le gras et les liens.                                                                    | « Texte »                                            |
 | La date affichée classe les actualités, de la plus récente à la plus ancienne. Attention : une date future ne retarde pas la publication.                          | « Date affichée »                                    |
 | « À la une » place l’actualité en tête de la liste, tant que la case est cochée.                                                                                   | « À la une »                                         |
 | Un responsable peut aussi la montrer sur l’autre site : l’académie affiche alors le titre et le résumé, avec un lien.                                              | « Montrer aussi sur l’autre site »                   |
@@ -283,7 +283,7 @@ Trois règles pendant le tournage : aucun mot de passe ni lien personnel à l’
 | Dit                                                                                                                                        | Montre                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
 | Les formules d’adhésion sont à vous : un nom, à qui elle s’adresse, un montant et une durée.                                               | « Formules d’adhésion » → « Membre (exemple) » |
-| Le montant s’écrit en centimes : trois mille pour trente euros. Changer une formule ne change rien aux adhésions déjà prises.              | « Montant (centimes) »                         |
+| Le montant s’écrit en centimes : deux mille cinq cents pour vingt-cinq euros. Changer une formule ne change rien aux adhésions déjà prises.              | « Montant (centimes) »                         |
 | Pour ne plus la proposer, décochez « Proposée sur le site ».                                                                               | « Proposée sur le site »                       |
 | Côté public, la personne se connecte, choisit sa formule et paie.                                                                          | Association `/adhesion` → simulateur           |
 | Elle retrouve ensuite son adhésion, sa date de fin et son reçu dans son compte. L’adhésion n’est pas renouvelée automatiquement.           | `/compte/adhesion`                             |
@@ -370,7 +370,7 @@ Trois règles pendant le tournage : aucun mot de passe ni lien personnel à l’
 | Cette mesure est éteinte par défaut. Elle attend votre accord et celui d’un juriste.                                                                           | « Réglages des sites » → « Mesure d’audience » |
 | « Parcours d’achat » suit les commandes des entreprises : le formulaire ouvert, la commande passée, la page de paiement, puis le paiement.                     | `/admin/parcours-achat`                        |
 | Vous voyez à quelle étape elles s’arrêtent, et pourquoi. Beaucoup de formulaires ouverts et peu de commandes ? Le prix ou les dates posent peut-être question. | Tableau « Les étapes »                         |
-| « Suivi des cours » montre jusqu’où vont les apprenants, et la leçon où ils s’arrêtent.                                                                        | `/admin/suivi-cours`                           |
+| « Suivi des cours » montre jusqu’où vont les apprenants, et à quel moment ils s’arrêtent.                                                                        | `/admin/suivi-cours`                           |
 | Rien ne s’affiche en dessous de dix personnes. C’est voulu : ces chiffres servent à améliorer un cours, pas à surveiller quelqu’un.                            | La phrase d’aide                               |
 | Une base séparée est prête pour un analyste, sans aucun nom. Elle n’est pas encore installée.                                                                  | Titre simple, sans écran                       |
 
