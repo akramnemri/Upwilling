@@ -38,15 +38,9 @@ import {
 } from "../company-orders/transfer";
 import { formatSessionDates } from "../sessions/session-dates";
 import { queueCompanyInvoice } from "../tasks/queue-company-invoice";
-import { moveCompanyOrder, readCompanyOrder } from "./company-order-state";
 import { findPricing, lockPromoCode, type RefusedReductions } from "./company-pricing";
-import {
-  countTakenSeats,
-  holdCompanySeats,
-  lockOpenSession,
-  lockSession,
-  releaseCompanySeats,
-} from "./seats";
+import { releaseUnpaidOrder, type CancelledOrder } from "./release-unpaid-order";
+import { countTakenSeats, holdCompanySeats, lockOpenSession } from "./seats";
 
 /**
  * A company orders seats in a public session and pays by card (Task 7.1; AC-03, ADR-032) or by transfer (Task 7.3; AC-08,
@@ -437,11 +431,6 @@ export async function resumeCompanyPayment(
   return { ok: true, url: await openPage(payload, stripe, site, found, request.home) };
 }
 
-export type CancelledOrder =
-  | { ok: true }
-  /** `paid`: too late, the money has arrived or is on its way. */
-  | { ok: false; reason: "notFound" | "paid" };
-
 /**
  * The buyer gives up an unpaid order: its page is closed at Stripe first, then its seats are freed. If Stripe does not answer we
  * go on: should the page be paid after all, the order becomes « à rembourser ».
@@ -475,27 +464,4 @@ export async function cancelCompanyOrder(
     return { ok: false, reason: "paid" };
   }
   return releaseUnpaidOrder(payload, found, now);
-}
-
-/** Ends an order nobody has paid, for its buyer or for a manager who checked they may. */
-export async function releaseUnpaidOrder(
-  payload: Payload,
-  found: Pick<CompanyOrder, "id" | "session">,
-  now: Date,
-): Promise<CancelledOrder> {
-  return inTransaction(payload, async (req) => {
-    const session = await lockSession(req, relationId(found.session));
-    const order = await readCompanyOrder(req, found.id);
-    if (session === null || order === null) {
-      return { ok: false, reason: "notFound" };
-    }
-    if (order.status === "pending_payment") {
-      await moveCompanyOrder(req, order, "cancelled");
-      await releaseCompanySeats(req, session, order.id, now);
-    }
-    // Otherwise the webhook of the closed page, or a payment at the very last moment, came first.
-    return order.status === "confirmed" || order.status === "to_refund"
-      ? { ok: false, reason: "paid" }
-      : { ok: true };
-  });
 }

@@ -12,7 +12,7 @@ import type { CompanyOrderStatus } from "../company-orders/definitions";
 import { addDays, REMIND_BEFORE_DAYS, transferReminder } from "../company-orders/transfer";
 import { queueCompanyOrderNotice } from "../tasks/queue-seat-notification";
 import { readCompanyOrder } from "./company-order-state";
-import { releaseUnpaidOrder, type CancelledOrder } from "./company-orders";
+import { releaseUnpaidOrder, type CancelledOrder } from "./release-unpaid-order";
 import { lockSession } from "./seats";
 
 /**
