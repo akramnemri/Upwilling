@@ -78,6 +78,8 @@ const envSchema = z
     DOCUMENTS_DIR: z.string().optional(),
     // Folder for the private files of the academy's online courses (ADR-033, Task 8.1).
     COURSE_FILES_DIR: z.string().optional(),
+    // Folder of the worker for the daily Markdown export of the published courses (ADR-041, Task 8.5).
+    COURSE_EXPORTS_DIR: z.string().optional(),
     // Cloudflare R2 (ADR-008): all four or none. None means media stay in MEDIA_DIR.
     R2_ENDPOINT: z.url({ protocol: /^https$/ }).optional(),
     R2_ACCESS_KEY_ID: z.string().optional(),

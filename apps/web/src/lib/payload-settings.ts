@@ -39,6 +39,8 @@ export type PayloadSettings = {
   documentsDir: string;
   /** Where the private files of the courses are written (ADR-033). Apart from both folders above. */
   courseFilesDir: string;
+  /** Where the worker keeps its exports of the courses (ADR-041). Undefined outside local without COURSE_EXPORTS_DIR. */
+  courseExportsDir: string | undefined;
   /** Undefined until the Cloudflare account exists: media then stay in `mediaDir`. */
   r2: R2Settings | undefined;
   /** Where visitors' browsers load the media from. Undefined: from the site itself. */
@@ -57,6 +59,8 @@ const DEFAULT_MEDIA_DIR = "media";
 const DEFAULT_DOCUMENTS_DIR = "documents";
 // Same for the course files: apps/web/course-files.
 const DEFAULT_COURSE_FILES_DIR = "course-files";
+// Same for the course exports: apps/web/course-exports.
+const DEFAULT_COURSE_EXPORTS_DIR = "course-exports";
 
 // `next build` imports every route module, so payload.config.ts is evaluated at build time too, where no
 // runtime environment exists (the Docker build has none on purpose). Building never opens a database
@@ -82,6 +86,7 @@ export function getPayloadSettings(): PayloadSettings {
       mediaDir: DEFAULT_MEDIA_DIR,
       documentsDir: DEFAULT_DOCUMENTS_DIR,
       courseFilesDir: DEFAULT_COURSE_FILES_DIR,
+      courseExportsDir: undefined,
       r2: undefined,
       mediaPublicUrl: undefined,
       email: undefined,
@@ -114,12 +119,26 @@ export function getPayloadSettings(): PayloadSettings {
     throw new EnvValidationError(["COURSE_FILES_DIR is invalid: it must be outside DOCUMENTS_DIR"]);
   }
 
+  // A container's own disk is lost at each deployment: outside local, no folder means no export.
+  const exportsDir =
+    env.COURSE_EXPORTS_DIR ?? (env.DEPLOY_ENV === "local" ? DEFAULT_COURSE_EXPORTS_DIR : undefined);
+  const courseExportsDir = exportsDir === undefined ? undefined : path.resolve(exportsDir);
+  if (
+    courseExportsDir !== undefined &&
+    [mediaDir, documentsDir, courseFilesDir].some((dir) => isSameOrInside(dir, courseExportsDir))
+  ) {
+    throw new EnvValidationError([
+      "COURSE_EXPORTS_DIR is invalid: it must be outside MEDIA_DIR, DOCUMENTS_DIR and COURSE_FILES_DIR",
+    ]);
+  }
+
   return {
     databaseUrl: env.DATABASE_URL,
     secret: env.PAYLOAD_SECRET,
     mediaDir,
     documentsDir,
     courseFilesDir,
+    courseExportsDir,
     // parseEnv guarantees the four R2 variables are all set or all unset.
     r2:
       env.R2_ENDPOINT !== undefined &&

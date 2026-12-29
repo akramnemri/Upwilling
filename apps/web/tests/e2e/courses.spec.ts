@@ -123,3 +123,32 @@ test("the sites do not mention the courses yet", async ({ request }) => {
     }
   }
 });
+
+// Task 8.5. In the other trainer's draft course, which no other test reads.
+test("a trainer imports a Markdown file: remarks first, then the draft", async ({ page }) => {
+  const session = await logIn(page, SEED_OTHER_TRAINER);
+  const response = await page.request.get(
+    localUrl(ADMIN, "/api/lessons?depth=0&draft=true"),
+    session,
+  );
+  const { docs } = (await response.json()) as { docs: { id: number }[] };
+  await page.goto(localUrl(ADMIN, `/admin/collections/lessons/${docs[0]?.id}`));
+  const input = page.getByLabel("Importer du Markdown");
+  const choose = (text: string) =>
+    input.setInputFiles({
+      name: "lecon.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from(text),
+    });
+
+  await choose("Un texte\n\n<b>gras</b>");
+  await expect(page.getByText(/^Ligne 3 : Le code HTML n’est pas accepté/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remplacer le contenu" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Choisir un autre fichier" }).click();
+  await choose("# Leçon importée\n\nUn texte importé.\n\n---\n");
+  await expect(page.getByText(/^Ligne 5 : Les traits de séparation/)).toBeVisible();
+  await page.getByRole("button", { name: "Remplacer le contenu" }).click();
+  await expect(page.getByRole("heading", { name: "Leçon importée" })).toBeVisible();
+  await expect(page.getByText("Un texte importé.")).toBeVisible();
+});

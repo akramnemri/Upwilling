@@ -58,9 +58,15 @@ export function addMonths(date: Date, months: number): Date {
   return moved;
 }
 
-const COURSES_PATH = "/compte/cours";
-/** The page the personal link opens. */
+/** « Mes formations ». */
+export const COURSES_PATH = "/compte/cours";
+/** Where the personal link leads: it puts the secret away, then shows CLAIM_PATH (server/pending-link.ts). */
+export const CLAIM_LINK_PATH = `${COURSES_PATH}/lien`;
+/** The page that opens the access. Its address holds no secret. */
 export const CLAIM_PATH = `${COURSES_PATH}/acces`;
+/** Tells the page that follows that the access has just been opened. It only chooses the wording. */
+export const OPENED_PARAM = "acces-ouvert";
+export const courseHref = (courseId: number): string => `${COURSES_PATH}/${String(courseId)}`;
 export const lessonHref = (lessonId: number): string => `${COURSES_PATH}/lecon/${String(lessonId)}`;
 export const courseFileHref = (fileId: number): string =>
   `${COURSES_PATH}/fichier/${String(fileId)}`;
