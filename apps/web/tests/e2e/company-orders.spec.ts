@@ -135,7 +135,7 @@ test("a company orders by transfer, and a manager records the money in the admin
     await expect(adminPage.getByText(/^Le montant reçu n’est pas celui/)).toBeVisible();
     await amount.fill((totalCents / 100).toFixed(2).replace(".", ","));
     await record.click();
-    await expect(adminPage.getByText(/^Virement enregistré/)).toBeVisible();
+    await expect(adminPage.getByText(/^Virement enregistré : /)).toBeVisible();
     await expect(record).toHaveCount(0);
 
     await page.goto(orderUrl);
