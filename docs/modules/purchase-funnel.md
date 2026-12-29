@@ -46,6 +46,11 @@ A new way for an order to end must give its reason to `moveCompanyOrder`: withou
 None in the events. The rate limits' table holds a keyed hash of the buyer and the session until the day (UTC) ends; the worker then
 deletes it. Events go after 13 months.
 
+## Undoing the migration
+
+`down` deletes the order events for good, since the older list of names cannot hold them; the other events stay as they are. The
+orders themselves are not touched. Running `up` again starts the counts from zero.
+
 ## Test by hand
 
 1. As a super admin, turn on « Mesure d’audience » and « Commandes d’entreprises » for the academy. Start the worker and the
