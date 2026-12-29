@@ -200,7 +200,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Pour ajouter un formateur ou une formatrice : « Créer », son adresse, son nom et un mot de passe provisoire. La personne reçoit un e-mail pour choisir le sien. Seul un super administrateur crée les autres comptes et change rôles et sites.
+ * Pour ajouter un formateur ou une formatrice : « Créer », son adresse, son nom et un mot de passe provisoire. La personne reçoit un e-mail pour choisir le sien. Si l’adresse a déjà un compte, un super administrateur lui ajoute le rôle « Formateur ». Lui seul crée les autres comptes et change rôles et sites.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
