@@ -39,7 +39,7 @@ import type * as StripeClientModule from "../../src/modules/commerce/services/st
 import { stripeFor } from "../../src/modules/commerce/services/stripe-client";
 import config from "../../src/payload.config";
 import type { CompanyOrder, Order, PublicSession } from "../../src/payload-types";
-import { type ActingUser, findActingUser, loadSiteIds, type Site } from "./support";
+import { type ActingUser, deleteInvoices, findActingUser, loadSiteIds, type Site } from "./support";
 
 // Company orders (Task 7.1, AC-03) against a real database, the real `stripe` package and our Stripe simulator. People and
 // companies are synthetic; 123456782 only passes the checksum.
@@ -330,6 +330,7 @@ beforeEach(async () => {
   acting.user = buyer();
   shared.stripe = stripe;
   await setSwitch(true);
+  await deleteInvoices(payload);
   for (const collection of [
     "seat-reservations",
     "company-orders",

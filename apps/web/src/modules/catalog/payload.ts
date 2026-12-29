@@ -12,5 +12,6 @@ export {
   type ConfirmedSeatsHandler,
 } from "./services/company-order-payment";
 export { findConfirmedAttendance } from "./services/confirmed-attendance";
+export { companyInvoiceEmailTask, companyInvoiceTask } from "./tasks/company-invoice";
 export { companyOrderNoticeTask } from "./tasks/company-order-notice";
 export { seatNotificationTask } from "./tasks/seat-notification";

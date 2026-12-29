@@ -53,11 +53,11 @@ await build({
   loader: { ".css": "empty", ".scss": "empty" },
 });
 
-// Files the worker reads next to its bundle to draw a receipt (ADR-030): our fonts, and the character table that
+// Files the worker reads next to its bundle to draw a receipt or an invoice (ADR-030): our fonts, and the character table that
 // `unicode-properties` (pdfkit -> fontkit) opens as `./data.trie`.
 const appRoot = new URL("..", import.meta.url);
 await cp(
-  new URL("src/modules/membership/receipts/fonts", appRoot),
+  new URL("src/lib/pdf/fonts", appRoot),
   new URL("dist/fonts", appRoot),
   {
     recursive: true,

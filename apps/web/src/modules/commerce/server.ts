@@ -7,9 +7,30 @@ export {
   type ClosedPage,
 } from "./services/checkout";
 export { anonymizeOrders, eraseUnpaidCustomers, exportOrders } from "./services/data-requests";
-export type { InvoicingTool, InvoiceRequest, IssuedInvoice } from "./services/invoicing-tool";
+export {
+  parisDay,
+  INVOICE_KIND_LABELS,
+  type InvoiceFacts,
+  type InvoiceKind,
+} from "./invoices/invoice-content";
+export {
+  emailInvoice,
+  exportInvoices,
+  findInvoicesOfOrder,
+  issueCreditNote,
+  issueInvoice,
+  serveInvoice,
+  type InvoiceLink,
+} from "./services/invoices";
+export type { InvoicingTool, IssuedDocument } from "./services/invoicing-tool";
 export { findLegalSettings, type LegalSettings } from "./services/legal-settings";
-export { findOrder, placeOrder, type CommerceSite, type NewOrder } from "./services/orders";
+export {
+  findOrder,
+  lockOrder,
+  placeOrder,
+  type CommerceSite,
+  type NewOrder,
+} from "./services/orders";
 export { stripeFor, webhookSecretFor } from "./services/stripe-client";
 export type { OrderStatusHandler } from "./jobs/process-stripe-event";
 export { inTransaction, transactionSql } from "./services/transaction";
