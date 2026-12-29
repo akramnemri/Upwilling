@@ -11,6 +11,7 @@ import sharp from "sharp";
 
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 
+import { frenchDateFields } from "./lib/french-date-fields";
 import { getPayloadSettings } from "./lib/payload-settings";
 import { AnalyticsEvents, audienceReportAdmin } from "./modules/analytics/payload";
 import {
@@ -142,7 +143,7 @@ const config = buildConfig({
     meta: { titleSuffix: " — UpWilling" },
     // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
     avatar: "default",
-    // Payload's default is in American order, with AM and PM. A field that has its own format keeps it.
+    // Payload's default is in American order, with AM and PM. Lists and titles only: see `frenchDateFields`.
     dateFormat: "d MMMM yyyy, HH:mm",
     components: {
       afterNavLinks: [
@@ -430,6 +431,7 @@ const config = buildConfig({
         },
       },
     }),
+    frenchDateFields,
   ],
   typescript: {
     outputFile: path.resolve(dirname, "payload-types.ts"),
