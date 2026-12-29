@@ -6,10 +6,12 @@ import { getPayloadClient } from "../../../lib/payload-client";
 import { CATALOG_SITE, COMPANY_ORDERS_PATH, RESERVATIONS_PATH } from "../../../modules/catalog";
 import {
   ACCOUNT_PATHS,
+  currentSiteFeatures,
   currentUser,
   logOutAction,
   requireSite,
 } from "../../../modules/core/server";
+import { COURSES_PATH, LMS_SITE } from "../../../modules/lms";
 import { MEMBERSHIP_SITE, OWN_MEMBERSHIP_PATH } from "../../../modules/membership";
 import { ACCOUNT_ROBOTS, AccountShell } from "./account-shell";
 
@@ -25,12 +27,18 @@ export default async function AccountPage() {
   if (user === null) {
     redirect(ACCOUNT_PATHS.login);
   }
+  const hasCourses = tenant === LMS_SITE && (await currentSiteFeatures(tenant)).onlineCourses;
 
   return (
     <AccountShell tenant={tenant} title="Mon compte">
       <Text>
         Vous êtes connecté avec l’adresse <strong>{user.email}</strong>.
       </Text>
+      {hasCourses && (
+        <Text>
+          <Link href={COURSES_PATH}>Mes formations</Link>
+        </Text>
+      )}
       {tenant === CATALOG_SITE && (
         <>
           <Text>

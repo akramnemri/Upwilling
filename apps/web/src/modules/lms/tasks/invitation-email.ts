@@ -26,7 +26,7 @@ export function invitationEmail(facts: InvitationFacts, now: Date = new Date()):
         ? `Une entreprise vous a inscrit à une formation, qui comprend le cours en ligne « ${course} ».`
         : `L’académie vous donne accès au cours en ligne « ${course} ».`,
       ...period,
-      "Pour ouvrir votre accès, connectez-vous avec cette adresse e-mail, ou créez un compte avec elle, puis ouvrez ce lien.",
+      "Pour ouvrir votre accès, ouvrez ce lien, puis connectez-vous avec cette adresse e-mail, ou créez un compte avec elle.",
     ],
     link: { label: "Ouvrir mon accès", url },
     outro: [

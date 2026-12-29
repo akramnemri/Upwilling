@@ -18,6 +18,7 @@ import {
   closeEndedEnrollments,
   eraseUnusedEnrollments,
 } from "../modules/lms/services/enrollment-data";
+import { eraseOldLessonProgress } from "../modules/lms/services/lesson-progress";
 import { expireMemberships } from "../modules/membership/services/expiry";
 import { eraseUnpaidDonors } from "../modules/membership/services/unpaid-donors";
 import { queueMissingReceipts } from "../modules/membership/services/receipts";
@@ -121,6 +122,7 @@ async function main(): Promise<void> {
       { name: "unpaid-company-orders", run: eraseUnpaidCompanyOrders },
       { name: "ended-enrollments", run: closeEndedEnrollments },
       { name: "unused-enrollments", run: eraseUnusedEnrollments },
+      { name: "old-lesson-progress", run: eraseOldLessonProgress },
       { name: "missing-receipts", run: queueMissingReceipts },
       { name: "missing-company-invoices", run: queueMissingCompanyInvoices },
     ],
