@@ -144,6 +144,33 @@ async function tenantIds(payload: Payload): Promise<Record<TenantSlug, number>> 
   return { upwilling: id("upwilling"), careerboost: id("careerboost") };
 }
 
+/** Creates the documents of an item and writes them on the list, or does neither. */
+function createItem(
+  { key, create }: SampleItem,
+  context: Omit<SampleContext, "req">,
+): Promise<SampleDocument[]> {
+  const { payload } = context;
+  return inTransaction(payload, async (req) => {
+    const created = await create({ ...context, req });
+    const recorded: Recorded[] = [];
+    for (const document of created) {
+      const updatedAt = await lastChange(payload, document, req);
+      if (updatedAt === null) {
+        throw new Error(`${key}: a document just created cannot be read.`);
+      }
+      recorded.push({ ...document, updatedAt });
+    }
+    // The key is unique in the database: of two commands run at the same time, one stops here and undoes its item.
+    await payload.create({
+      collection: LIST,
+      data: { key: `${KEY_PREFIX}${key}`, data: { documents: recorded } },
+      req,
+      ...system,
+    });
+    return created;
+  });
+}
+
 export async function addSampleContent(
   payload: Payload,
   items: readonly SampleItem[],
@@ -183,30 +210,11 @@ export async function addSampleContent(
       leave("dépend d’un contenu qui n’a pas été ajouté");
       continue;
     }
-    const documents = await inTransaction(payload, async (req) => {
-      const created = await item.create({
-        payload,
-        req,
-        tenant,
-        today,
-        ref: (other) => refs.get(other) ?? null,
-      });
-      const recorded: Recorded[] = [];
-      for (const document of created) {
-        const updatedAt = await lastChange(payload, document, req);
-        if (updatedAt === null) {
-          throw new Error(`${key}: a document just created cannot be read.`);
-        }
-        recorded.push({ ...document, updatedAt });
-      }
-      // The key is unique in the database: of two commands run at the same time, one stops here and undoes its item.
-      await payload.create({
-        collection: LIST,
-        data: { key: `${KEY_PREFIX}${key}`, data: { documents: recorded } },
-        req,
-        ...system,
-      });
-      return created;
+    const documents = await createItem(item, {
+      payload,
+      tenant,
+      today,
+      ref: (other) => refs.get(other) ?? null,
     });
     if (documents[0] !== undefined) {
       refs.set(key, documents[0].id);
@@ -225,6 +233,49 @@ const idsOf = (documents: readonly SampleDocument[], table: string) =>
     sql`, `,
   );
 
+type Link = { table: string; column: string; versionsOf: string | undefined };
+
+/** The columns of the database that point at `target`, without what belongs to the document itself. */
+async function linksTo(drizzle: Executor, target: string): Promise<Link[]> {
+  const { rows } = await drizzle.execute(sql`
+    SELECT source.relname AS "table", attribute.attname AS "column"
+    FROM pg_constraint AS link
+    JOIN pg_class AS source ON source.oid = link.conrelid
+    JOIN pg_attribute AS attribute ON attribute.attrelid = link.conrelid AND attribute.attnum = link.conkey[1]
+    WHERE link.contype = 'f' AND link.confrelid = to_regclass(${`public.${target}`})`);
+  return (
+    rows
+      .map((row) => {
+        const table = String(row.table);
+        return { table, column: String(row.column), versionsOf: /^_(.+)_v$/.exec(table)?.[1] };
+      })
+      // Its translations, lists and versions; then Payload's editing locks and preferences.
+      .filter(
+        ({ table, column, versionsOf }) =>
+          column !== "_parent_id" &&
+          !(column === "parent_id" && (versionsOf !== undefined || table.endsWith("_rels"))) &&
+          !table.startsWith("payload_"),
+      )
+  );
+}
+
+/** Whether a row that is not part of `documents` uses this link to one of them. */
+async function isLinkUsed(
+  drizzle: Executor,
+  documents: readonly SampleDocument[],
+  target: string,
+  { table, column, versionsOf }: Link,
+): Promise<boolean> {
+  const owner = versionsOf ?? table;
+  const ownerId = sql.identifier(versionsOf === undefined ? "id" : "parent_id");
+  const isOurs = documents.some(({ collection }) => tableOf(collection) === owner);
+  const outside = isOurs ? sql`AND ${ownerId} NOT IN (${idsOf(documents, owner)})` : sql``;
+  const { rows } = await drizzle.execute(sql`
+    SELECT 1 FROM ${sql.identifier(table)}
+    WHERE ${sql.identifier(column)} IN (${idsOf(documents, target)}) ${outside} LIMIT 1`);
+  return rows.length > 0;
+}
+
 /**
  * Whether anything outside `documents` points at one of them: asked of the database itself, so that a future
  * collection counts without a change here. A deletion would otherwise empty the link without a word.
@@ -234,41 +285,15 @@ async function isUsedElsewhere(
   documents: readonly SampleDocument[],
 ): Promise<boolean> {
   const { drizzle } = payload.db as unknown as { drizzle: Executor };
-  const tables = new Set(documents.map(({ collection }) => tableOf(collection)));
-  for (const target of tables) {
-    const { rows } = await drizzle.execute(sql`
-      SELECT source.relname AS "table", attribute.attname AS "column"
-      FROM pg_constraint AS link
-      JOIN pg_class AS source ON source.oid = link.conrelid
-      JOIN pg_attribute AS attribute ON attribute.attrelid = link.conrelid AND attribute.attnum = link.conkey[1]
-      WHERE link.contype = 'f' AND link.confrelid = to_regclass(${`public.${target}`})`);
-    for (const row of rows) {
-      const table = String(row.table);
-      const column = String(row.column);
-      const versionsOf = /^_(.+)_v$/.exec(table)?.[1];
-      // Rows that belong to the document itself, and Payload's editing locks and preferences.
-      if (
-        column === "_parent_id" ||
-        (column === "parent_id" && (versionsOf !== undefined || table.endsWith("_rels"))) ||
-        table.startsWith("payload_")
-      ) {
-        continue;
-      }
-      const owner = versionsOf ?? table;
-      const ours = tables.has(owner)
-        ? sql`AND ${sql.identifier(versionsOf === undefined ? "id" : "parent_id")} NOT IN (${idsOf(documents, owner)})`
-        : sql``;
-      const found = await drizzle.execute(sql`
-        SELECT 1 FROM ${sql.identifier(table)}
-        WHERE ${sql.identifier(column)} IN (${idsOf(documents, target)}) ${ours} LIMIT 1`);
-      if (found.rows.length > 0) {
+  for (const target of new Set(documents.map(({ collection }) => tableOf(collection)))) {
+    for (const link of await linksTo(drizzle, target)) {
+      if (await isLinkUsed(drizzle, documents, target, link)) {
         return true;
       }
     }
   }
-  const images = documents.filter(({ collection }) => collection === "media");
-  for (const { id } of images) {
-    if (await isShownInBlocks(drizzle, id)) {
+  for (const { collection, id } of documents) {
+    if (collection === "media" && (await isShownInBlocks(drizzle, id))) {
       return true;
     }
   }

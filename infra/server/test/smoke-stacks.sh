@@ -328,16 +328,19 @@ else
   fail "recette cms cannot write /data/media"
 fi
 # The sample content (docs/runbooks/sample-content.md), with the runbook's own command: added once, then removed.
-sample_content() { "$1" run --rm -T --no-deps --entrypoint node cms /app/apps/web/dist/sample-content.mjs "${@:2}" 2>&1; }
-added=$(sample_content recette add --confirm-recette || true)
-again=$(sample_content recette add --confirm-recette || true)
-removed=$(sample_content recette remove --confirm-recette || true)
+sample_content() {
+  local stack=$1 action=$2
+  "$stack" run --rm -T --no-deps --entrypoint node cms /app/apps/web/dist/sample-content.mjs "$action" --confirm-recette 2>&1
+}
+added=$(sample_content recette add || true)
+again=$(sample_content recette add || true)
+removed=$(sample_content recette remove || true)
 if [[ $added == *", 0 laissé(s)."* && $again == *"0 fait(s), "* && $removed == *", 0 laissé(s)."* ]]; then
   pass "the sample content is added once, then removed"
 else
   fail "sample content: $(tail -n 3 <<<"$added") / $(tail -n 3 <<<"$again") / $(tail -n 3 <<<"$removed")"
 fi
-if ! refusal=$(sample_content prod add --confirm-recette) && [[ $refusal == *"never added to production"* ]]; then
+if ! refusal=$(sample_content prod add) && [[ $refusal == *"never added to production"* ]]; then
   pass "production refuses the sample content"
 else
   fail "production and the sample content: '$refusal'"

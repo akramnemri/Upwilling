@@ -297,7 +297,7 @@ const pages: SampleItem[] = [
         title: "Donner à chacun les moyens d’avancer",
         text: richText(
           p(
-            "Un parcours professionnel n’est presque jamais une ligne droite. Il y a des départs, des pauses, des virages. À chacun de ces moments, une conversation au bon moment peut tout changer.",
+            "Un parcours professionnel n’est presque jamais une ligne droite. Il y a des départs, des pauses, des virages. À chacune de ces étapes, une bonne conversation peut tout changer.",
           ),
           p("C’est ce que nous voulons rendre possible, simplement :"),
           ul(

@@ -31,8 +31,6 @@ const INK = neutral(950);
 const GREY = { pale: neutral(100), soft: neutral(200), mid: neutral(400) };
 const WHITE = BRAND_TOKENS.upwilling.colors.surface;
 
-type Shape = string;
-
 const box = (
   x: number,
   y: number,
@@ -41,16 +39,16 @@ const box = (
   fill: string,
   radius = 0,
   extra = "",
-): Shape =>
+): string =>
   `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="${fill}" ${extra}/>`;
-const disc = (x: number, y: number, radius: number, fill: string, extra = ""): Shape =>
+const disc = (x: number, y: number, radius: number, fill: string, extra = ""): string =>
   `<circle cx="${x}" cy="${y}" r="${radius}" fill="${fill}" ${extra}/>`;
-const shape = (d: string, fill: string): Shape => `<path d="${d}" fill="${fill}"/>`;
-const line = (d: string, color: string, width: number): Shape =>
+const shape = (d: string, fill: string): string => `<path d="${d}" fill="${fill}"/>`;
+const line = (d: string, color: string, width: number): string =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const range = (count: number): number[] => Array.from({ length: count }, (_, index) => index);
 
-const check = (x: number, y: number, size: number, color: string): Shape =>
+const check = (x: number, y: number, size: number, color: string): string =>
   line(
     `M${x - size} ${y} L${x - size / 4} ${y + size * 0.7} L${x + size} ${y - size * 0.7}`,
     color,
@@ -58,14 +56,14 @@ const check = (x: number, y: number, size: number, color: string): Shape =>
   );
 
 /** The two soft discs behind every scene. */
-const backdrop = (palette: Palette, width: number, height: number): Shape[] => [
+const backdrop = (palette: Palette, width: number, height: number): string[] => [
   box(0, 0, width, height, palette.pale),
   disc(width * 0.84, height * 0.16, height * 0.34, palette.soft, 'opacity="0.55"'),
   disc(width * 0.1, height * 0.92, height * 0.3, ORANGE.pale),
 ];
 
 /** A window whose lines stand for text. */
-function screen(x: number, y: number, width: number, height: number, lines: string[]): Shape[] {
+function screen(x: number, y: number, width: number, height: number, lines: string[]): string[] {
   const step = (height - 90) / lines.length;
   return [
     box(x + 10, y + 14, width, height, GREY.soft, 22),
@@ -82,7 +80,7 @@ function screen(x: number, y: number, width: number, height: number, lines: stri
 }
 
 /** A chip with its pins. */
-function chip(x: number, y: number, size: number, fill: string, core: string): Shape[] {
+function chip(x: number, y: number, size: number, fill: string, core: string): string[] {
   const pins = range(5).flatMap((index) => {
     const at = size * (0.16 + index * 0.17) - 6;
     return [
@@ -97,7 +95,7 @@ function chip(x: number, y: number, size: number, fill: string, core: string): S
   ];
 }
 
-function board(x: number, y: number, width: number, height: number, palette: Palette): Shape[] {
+function board(x: number, y: number, width: number, height: number, palette: Palette): string[] {
   const middle = { x: x + width / 2, y: y + height / 2 };
   const size = height * 0.36;
   const traces = [-0.32, -0.12, 0.12, 0.32].flatMap((offset, index) => {
@@ -127,14 +125,14 @@ function board(x: number, y: number, width: number, height: number, palette: Pal
   ];
 }
 
-const card = (x: number, y: number, width: number, height: number, inside: Shape[]): Shape[] => [
+const card = (x: number, y: number, width: number, height: number, inside: string[]): string[] => [
   box(x + 8, y + 10, width, height, GREY.soft, 18),
   box(x, y, width, height, WHITE, 18),
   ...inside,
 ];
 
 /** Hills in front of a rising sun, and a path that climbs to a flag. For a 1200 x 900 scene. */
-const sunrise = (palette: Palette): Shape[] => [
+const sunrise = (palette: Palette): string[] => [
   disc(420, 400, 235, ORANGE.soft, 'opacity="0.35"'),
   disc(420, 400, 170, ORANGE.main),
   shape("M0 560 Q180 420 400 540 T820 520 T1200 470 V900 H0 Z", palette.mid),
@@ -147,12 +145,12 @@ const sunrise = (palette: Palette): Shape[] => [
   shape("M770 270 h130 l-34 38 l34 38 h-130 Z", palette.main),
 ];
 
-type Scene = { width: number; height: number; shapes: () => Shape[] };
+type Scene = { width: number; height: number; shapes: () => string[] };
 
 const WIDE = { width: 1200, height: 630 } as const;
 const HERO = { width: 1200, height: 900 } as const;
 
-const wide = (palette: Palette, shapes: () => Shape[]): Scene => ({
+const wide = (palette: Palette, shapes: () => string[]): Scene => ({
   ...WIDE,
   shapes: () => [...backdrop(palette, WIDE.width, WIDE.height), ...shapes()],
 });
