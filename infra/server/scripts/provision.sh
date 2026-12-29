@@ -30,19 +30,16 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 readonly ALL_STEPS=(packages time journald swap users docker layout updates fail2ban firewall ssh)
 readonly DEPLOY_USER="deploy"
-readonly APP_DIRS=("/srv/upwilling-edge" "/srv/upwilling-prod" "/srv/upwilling-recette")
 # Docker's apt signing key (https://download.docker.com/linux/ubuntu/gpg), checked before it is trusted.
 readonly DOCKER_KEY_FINGERPRINT="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
-# Shared host (ADR-027): the only steps allowed, and the server folder, laid out like the laptop's
-# C:\upwilling-server so the compose files' relative paths work unchanged. backups/ belongs to the backup
-# container's user (uid 999, runbook backup-restore.md §7).
+# backups/ belongs to the backup container's user (runbook backup-restore.md §7).
+readonly BACKUP_UID=999
+# Shared host (ADR-027): the only steps allowed, and the folders of the server folder (SERVER_ROOT, lib.sh).
 readonly SHARED_STEPS=(docker layout)
-readonly SHARED_ROOT="/srv/upwilling"
 readonly SHARED_DIRS=(agent agent/deploy-agent recette funnel backup backup/backup)
 # Bind-mounted into containers that run as other users (Caddy as nobody, Tailscale without capabilities): world-
 # readable, and they hold no secret. A bind mount does not need access to its parent folders.
 readonly SHARED_READABLE_DIRS=(funnel/caddy funnel/tailscale)
-readonly BACKUP_UID=999
 
 # apt must never stop on a question (needrestart asks which services to restart on Ubuntu).
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
@@ -325,30 +322,22 @@ ensure_dir() {
 }
 
 step_layout() {
+  local account=$DEPLOY_USER dirs=("${SERVER_DIRS[@]}") readable=() owner sub
   if [[ $SHARED_HOST == true ]]; then
-    # 750: the other people who log into this machine cannot read the stacks' .env files.
-    log "Layout: $SHARED_ROOT, owned by $OPERATOR, one folder per compose project (like C:\\upwilling-server)"
-    local owner sub
-    owner="$(id -u "$OPERATOR"):$(id -g "$OPERATOR")"
-    ensure_dir "$SHARED_ROOT" 750 "$owner"
-    for sub in "${SHARED_DIRS[@]}"; do
-      ensure_dir "$SHARED_ROOT/$sub" 750 "$owner"
-    done
-    for sub in "${SHARED_READABLE_DIRS[@]}"; do
-      ensure_dir "$SHARED_ROOT/$sub" 755 "$owner"
-    done
-    ensure_dir "$SHARED_ROOT/backups" 700 "$BACKUP_UID:$BACKUP_UID"
-    return
+    account=$OPERATOR dirs=("${SHARED_DIRS[@]}") readable=("${SHARED_READABLE_DIRS[@]}")
   fi
-  log "Layout: one directory per compose project, owned by $DEPLOY_USER"
-  local dir
-  for dir in "${APP_DIRS[@]}"; do
-    if [[ -d $dir ]] && [[ "$(stat -c '%a %U:%G' "$dir")" == "750 $DEPLOY_USER:$DEPLOY_USER" ]]; then
-      info "unchanged: $dir"
-    else
-      run install -d -m 0750 -o "$DEPLOY_USER" -g "$DEPLOY_USER" "$dir"
-    fi
+  # 750: other people who log into the machine cannot read the stacks' .env files.
+  log "Layout: $SERVER_ROOT, owned by $account, one folder per compose project (like C:\\upwilling-server)"
+  # In a dry run on a new server, the deploy user does not exist yet: its name is enough to show the command.
+  owner="$(id -u "$account" 2>/dev/null || echo "$account"):$(id -g "$account" 2>/dev/null || echo "$account")"
+  ensure_dir "$SERVER_ROOT" 750 "$owner"
+  for sub in "${dirs[@]}"; do
+    ensure_dir "$SERVER_ROOT/$sub" 750 "$owner"
   done
+  for sub in "${readable[@]}"; do
+    ensure_dir "$SERVER_ROOT/$sub" 755 "$owner"
+  done
+  ensure_dir "$SERVER_ROOT/backups" 700 "$BACKUP_UID:$BACKUP_UID"
 }
 
 step_updates() {
