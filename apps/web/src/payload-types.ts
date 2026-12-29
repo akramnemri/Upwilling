@@ -85,6 +85,7 @@ export interface Config {
     news: News;
     orders: Order;
     'stripe-events': StripeEvent;
+    invoices: Invoice;
     'commerce-settings': CommerceSetting;
     'membership-plans': MembershipPlan;
     memberships: Membership;
@@ -130,6 +131,7 @@ export interface Config {
     news: NewsSelect<false> | NewsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     'stripe-events': StripeEventsSelect<false> | StripeEventsSelect<true>;
+    invoices: InvoicesSelect<false> | InvoicesSelect<true>;
     'commerce-settings': CommerceSettingsSelect<false> | CommerceSettingsSelect<true>;
     'membership-plans': MembershipPlansSelect<false> | MembershipPlansSelect<true>;
     memberships: MembershipsSelect<false> | MembershipsSelect<true>;
@@ -166,6 +168,8 @@ export interface Config {
       seatNotification: TaskSeatNotification;
       processStripeEvent: TaskProcessStripeEvent;
       companyOrderNotice: TaskCompanyOrderNotice;
+      companyInvoice: TaskCompanyInvoice;
+      companyInvoiceEmail: TaskCompanyInvoiceEmail;
       courseInvitation: TaskCourseInvitation;
       issueReceipt: TaskIssueReceipt;
       receiptEmail: TaskReceiptEmail;
@@ -1219,7 +1223,7 @@ export interface SeatReservation {
   createdAt: string;
 }
 /**
- * En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.
+ * En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "company-orders".
@@ -1512,6 +1516,45 @@ export interface StripeEvent {
   currency: string;
   outcome?: string | null;
   processedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Émis automatiquement, jamais modifiés ni supprimés : un avoir annule une facture. Les documents « SPÉCIMEN » n’ont aucune valeur. L’icône « Aperçu » (une flèche qui sort d’un carré, au-dessus des champs) ouvre le PDF.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices".
+ */
+export interface Invoice {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  number: string;
+  kind: 'invoice' | 'credit_note';
+  customerName: string;
+  totalCents: number;
+  issuedOn: string;
+  dueOn?: string | null;
+  paidOn?: string | null;
+  /**
+   * Vide : l’e-mail n’est pas encore parti.
+   */
+  emailedAt?: string | null;
+  corrects?: (number | null) | Invoice;
+  order: number | Order;
+  orderReference: string;
+  specimen: boolean;
+  account?: (number | null) | User;
+  sequence?: number | null;
+  content:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  pdf: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1941,6 +1984,8 @@ export interface PayloadJob {
           | 'seatNotification'
           | 'processStripeEvent'
           | 'companyOrderNotice'
+          | 'companyInvoice'
+          | 'companyInvoiceEmail'
           | 'courseInvitation'
           | 'issueReceipt'
           | 'receiptEmail'
@@ -1985,6 +2030,8 @@ export interface PayloadJob {
         | 'seatNotification'
         | 'processStripeEvent'
         | 'companyOrderNotice'
+        | 'companyInvoice'
+        | 'companyInvoiceEmail'
         | 'courseInvitation'
         | 'issueReceipt'
         | 'receiptEmail'
@@ -2075,6 +2122,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'stripe-events';
         value: number | StripeEvent;
+      } | null)
+    | ({
+        relationTo: 'invoices';
+        value: number | Invoice;
       } | null)
     | ({
         relationTo: 'commerce-settings';
@@ -2870,6 +2921,31 @@ export interface StripeEventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "invoices_select".
+ */
+export interface InvoicesSelect<T extends boolean = true> {
+  tenant?: T;
+  number?: T;
+  kind?: T;
+  customerName?: T;
+  totalCents?: T;
+  issuedOn?: T;
+  dueOn?: T;
+  paidOn?: T;
+  emailedAt?: T;
+  corrects?: T;
+  order?: T;
+  orderReference?: T;
+  specimen?: T;
+  account?: T;
+  sequence?: T;
+  content?: T;
+  pdf?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "commerce-settings_select".
  */
 export interface CommerceSettingsSelect<T extends boolean = true> {
@@ -3216,6 +3292,30 @@ export interface TaskCompanyOrderNotice {
   input: {
     companyOrderId: number;
     message: 'confirmed' | 'seatsLost' | 'sessionCancelled' | 'sessionCancelledToRefund';
+  };
+  output: {
+    sent: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCompanyInvoice".
+ */
+export interface TaskCompanyInvoice {
+  input: {
+    companyOrderId: number;
+  };
+  output: {
+    issued: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCompanyInvoiceEmail".
+ */
+export interface TaskCompanyInvoiceEmail {
+  input: {
+    invoiceId: number;
   };
   output: {
     sent: boolean;

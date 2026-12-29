@@ -27,7 +27,7 @@ export const CompanyOrders: CollectionConfig = {
     useAsTitle: "companyName",
     defaultColumns: ["companyName", "trainingTitle", "seats", "totalCents", "status", "createdAt"],
     description:
-      "En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.",
+      "En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.",
   },
   access: {
     read: ownCompanyOrdersOrCatalogManager,

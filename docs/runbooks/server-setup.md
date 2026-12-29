@@ -129,7 +129,7 @@ If the provider offers snapshots, take one now ("baseline after Task 1.3").
 | Logs | `/etc/systemd/journald.conf.d/50-upwilling.conf` (500 MB, 1 month); container logs 3 × 10 MB |
 | Swap | `/swapfile` (2 GB unless a swap already existed), `/etc/fstab`, `/etc/sysctl.d/60-upwilling-swap.conf` |
 | Time | time zone UTC, NTP on |
-| Layout | `/srv/upwilling-edge` (Caddy), `/srv/upwilling-prod`, `/srv/upwilling-recette` (owner `deploy`, mode 750) |
+| Layout | `/srv/upwilling`: `agent`, `backup`, `recette`, `production`, `edge` (owner `deploy`, mode 750), `backups` (the backup container, mode 700) |
 
 ## 8. Routine maintenance (monthly, or when an alert says so)
 

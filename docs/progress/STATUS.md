@@ -1,7 +1,7 @@
 # STATUS
 
-Updated: 2026-12-28 by Claude (coordinating session — launch preparation (5.9a), company orders (7.1) and course authoring (8.1)
-merged; the launch itself (5.9) needs the supervisor and the PO; server move **postponed**.)
+Updated: 2026-12-29 by Claude (coordinating session — production restore and public images, promo codes (7.2) and learner access (8.2)
+merged; recette brought up to `c85bca3`; 7.4, 7.5, 8.3, 8.4 and 8.5 started. The launch itself (5.9) needs the supervisor and the PO.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -13,7 +13,7 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
 - **One coordinating session** merges every PR and edits this file. The other sessions push their branch, open a PR with
   "STATUS notes", and never merge. When a session is replaced, it commits, pushes and writes down its branch, what is
   done, what is left, its database, its port and its open problems, and stops before the new one starts.
-- **One migration PR at a time** (none open now; 7.2 and 8.2 will each bring one): after each merge the others update from
+- **One migration PR at a time** (none open now; 7.4, 7.5, 8.3 and 8.4 will probably each bring one): after each merge the others update from
   `develop` and regenerate theirs, so that it stays last.
 - Parallel sessions use a throwaway database, `upwilling-parallel-postgres` (127.0.0.1:55433), one database pair per task
   (`dev_*`, `test_*`; `TEST_DATABASE_URL`). It can be deleted when they are done. Dev servers on the same `*.localhost`
@@ -21,6 +21,10 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
   site on port 3000 **and the worker running** (`core/revalidation/task.ts`): one session at a time. Without the worker, a
   switch turned on in the admin never shows on the public pages. Run unit tests without `DATABASE_URL` in the
   shell: one readiness test expects it to be absent.
+- **After the build work** (supervisor, 2026-12-29), at a suitable stopping point and in this order: load presentable sample content, then
+  make a tutorial video in French for the PO: what was built, what is missing, both sites, every admin task, with simple tips.
+  Recette refuses `pnpm seed` on purpose (its administrator's password is public here): it needs a separate script without
+  accounts, through a PR, run by the supervisor.
 - **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
 - **M4 started before the server move** (supervisor, 2026-12-28). The move of recette to the client's development server
   (ADR-027) is **postponed**: the machine is not available. Everything is ready, nothing has run there; **recette stays on
@@ -86,16 +90,18 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `6841cf7` (2026-12-28, PR #91), plus this update.
+- `develop` = `6e0503c` (2026-12-29, PR #95), plus this update.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
   `docs/progress/launch-careerboost-review.md`; the steps are in `docs/runbooks/launch-careerboost.md`. Monthly donations: later.
 - **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
-- **M7:** 7.1 merged for companies, off by default. Individuals wait for the lawyer. 7.2 under way, 7.3–7.5 not started.
-- **M8:** 8.1 merged (authoring in the admin only; nothing public). 8.2–8.5 not started.
-- **Recette has been stopped for about two weeks** (every recette, backup and tunnel container exited; seen 2026-12-28, nobody
-  restarted them): nothing merged since then has been seen there, and no backup ran. The supervisor starts them again.
+- **M7:** 7.1 merged for companies, off by default. Individuals wait for the lawyer. 7.2 merged. 7.4 and 7.5 under way; 7.3 follows 7.4.
+- **M8:** 8.1 and 8.2 merged; learners' access is off by default. 8.3, 8.4 and 8.5 under way; 8.6 needs the PO.
+- **Recette was updated on 2026-12-29** to `c85bca3` (19 migrations, backup made just before, all containers healthy, version checked from
+  outside), then **stopped the same night**, at the supervisor's request, to leave memory to the parallel sessions. Nobody has gone
+  through its pages since the update. To start it: database, then backup and sites, funnel, and the deploy agent last (it installs
+  the latest version by itself).
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -328,6 +334,14 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
   test by the agent passed. ADR-033. It also corrects the rollback of two older migrations.
 - (launch review, R1) — One login per site instead of a cookie for all of `.upwilling.fr` — merged 2026-12-28 (PR #91, `6841cf7`), manual
   test by the agent passed on the three addresses. ADR-006, last update.
+- (launch review, R2 and R4) — Production restore, and a public address for images — merged 2026-12-29 (PR #94, `e962dac`). Images tested by
+  the agent in a browser; the restore by its smoke test only (session and CI). ADR-034, ADR-008 update.
+- 7.2 — Promo codes, member and group prices on company orders (AC-10) — merged 2026-12-29 (PR #96, `39e4d26`), manual test by the agent
+  passed (last use wanted by two companies at once, use given back, forged price, best reduction only). ADR-036.
+- 8.2 — Who may follow an online course: personal links, dates, private files, invitations from paid orders, off by default (AC-03,
+  AC-13) — merged 2026-12-29 (PR #97, `c85bca3`), manual test by the agent passed, also together with a promo code. ADR-035.
+- (launch review) — One server folder everywhere, `/srv/upwilling`, and the right first-start order for production — merged 2026-12-29
+  (PR #95, `6e0503c`). Scripts tested in a container; the launch order read against the agent's code, never run as a whole.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -395,7 +409,7 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
   `infra/server/test/test-in-container.sh` (privileged systemd container, Ubuntu 26.04 and 24.04, `--oci` mode with an
   Oracle-style `rules.v4` fixture; swap/time skipped; checks container egress through Oracle's FORWARD REJECT).
   Runbooks: `docs/runbooks/server-setup.md`, `docs/runbooks/cloudflare-dns.md`. Decisions: ADR-020.
-  `/srv/upwilling-edge` added to the layout in Task 1.4.
+  since PR #95 the layout is `/srv/upwilling/{agent,backup,recette,production,edge,backups}` (ADR-020 update).
 - Server stacks (Task 1.4, ADR-023): `infra/server/compose.edge.yaml` (project `upwilling-edge`: Caddy 2.11.7, the only
   published port, 443 → 8443 inside, runs as the deploy uid, read-only; owns the internal networks
   `upwilling-edge-prod` / `upwilling-edge-recette`), `compose.base.yaml` (shared `app` and `postgres` definitions,
@@ -566,7 +580,11 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
 - ADR-031 — Donations **without an account** (supervisor, 2026-12-28). Monthly donations are out of 5.6: a separate, later task.
 - ADR-032 — Company orders (7.1): buyer's account required, 20 seats and 60 minutes at most, all the seats or none; refunds by hand in
   Stripe. Provisional.
-- ADR-033 — Online courses (8.1): a course is published as a whole; trainers write drafts of their own courses only. 034 and 035 are reserved (7.2, 8.2).
+- ADR-033 — Online courses (8.1): a course is published as a whole; trainers write drafts of their own courses only.
+- ADR-034 — Production restore: the old database is renamed, not deleted; up to 24 h of data can be lost. Provisional.
+- ADR-035 — Access to courses (8.2): made for an address, opened by a personal link; 12 months after the session for an order. Provisional.
+- ADR-036 — Pricing (7.2): the best reduction alone, per person, 90 % at most. Provisional.
+- ADR numbers taken by work under way: 037 (7.4), 038 (8.3), 039 (8.4), 040 (7.5), 041 (8.5). Next free: 042.
 - Payments, memberships and donations alike, are refused in production until the association's name, address and registration
   number are entered.
 
@@ -589,8 +607,10 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
   lists, page copy; training fields, themes, levels and the VAT wording (placeholder). **None may go live as is.**
 - **The legal pages are templates with visible « [À compléter] » gaps** (5.2). No production home page before the real details
   and the validated texts are in.
-- **Uploaded images in production:** how the public sites serve files stored on R2 is not decided (recommended: a public R2
-  domain). Needed before the first production deploy with images.
+- **Uploaded images in production** need the public R2 bucket and its domain, `media.upwilling.fr` (`MEDIA_PUBLIC_URL`, PR #94).
+- **Production has no storage for course files:** the switch « Cours en ligne » must stay off there until a private bucket exists (8.2).
+- Browser tests: two logins of one account at the same instant lose a session (Payload), and `page.request` must send
+  `Sec-Fetch-Site: same-origin` for the login cookie to count.
 - The worker needs `SITE_URL_UPWILLING` since 6.2 and the sites read an optional `OTHER_SITE_URL` since 5.3: the compose files
   set both.
 - After an edit, the first request of each page or sitemap still gets the previous version, the next one the new version: this
@@ -653,10 +673,12 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
   leave out robots (line S3b of the CNIL self-assessment).
 - Supervisor: a Stripe account, in test mode at first: nothing has ever run against the real Stripe. To check there: whether a
   payment page closed by us is announced as `expired` (`docs/integrations/stripe.md`).
-- Supervisor: start recette again (`docker start`, database first), then **copy the new `Caddyfile.funnel`** to the laptop's funnel
-  folder and reload Caddy: without it, the live preview (5.1) stays empty on recette.
-- Supervisor, before Career Boost opens (launch review): a public R2 address for images (R2), trying the restore procedure for
-  production (R4), Cloudflare Access in front of the admin (R6). The login cookie (R1) is settled: one login per site.
+- PO, accountant, **before promo codes open** (7.2): the eight questions of PR #96, above all the real rates and the legal basis of the
+  membership check between the association and the academy.
+- PO, lawyer, **before online courses open** (8.2): the seven questions of PR #97, above all how long an access lasts and whether we may write
+  to participants whose address came from their company.
+- Supervisor, before Career Boost opens (launch review): the public R2 bucket, its domain and token (R2), trying the restore once
+  (R4, `restore-production.md` §0), Cloudflare Access in front of the admin (R6). The login cookie (R1) is settled: one login per site.
 - Supervisor, on recette: give existing trainer accounts the academy as their site, or they see no course (8.1).
 - PO, accountant, lawyer, **before company orders open** (7.1): the nine questions of PR #89, above all VAT, refunds, limits, and whether a
   sole trader paying for their own training is a company. With the real Stripe account: cards only, and resuming an open page.
@@ -718,8 +740,8 @@ merged; the launch itself (5.9) needs the supervisor and the PO; server move **p
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. Under way in their own sessions: 7.2 (promo codes, member and group prices) and launch points R2 and R4. Proposed: 8.2
-   (learner enrolment and access). ADR numbers: 034 for 7.2, 035 for 8.2.
+1. Under way in their own sessions: 7.4 (invoices and credit notes), 8.3 (learner space), 8.4 (trainer workflow),
+   7.5 (purchase funnel), 8.5 (Markdown import and export). Then 7.3 (transfers and purchase orders), once 7.4 is merged.
 2. The launch (5.9): supervisor and PO, with the runbook and the review.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.

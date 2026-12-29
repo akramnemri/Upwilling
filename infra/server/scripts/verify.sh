@@ -13,7 +13,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/lib.sh"
 
 readonly DEPLOY_USER="deploy"
-readonly APP_DIRS=("/srv/upwilling-edge" "/srv/upwilling-prod" "/srv/upwilling-recette")
 # TCP ports that may listen on a public interface (Caddy adds 80/443 in Task 1.4).
 readonly ALLOWED_PUBLIC_PORTS=(22 80 443)
 
@@ -53,10 +52,29 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# verify_layout <owner> <folder...>: the server folder (SERVER_ROOT, lib.sh), and who can read the .env files.
+verify_layout() {
+  local owner=$1 owner_group sub file mode
+  shift
+  owner_group="$owner:$(id -gn "$owner" 2>/dev/null || echo "$owner")"
+  log "Layout"
+  check "$SERVER_ROOT exists, mode 750, owner $owner" dir_is "$SERVER_ROOT" "750 $owner_group"
+  for sub in "$@"; do
+    check "$SERVER_ROOT/$sub exists, mode 750, owner $owner" dir_is "$SERVER_ROOT/$sub" "750 $owner_group"
+  done
+  check "$SERVER_ROOT/backups belongs to the backup container (uid 999), mode 700" \
+    test "$(stat -c '%a %u' "$SERVER_ROOT/backups" 2>/dev/null)" = "700 999"
+  for file in "$SERVER_ROOT"/*/.env; do
+    [[ -e $file ]] || continue
+    mode=$(stat -c '%a' "$file")
+    if [[ $mode == 600 ]]; then pass "$file is readable by its owner only"; else fail "$file has mode $mode (expected 600: chmod 600 $file)"; fi
+  done
+}
+
 # Shared host (ADR-027): only what provision.sh --shared-host is responsible for, plus facts for the report.
 # The machine's users, SSH, firewall and updates belong to its owner: printed, never judged.
 verify_shared_host() {
-  local root=/srv/upwilling sub file mode published
+  local published
   log "System"
   require_supported_os
   info "architecture: $(uname -m), CPUs: $(nproc), memory: $(free -h | awk '/^Mem:/ {print $2 " total, " $7 " available"}')"
@@ -81,18 +99,7 @@ verify_shared_host() {
     warn_check "less than 20 GB free for Docker (${avail_kb:-?} kB): images, database and backups need room"
   fi
 
-  log "Layout"
-  check "$root exists, mode 750, owner $OPERATOR" dir_is "$root" "750 $OPERATOR:$(id -gn "$OPERATOR")"
-  for sub in agent recette funnel backup; do
-    check "$root/$sub exists, mode 750, owner $OPERATOR" dir_is "$root/$sub" "750 $OPERATOR:$(id -gn "$OPERATOR")"
-  done
-  check "$root/backups belongs to the backup container (uid 999), mode 700" \
-    test "$(stat -c '%a %u' "$root/backups" 2>/dev/null)" = "700 999"
-  for file in "$root"/*/.env; do
-    [[ -e $file ]] || continue
-    mode=$(stat -c '%a' "$file")
-    if [[ $mode == 600 ]]; then pass "$file is readable by its owner only"; else fail "$file has mode $mode (expected 600: chmod 600 $file)"; fi
-  done
+  verify_layout "$OPERATOR" agent recette funnel backup
 
   log "UpWilling containers publish nothing beyond this machine"
   # Only loopback bindings are expected (Mailpit's 127.0.0.1:8026); 0.0.0.0 / [::] would reach the network.
@@ -188,10 +195,7 @@ check "default log driver json-file" test "$(docker info --format '{{.LoggingDri
 check "live-restore enabled" test "$(docker info --format '{{.LiveRestoreEnabled}}' 2>/dev/null)" = "true"
 check "daemon.json caps container logs" bash -c "grep -q '\"max-size\"' /etc/docker/daemon.json"
 
-log "Layout"
-for dir in "${APP_DIRS[@]}"; do
-  check "$dir exists, mode 750, owner $DEPLOY_USER" dir_is "$dir" "750 $DEPLOY_USER:$DEPLOY_USER"
-done
+verify_layout "$DEPLOY_USER" "${SERVER_DIRS[@]}"
 
 log "Listening ports (non-loopback TCP)"
 # Docker-published ports bypass ufw: anything listening publicly besides 22/80/443 is a finding.
