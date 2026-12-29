@@ -54,7 +54,7 @@ const copy = (now = NOW) => copyForAnalysts(payload, { now, url: addresses.write
 const ask = async (table: CopyTable, where = "true") =>
   (
     await reader.query(
-      `SELECT to_jsonb(t) AS "row" FROM ${COPY_SCHEMA}.${table} t WHERE ${where} ORDER BY t::text`,
+      `SELECT to_jsonb(t) AS "row" FROM ${COPY_SCHEMA}.${table} t WHERE ${where} ORDER BY t::text COLLATE "C"`,
     )
   ).rows.map(({ row }) => row as Record<string, unknown>);
 
@@ -391,8 +391,8 @@ describe("the numbers", () => {
       ON CONFLICT DO NOTHING`);
     await execute(sql`
       INSERT INTO "memberships" ("tenant_id", "status", "member_id", "plan_name", "amount_cents", "duration_months", "paid_at",
-        "order_reference")
-      SELECT ${tenantId.careerboost}::integer, 'active', "id", 'P', 2500, 12, '2027-05-03T10:00:00Z', 'secret-m-' || "id"
+        "starts_at", "ends_at", "order_reference")
+      SELECT ${tenantId.careerboost}::integer, 'active', "id", 'P', 2500, 12, '2027-05-03T10:00:00Z', '2027-05-03', '2028-05-03', 'secret-m-' || "id"
       FROM "users" WHERE "email" LIKE 'secret-%'`);
     const gifts = (from: number, to: number, email: string) =>
       execute(sql`
@@ -417,8 +417,9 @@ describe("the numbers", () => {
     await paidOrders(9);
     await paidOrders(6, { siren: "" });
     await execute(sql`
-      INSERT INTO "memberships" ("tenant_id", "status", "plan_name", "amount_cents", "duration_months", "paid_at", "order_reference")
-      SELECT ${tenantId.careerboost}::integer, 'active', 'P', 2500, 12, '2027-05-03T10:00:00Z', 'secret-m-' || n
+      INSERT INTO "memberships" ("tenant_id", "status", "plan_name", "amount_cents", "duration_months", "paid_at",
+        "starts_at", "ends_at", "order_reference")
+      SELECT ${tenantId.careerboost}::integer, 'active', 'P', 2500, 12, '2027-05-03T10:00:00Z', '2027-05-03', '2028-05-03', 'secret-m-' || n
       FROM generate_series(1, 15) n`);
     await execute(sql`
       INSERT INTO "donations" ("tenant_id", "status", "amount_cents", "paid_at", "order_reference")
@@ -472,26 +473,30 @@ describe("each night", () => {
     await copy();
     const former = await ask("copy_info");
     await events("contact_message_received", 20);
-    const blocker = await connect(payload, addresses.owner);
+    const owner = await connect(payload, addresses.owner);
     // A line of the last table is held: the copy stops there, with all the other tables already replaced.
-    await blocker.query(`INSERT INTO ${COPY_SCHEMA}.donations (month) VALUES ('2027-05-01')`);
-    await blocker.query("BEGIN");
-    await blocker.query(`SELECT 1 FROM ${COPY_SCHEMA}.donations FOR UPDATE`);
+    await owner.query(`INSERT INTO ${COPY_SCHEMA}.donations (month) VALUES ('2027-05-01')`);
+    await owner.query("BEGIN");
+    await owner.query(`SELECT 1 FROM ${COPY_SCHEMA}.donations FOR UPDATE`);
     const running = copy(new Date("2027-06-21T10:00:00Z"));
-    await vi.waitFor(
-      async () => {
-        const { rows } = await blocker.query(
-          "SELECT 1 FROM pg_stat_activity WHERE application_name = 'upwilling-analytics-copy' AND wait_event_type = 'Lock' AND query LIKE 'DELETE%donations%'",
-        );
-        expect(rows).toHaveLength(1);
-      },
-      { timeout: 8000, interval: 50 },
-    );
-    expect(await ask("copy_info")).toEqual(former);
-    expect((await ask("site_activity"))[0]?.contact_messages).toBe(10);
-    await blocker.query("COMMIT");
-    await blocker.end();
-    await running;
+    try {
+      // Asked from another connection: inside a transaction, this view does not change.
+      await vi.waitFor(
+        async () => {
+          const waiting = await execute(sql`
+            SELECT 1 FROM pg_stat_activity WHERE "application_name" = 'upwilling-analytics-copy' AND "wait_event_type" = 'Lock'
+              AND "query" LIKE 'DELETE%donations%'`);
+          expect(waiting).toHaveLength(1);
+        },
+        { timeout: 8000, interval: 50 },
+      );
+      expect(await ask("copy_info")).toEqual(former);
+      expect((await ask("site_activity"))[0]?.contact_messages).toBe(10);
+    } finally {
+      await owner.query("COMMIT");
+      await owner.end();
+      await running;
+    }
     expect((await ask("site_activity"))[0]?.contact_messages).toBe(30);
     expect(await ask("copy_info")).not.toEqual(former);
   });
@@ -502,10 +507,13 @@ describe("each night", () => {
     await events("contact_message_received", 20);
     const owner = await connect(payload, addresses.owner);
     await owner.query(`REVOKE INSERT ON ${COPY_SCHEMA}.donations FROM test_analytics_writer`);
-    await expect(copy()).rejects.toThrow(/permission denied/);
-    expect((await ask("site_activity"))[0]?.contact_messages).toBe(10);
-    await owner.query(`GRANT INSERT ON ${COPY_SCHEMA}.donations TO test_analytics_writer`);
-    await owner.end();
+    try {
+      await expect(copy()).rejects.toThrow(/permission denied/);
+      expect((await ask("site_activity"))[0]?.contact_messages).toBe(10);
+    } finally {
+      await owner.query(`GRANT INSERT ON ${COPY_SCHEMA}.donations TO test_analytics_writer`);
+      await owner.end();
+    }
     await copy();
     expect((await ask("site_activity"))[0]?.contact_messages).toBe(30);
   });
