@@ -456,14 +456,15 @@ describe("each night", () => {
     const former = await ask("copy_info");
     await events("contact_message_received", 20);
     const blocker = await connect(payload, addresses.owner);
+    // A line of the last table is held: the copy stops there, with all the other tables already replaced.
+    await blocker.query(`INSERT INTO ${COPY_SCHEMA}.donations (month) VALUES ('2027-05-01')`);
     await blocker.query("BEGIN");
-    // The last table cannot be written yet: the copy stops half-way.
-    await blocker.query(`LOCK TABLE ${COPY_SCHEMA}.donations IN SHARE MODE`);
+    await blocker.query(`SELECT 1 FROM ${COPY_SCHEMA}.donations FOR UPDATE`);
     const running = copy(new Date("2027-06-21T10:00:00Z"));
     await vi.waitFor(
       async () => {
         const { rows } = await blocker.query(
-          "SELECT 1 FROM pg_locks WHERE NOT granted AND relation = 'stats.donations'::regclass",
+          "SELECT 1 FROM pg_stat_activity WHERE application_name = 'upwilling-analytics-copy' AND wait_event_type = 'Lock' AND query LIKE 'DELETE%donations%'",
         );
         expect(rows).toHaveLength(1);
       },
