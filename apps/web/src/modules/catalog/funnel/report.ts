@@ -65,7 +65,10 @@ const byValue = <Value extends string>(
   values: readonly Value[],
 ): Record<Value, FunnelEvents[]> =>
   Object.fromEntries(
-    values.map((value) => [value, events.filter(({ properties }) => properties[property] === value)]),
+    values.map((value) => [
+      value,
+      events.filter(({ properties }) => properties[property] === value),
+    ]),
   ) as Record<Value, FunnelEvents[]>;
 
 /**
@@ -127,8 +130,7 @@ export function toFunnel(events: readonly FunnelEvents[]): Funnel {
 export const ofTraining = (
   events: readonly FunnelEvents[],
   trainingId: number,
-): readonly FunnelEvents[] =>
-  events.filter(({ properties }) => properties.training === trainingId);
+): readonly FunnelEvents[] => events.filter(({ properties }) => properties.training === trainingId);
 
 export type TrainingLine = {
   readonly trainingId: number;
@@ -157,5 +159,7 @@ export function funnelByTraining(events: readonly FunnelEvents[]): TrainingLine[
         unpaid: unpaid.total,
       };
     })
-    .sort((a, b) => b.placed - a.placed || b.formOpened - a.formOpened || a.trainingId - b.trainingId);
+    .sort(
+      (a, b) => b.placed - a.placed || b.formOpened - a.formOpened || a.trainingId - b.trainingId,
+    );
 }

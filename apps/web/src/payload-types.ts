@@ -319,7 +319,7 @@ export interface SiteSetting {
     forms?: boolean | null;
     seatBooking?: boolean | null;
     /**
-     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, les messages, les candidatures et les dons reçus, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
+     * Désactivée par défaut : rien n’est enregistré tant que la case n’est pas cochée. Compte les pages vues, les messages, les candidatures, les dons reçus et les étapes des commandes d’entreprises, sans aucune donnée personnelle. À activer seulement après validation de la mesure d’audience par la direction.
      */
     audienceMeasurement?: boolean | null;
     /**
@@ -1638,7 +1638,7 @@ export interface Receipt {
   createdAt: string;
 }
 /**
- * Messages, candidatures, adhésions et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ * Messages, candidatures, adhésions, dons et étapes des commandes d’entreprises comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events".
@@ -1652,7 +1652,13 @@ export interface AnalyticsEvent {
     | 'membership_checkout_started'
     | 'membership_activated'
     | 'donation_checkout_started'
-    | 'donation_received';
+    | 'donation_received'
+    | 'order_form_opened'
+    | 'order_placed'
+    | 'order_payment_opened'
+    | 'order_paid'
+    | 'order_cancelled'
+    | 'order_to_refund';
   occurredAt: string;
   properties?:
     | {

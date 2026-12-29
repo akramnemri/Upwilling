@@ -6,7 +6,11 @@ const event = (
   name: string,
   count: number,
   properties: Record<string, unknown> = {},
-): FunnelEvents => ({ name, count, properties: { training: 1, session: 1, seats: 2, ...properties } });
+): FunnelEvents => ({
+  name,
+  count,
+  properties: { training: 1, session: 1, seats: 2, ...properties },
+});
 
 const MONTH: readonly FunnelEvents[] = [
   event("order_form_opened", 20),
@@ -85,7 +89,11 @@ describe("toFunnel", () => {
 });
 
 describe("by training", () => {
-  const events = [...MONTH, event("order_placed", 12, { training: 2 }), event("order_form_opened", 1, { training: 3 })];
+  const events = [
+    ...MONTH,
+    event("order_placed", 12, { training: 2 }),
+    event("order_form_opened", 1, { training: 3 }),
+  ];
 
   it("gives one line each, most orders first", () => {
     expect(funnelByTraining(events)).toEqual([

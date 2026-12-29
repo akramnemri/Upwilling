@@ -256,7 +256,11 @@ describe("each step once", () => {
     const id = await start();
     await expect(start()).rejects.toThrow("alreadyPending");
     const resume = () =>
-      resumeCompanyPayment(payload, stripe, site(), { user: buyer, companyOrderId: id, home: HOME });
+      resumeCompanyPayment(payload, stripe, site(), {
+        user: buyer,
+        companyOrderId: id,
+        home: HOME,
+      });
     expect(await resume()).toMatchObject({ ok: true });
     await tell(id, "completed");
     await tell(id, "completed");
@@ -296,7 +300,11 @@ describe("each step once", () => {
     const id = await start({}, STRIPE_DOWN);
     expect(await names()).toEqual(["order_placed"]);
     const resume = () =>
-      resumeCompanyPayment(payload, stripe, site(), { user: buyer, companyOrderId: id, home: HOME });
+      resumeCompanyPayment(payload, stripe, site(), {
+        user: buyer,
+        companyOrderId: id,
+        home: HOME,
+      });
     await Promise.allSettled([resume(), resume()]);
     await resume();
     expect(await names()).toEqual(["order_placed", "order_payment_opened"]);
@@ -405,7 +413,14 @@ describe("what is never stored", () => {
     ]);
     const { reference } = await orderOf(id);
     const text = JSON.stringify(stored.map(({ properties }) => properties));
-    for (const secret of ["example.test", "Exemple", "EXEMPLE10", "123456782", "40500", reference]) {
+    for (const secret of [
+      "example.test",
+      "Exemple",
+      "EXEMPLE10",
+      "123456782",
+      "40500",
+      reference,
+    ]) {
       expect(text).not.toContain(secret);
     }
     const allowed = ["training", "session", "seats", "reduced", "reduction", "reason"];
@@ -478,9 +493,13 @@ describe("the figures", () => {
   it("one month and one training, dated with the day the order was placed", async () => {
     const id = await start({ seats: 3 });
     // Placed on the last day of May in Paris; paid in June.
-    await execute(sql`UPDATE "company_orders" SET "created_at" = '2027-05-31T21:00:00Z' WHERE "id" = ${id}`);
+    await execute(
+      sql`UPDATE "company_orders" SET "created_at" = '2027-05-31T21:00:00Z' WHERE "id" = ${id}`,
+    );
     await tell(id, "completed");
-    await execute(sql`UPDATE "analytics_events" SET "occurred_at" = '2027-05-31T12:00:00Z' WHERE "event_name" <> 'order_paid'`);
+    await execute(
+      sql`UPDATE "analytics_events" SET "occurred_at" = '2027-05-31T12:00:00Z' WHERE "event_name" <> 'order_paid'`,
+    );
     for (let index = 0; index < 12; index += 1) {
       const day = new Date("2027-05-10T10:00:00Z");
       await countPageView(payload, tenantId.upwilling, `/formations/${SEED_SESSION_TRAINING}`, day);

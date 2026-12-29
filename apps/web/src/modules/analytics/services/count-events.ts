@@ -33,7 +33,11 @@ export async function countEvents(
       AND "occurred_at" >= ${first}::date AND "occurred_at" < ${first}::date + interval '1 month'
     GROUP BY "event_name", "properties"`);
   return (
-    rows as { name: AnalyticsEventName; properties: Record<string, unknown> | null; count: string }[]
+    rows as {
+      name: AnalyticsEventName;
+      properties: Record<string, unknown> | null;
+      count: string;
+    }[]
   ).map(({ name, properties, count }) => ({
     name,
     properties: properties ?? {},
