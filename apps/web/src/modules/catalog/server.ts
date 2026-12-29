@@ -38,4 +38,5 @@ export {
   type OrderableSession,
   type OwnCompanyOrder,
 } from "./services/company-order-views";
+export { countOrderFormOpened } from "./services/order-form-opened";
 export { companyOrdersOpen } from "./services/company-orders";

@@ -32,6 +32,7 @@ import {
 import { formatSessionDates } from "../sessions/session-dates";
 import { moveCompanyOrder, readCompanyOrder } from "./company-order-state";
 import { findPricing, lockPromoCode, type RefusedReductions } from "./company-pricing";
+import { countOrderStep } from "./purchase-events";
 import {
   countTakenSeats,
   holdCompanySeats,
@@ -128,15 +129,16 @@ const openPage = (
   payload: Payload,
   stripe: Stripe,
   site: CommerceSite,
-  { id, orderReference }: Pick<CompanyOrder, "id" | "orderReference">,
+  order: CompanyOrder,
   home: string,
 ): Promise<string> =>
   openPaymentPage(payload, stripe, site, {
-    reference: orderReference,
-    ...returnTo(home, id),
+    reference: order.orderReference,
+    ...returnTo(home, order.id),
     lifeMinutes: PAYMENT_PAGE_MINUTES,
     // A delayed payment (SEPA debit) takes days: longer than the seats are kept.
     cardOnly: true,
+    onFirstOpened: (req) => countOrderStep(req, order, "order_payment_opened"),
   });
 
 /**
@@ -268,6 +270,7 @@ export async function startCompanyOrder(
         req,
       });
       await holdCompanySeats(req, session, { companyOrderId: created.id, seats }, now);
+      await countOrderStep(req, created, "order_placed");
       return created;
     },
   );
@@ -385,7 +388,7 @@ export async function cancelCompanyOrder(
       return { ok: false, reason: "notFound" };
     }
     if (order.status === "pending_payment") {
-      await moveCompanyOrder(req, order, "cancelled");
+      await moveCompanyOrder(req, order, "cancelled", { cancelReason: "given_up" });
       await releaseCompanySeats(req, session, order.id, now);
     }
     // Otherwise the webhook of the closed page, or a payment at the very last moment, came first.

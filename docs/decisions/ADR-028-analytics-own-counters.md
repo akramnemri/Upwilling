@@ -26,7 +26,8 @@ own tables. Only page views would remain, for one more container, database and i
 - No unique visitors, visits, duration, device or country.
 - Off by default on each site. In production it stays off until the PO signs the self-assessment.
 - Business events stay in the append-only `analytics_events` table, with whitelisted properties and **no subject hash**:
-  a hash linked to a person is still personal data, and no launch question needs it. Reconsidered at Task 7.5.
+  a hash linked to a person is still personal data, and no launch question needs it. Reconsidered at Task 7.5: still none
+  ([ADR-040](ADR-040-purchase-funnel.md)).
 
 ## Alternatives
 

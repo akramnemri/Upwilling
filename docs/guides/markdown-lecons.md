@@ -2,6 +2,7 @@
 
 Pour les formateurs et formatrices. Vous pouvez écrire une leçon dans votre éditeur habituel, puis l’importer.
 Un exemple complet, à copier : [exemple-lecon.md](exemple-lecon.md).
+Tout le reste, de la connexion à la publication : [Préparer un cours en ligne](trainer.md).
 
 ## Importer
 

@@ -56,6 +56,10 @@ invites the participants to the training's online courses, and takes that back w
 A confirmed order gets an invoice, and a credit note if it becomes `to_refund` afterwards: [invoices.md](invoices.md). `moveCompanyOrder`
 queues the job.
 
+## Statistics
+
+`moveCompanyOrder` and `startCompanyOrder` count each step, without saying whose ([purchase-funnel.md](purchase-funnel.md)).
+
 ## Who reads the orders
 
 The buyer (their own), the managers of the academy (not its editors) and super admins. Nobody writes them.
