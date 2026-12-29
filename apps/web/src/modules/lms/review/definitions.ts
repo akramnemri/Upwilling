@@ -28,6 +28,32 @@ export type ReviewState = (typeof REVIEW_STATES)[number]["value"];
 
 export const MAX_REVIEW_MESSAGE = 2000;
 
+/** Something to complete before a course goes online, and where (review/completeness.ts). */
+export type CourseGap = {
+  readonly kind: "course" | "module" | "lesson";
+  readonly id: number;
+  readonly title: string | null | undefined;
+  /** Whole sentences, in French. */
+  readonly problems: readonly string[];
+  /** Only the academy can do it: it does not hold up a submission. */
+  readonly byAcademy: boolean;
+};
+
+const titled = (title: CourseGap["title"]): string =>
+  title === null || title === undefined || title === "" ? "sans titre" : `« ${title} »`;
+
+/** « leçon « Allumer une LED » »; for the course itself, what is missing. */
+export function gapName({ kind, title, problems }: CourseGap): string {
+  switch (kind) {
+    case "course":
+      return problems.map((problem) => problem.replace(/\.$/, "")).join(", ");
+    case "module":
+      return `module ${titled(title)}`;
+    case "lesson":
+      return `leçon ${titled(title)}`;
+  }
+}
+
 const labelIn = (list: readonly { value: string; label: string }[], value: string): string =>
   list.find((entry) => entry.value === value)?.label ?? value;
 

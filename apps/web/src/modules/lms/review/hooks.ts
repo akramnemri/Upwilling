@@ -11,6 +11,7 @@ import type { Course, CourseReview } from "../../../payload-types";
 import { lmsUser } from "../access";
 import { idOf, refuse, requireCourse, savedOrStored } from "../hooks";
 import { queueReviewEmails } from "../tasks/queue-review-email";
+import { courseGaps, refuseIncomplete } from "./completeness";
 import { courseReview, lockCourse, recordStep, type ReviewStep } from "./course-review";
 import type { ReviewKind, ReviewState } from "./definitions";
 
@@ -158,6 +159,10 @@ export const applyReviewRules: CollectionBeforeValidateHook<CourseReview> = asyn
     }
     if (!STEPS[kind].from.includes(state)) {
       throw refuse(REVIEW_MESSAGES.step, 409);
+    }
+    if (kind === "submitted") {
+      const gaps = (await courseGaps(req, course)).filter(({ byAcademy }) => !byAcademy);
+      refuseIncomplete(gaps, "de l’envoyer");
     }
   } else if (kind !== "comment") {
     throw refuse(REVIEW_MESSAGES.kind, 403);

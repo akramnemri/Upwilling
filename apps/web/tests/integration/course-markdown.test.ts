@@ -157,27 +157,16 @@ describe("import", () => {
     expect(missing?.fields).toMatchObject({ blockType: "figure", alt: "Absente" });
     expect((await versions()).totalDocs).toBe(totalDocs + 1);
 
-    // What learners read has not moved, and an incomplete block cannot go online.
+    // What learners read has not moved, and an incomplete block does not even leave for review.
     expect(await live()).toEqual(before);
-    const trainerStep = (kind: "submitted" | "resumed") =>
+    await expect(
       payload.create({
         collection: "course-reviews",
-        data: { course: ids.course, kind } as never,
+        data: { course: ids.course, kind: "submitted" } as never,
         user: who.trainer,
-        overrideAccess: false,
-      });
-    const { id: reviewRound } = await trainerStep("submitted");
-    await expect(
-      payload.update({
-        collection: "courses",
-        id: ids.course,
-        data: { _status: "published", reviewRound },
-        user: who.manager,
         overrideAccess: false,
       }),
     ).rejects.toThrow("Un nouveau titre");
-    expect(await live()).toEqual(before);
-    await trainerStep("resumed"); // the next tests import again
   });
 
   it("a refused file changes nothing and gives every line", async () => {

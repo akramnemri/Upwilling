@@ -22,6 +22,7 @@ import {
 } from "../../scripts/seed-data";
 import { pdfFile } from "../../scripts/seed-documents";
 import { RESTORE_AS_DRAFT_MESSAGE } from "../../src/modules/lms/draft-saves";
+import { BY_POSITION } from "../../src/modules/lms/collections/fields";
 import { NOT_YOUR_COURSE_MESSAGE, OTHER_SITE_MESSAGE } from "../../src/modules/lms/hooks";
 import { findLessonPreview } from "../../src/modules/lms/services/lesson-preview";
 import config from "../../src/payload.config";
@@ -94,7 +95,7 @@ async function newCourse(title: string, trainer: ActingUser | null = who.trainer
   return { course: course.id, module: part.id };
 }
 
-/** « Restaurer en tant que brouillon », as the admin's request does it: Payload's Local API ignores this flag. */
+/** « Restaurer comme brouillon », as the admin's request does it: Payload's Local API ignores this flag. */
 async function restoreAsDraft(collection: "courses" | "lessons", id: number | string, name: Who) {
   await restoreVersionOperation({
     collection: payload.collections[collection],
@@ -512,7 +513,8 @@ describe("who a course belongs to", () => {
     });
 
   it("changes at once, without waiting for a publication, and touches nothing else online", async () => {
-    const { course } = await newCourse("Cours transmis");
+    const { course, module } = await newCourse("Cours transmis");
+    await newLesson("Leçon", module);
     await publish(course);
     const before = await live.course(course);
     await payload.update({
@@ -621,15 +623,21 @@ describe("a manager", () => {
       draft: true,
       ...as("trainer"),
     });
+    // Already submitted, by an earlier version of the site for instance: the publication refuses it too.
+    await payload.db.create({
+      collection: "course-reviews",
+      data: { course, kind: "submitted", side: "trainer", tenant: tenantId.upwilling },
+    });
     await expect(publish(course)).rejects.toThrow(
-      /« Vidéo à corriger » est à compléter avant de publier le cours\. Contenu(?!.*failed)/,
+      "Le cours est à compléter avant de le publier : leçon « Vidéo à corriger ».",
     );
     expect((await live.course(course))._status).toBe("draft");
     expect((await live.lesson(good.id))._status).toBe("draft");
   });
 
   it("cannot publish a course without its training", async () => {
-    const { course } = await newCourse("Sans formation");
+    const { course, module } = await newCourse("Sans formation");
+    await newLesson("Leçon", module);
     await payload.update({
       collection: "courses",
       id: course,
@@ -638,7 +646,7 @@ describe("a manager", () => {
       draft: true,
       ...as("manager"),
     });
-    await expect(publish(course)).rejects.toThrow();
+    await expect(publish(course)).rejects.toThrow(/avant de le publier : Formation du catalogue/);
   });
 
   it("cannot delete a course or a module that still has content", async () => {
@@ -681,7 +689,13 @@ describe("a manager", () => {
 describe("order", () => {
   /** The titles of a course as the admin and, later, the learner's page list them. */
   async function outline(course: number, draft: boolean) {
-    const list = { depth: 0, pagination: false, overrideAccess: true, draft } as const;
+    const list = {
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      draft,
+      sort: BY_POSITION,
+    } as const;
     const { docs } = await payload.find({
       collection: "modules",
       where: { course: { equals: course } },

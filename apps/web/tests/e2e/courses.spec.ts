@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { SEED_COURSES, SEED_OUTLINE } from "../../scripts/seed-courses";
 import {
@@ -156,6 +156,21 @@ test("a trainer imports a Markdown file: remarks first, then the draft", async (
   await expect(page.getByText("Un texte importé.")).toBeVisible();
 });
 
+/** The « Relecture » panel, once `loaded` shows, in both themes of the admin. */
+async function expectAccessible(page: Page, loaded: Locator) {
+  for (const colorScheme of ["dark", "light"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await expect(loaded).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .include(".course-review")
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(violations, colorScheme).toEqual([]);
+  }
+}
+
 test("a trainer submits a course, which is then frozen; the academy finds it and asks for changes", async ({
   page,
   browser,
@@ -175,10 +190,35 @@ test("a trainer submits a course, which is then frozen; the academy finds it and
     ...session,
     data: { course: id, kind: "resumed" },
   });
+  // An empty module holds the course up, and says so where it is sent from.
+  const added = await page.request.post(localUrl(ADMIN, "/api/modules?draft=true"), {
+    ...session,
+    data: { title: "Module oublié", course: id },
+  });
+  const { doc } = (await added.json()) as { doc: { id: number } };
   await page.reload();
+  const send = panel.getByRole("button", { name: "Envoyer en relecture" });
+  const forgotten = panel.getByRole("link", { name: "Module oublié" });
+  await expect(forgotten).toBeVisible();
+  await send.click();
+  await expect(page.getByText(/^Le cours est à compléter avant de l’envoyer/)).toBeVisible();
+  await expectAccessible(page, forgotten);
+  await page.request.delete(localUrl(ADMIN, `/api/modules/${String(doc.id)}`), session);
+  await page.reload();
+  await expect(send).toBeVisible();
+  await expect(forgotten).toHaveCount(0);
 
-  await panel.getByRole("button", { name: "Envoyer en relecture" }).click();
+  // What a trainer cannot use is not offered: another language, a module once the course is sent.
+  const add = page.getByRole("button", { name: "Ajouter nouveau ou nouvelle" });
+  await expect(add).toHaveCount(1);
+  await page.getByRole("button", { name: /Paramètres régionaux/ }).click();
+  // The whole menu. Payload shows the current language as text, not as a button.
+  await expect(page.locator(".popup__content")).toHaveText("Français (fr)");
+  await expect(page.getByText("English", { exact: false })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await send.click();
   await expect(panel.getByRole("button", { name: "Reprendre la préparation" })).toBeVisible();
+  await expect(add).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Enregistrer le brouillon" })).toHaveCount(0);
 
   const context = await browser.newContext();
@@ -192,17 +232,7 @@ test("a trainer submits a course, which is then frozen; the academy finds it and
   const review = manager.getByRole("region", { name: "Relecture" });
   const ask = review.getByRole("button", { name: "Demander des modifications" });
   await expect(ask).toBeDisabled();
-  for (const colorScheme of ["dark", "light"] as const) {
-    await manager.emulateMedia({ colorScheme });
-    await manager.reload();
-    await expect(manager.locator("html")).toHaveAttribute("data-theme", colorScheme);
-    await expect(review.getByLabel("Au sujet d’une leçon")).toBeVisible();
-    const { violations } = await new AxeBuilder({ page: manager })
-      .include(".course-review")
-      .withTags(WCAG_TAGS)
-      .analyze();
-    expect(violations, colorScheme).toEqual([]);
-  }
+  await expectAccessible(manager, review.getByLabel("Au sujet d’une leçon"));
   await review.getByLabel("Message").fill("Ajoutez un schéma de câblage.");
   await ask.click();
   await expect(review.getByText("Ajoutez un schéma de câblage.").first()).toBeVisible();

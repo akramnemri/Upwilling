@@ -32,7 +32,7 @@ export async function whilePublishingCourse(
 }
 
 export const RESTORE_AS_DRAFT_MESSAGE =
-  "Cette version ne peut être restaurée qu’en brouillon : choisissez « Restaurer en tant que brouillon ».";
+  "Cette version ne peut être restaurée qu’en brouillon : choisissez « Restaurer comme brouillon ».";
 
 type OperationArgs = Parameters<CollectionBeforeOperationHook>[0];
 

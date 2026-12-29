@@ -12,7 +12,7 @@ import { partsSaveDrafts } from "../draft-saves";
 import { academyOnly, courseFromModule, filesOfSameCourse, lastByDefault } from "../hooks";
 import { lessonEditor } from "../lesson-editor";
 import { trainerChangesPart, trainerDeletesPart } from "../review/hooks";
-import { ADMIN_GROUP, BY_POSITION, positionField, titleField } from "./fields";
+import { ADMIN_GROUP, positionField, titleField } from "./fields";
 import { lessonMarkdownEndpoint, lessonMarkdownField } from "./markdown-fields";
 
 /** Once the lesson has a course, only that course's modules. */
@@ -34,7 +34,6 @@ export const Lessons: CollectionConfig = {
     // Opens the last saved draft, with the reader's own session (services/lesson-preview.ts).
     preview: (doc) => lessonPreviewPath(doc.id),
   },
-  defaultSort: BY_POSITION,
   versions: { drafts: true, maxPerDoc: 50 },
   access: {
     read: readCoursePart,

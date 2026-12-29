@@ -10,10 +10,11 @@ import {
 } from "../access";
 import { trainersSaveDrafts } from "../draft-saves";
 import { academyOnly, assignTrainerAtOnce, ownCourse, refuseIfUsed } from "../hooks";
-import { publishParts } from "../publish-course";
+import { publishParts, refuseIncompleteCourse } from "../publish-course";
+import { readCourseGaps } from "../review/completeness";
 import { REVIEW_STATES } from "../review/definitions";
 import { rememberReviewRound, showReview, trainerChangesCourse } from "../review/hooks";
-import { ADMIN_GROUP, titleField } from "./fields";
+import { ADMIN_GROUP, partsList, titleField } from "./fields";
 import { courseMarkdownEndpoint, courseMarkdownField } from "./markdown-fields";
 
 const FOLLOWED_MESSAGE =
@@ -59,10 +60,14 @@ export const Courses: CollectionConfig = {
     delete: managersOnly,
     readVersions: readCourseVersions,
   },
-  endpoints: [courseMarkdownEndpoint],
+  endpoints: [
+    courseMarkdownEndpoint,
+    { path: "/:id/gaps", method: "get", handler: readCourseGaps },
+  ],
   hooks: {
     beforeOperation: [trainersSaveDrafts, rememberReviewRound],
     beforeValidate: [academyOnly, ownCourse, trainerChangesCourse],
+    beforeChange: [refuseIncompleteCourse],
     afterChange: [assignTrainerAtOnce, publishParts],
     afterRead: [showReview],
     beforeDelete: [
@@ -90,7 +95,7 @@ export const Courses: CollectionConfig = {
       on: "course",
       defaultSort: "position",
       defaultLimit: 0,
-      admin: { defaultColumns: ["position", "title", "_status"] },
+      admin: { defaultColumns: ["position", "title", "_status"], components: partsList },
     },
     courseMarkdownField,
     {
@@ -134,6 +139,7 @@ export const Courses: CollectionConfig = {
       access: { create: managersOnlyField, update: managersOnlyField },
       admin: {
         position: "sidebar",
+        components: { Label: "/modules/lms/components/TrainingLabel#TrainingLabel" },
         description: "La formation dont ce cours est le contenu en ligne. Choisie par l’académie.",
       },
     },
