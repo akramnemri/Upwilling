@@ -21,7 +21,7 @@ The steps of a company's order (`order_*`, Task 7.5) are in [purchase-funnel.md]
 In-company requests are not counted yet: their event name is only reserved in [events.md](../analytics/events.md).
 
 One row in `analytics_events` holds the site, the event name, the **day in Paris** (stored as noon UTC, never the real
-time) and the allowed properties: `kind` for donations, the training, session, seats and reduction for orders. No identifier, not even hashed.
+time) and the allowed properties: `kind` for donations, the training, session, seats and reduction for orders, the course and how far for the online courses. No identifier, not even hashed.
 
 ### Rules
 
@@ -30,9 +30,11 @@ time) and the allowed properties: `kind` for donations, the training, session, s
   the [self-assessment](../analytics/cnil-self-assessment.md).
 - **Append-only.** Only the application writes, as the system. Nobody creates, changes or deletes an event through the
   admin or the API. Managers read their own site, super admins both; editors, trainers, accounts and visitors nothing.
+- **`screenOnly` events are in no list and no API answer**, for anybody: the online courses' events, about too few people. Only
+  their screen reads them, added up (`countKeptEvents`).
 - **Never costs the change it counts.** The event is written in the caller's transaction, inside a savepoint: if it
   fails, a warning is logged (`analytics.record`) and the message is still saved.
-- **13 months.** The worker deletes older events once a day (`EVENT_RETENTION_MONTHS`, provisional: PO to confirm).
+- **13 months.** The worker deletes older events once a day (provisional; every period is in [retention.md](../analytics/retention.md)).
 
 ### Adding an event
 

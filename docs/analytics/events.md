@@ -43,10 +43,8 @@ Names are reserved, nothing is built in Task 5.8. `training` is the public slug 
 |---|---|---|---|---|---|
 | `session_seat_reserved` | A seat is held | Server | `training`, `format` | Which sessions attract people? | 6.2 |
 | `company_request_received` | An in-company request is stored | Server | `training` | Which trainings do companies ask for? | 6.3 |
-| `course_started` | A learner opens the first lesson | Server | `training` | Do buyers start? | 9.1 |
-| `course_completed` | The completion rule is met | Server | `training` | Do learners finish? | 9.1 |
 
-That makes 17 events in total, with the six below. Catalogue pages are covered by `page_view`.
+Catalogue pages are covered by `page_view`.
 
 ## Academy, company orders (Task 7.5)
 
@@ -64,6 +62,22 @@ Built. They replace the three `order_*` names first reserved here, which were ne
 
 Here `training` and `session` are the catalogue's ids: an address can change, an id cannot. The events of an order all carry the day
 it was placed. `reduced` is yes or no; the kind, which may say that the buyer is a member, is recorded only once paid.
+
+## Academy, online courses (Task 9.1)
+
+Built. Details: [lms.md](../modules/lms.md), [ADR-043](../decisions/ADR-043-learning-events-retention.md). Each one is counted once per
+access, all of them dated with the first day of the month the access was opened in.
+
+| Event | Sent when | From | Allowed properties | Question it answers |
+|---|---|---|---|---|
+| `course_access_opened` | A learner opens the access with the personal link | Server | `course` | How many can follow the course? |
+| `course_started` | The first lesson is shown | Server | `course` | Do they start? |
+| `course_progressed` | A quarter, half or three quarters of the lessons are finished | Server | `course`, `percent`: 25, 50 or 75 | Where do they stop? |
+| `course_completed` | Every lesson online is finished | Server | `course` | Do they finish? |
+| `course_access_ended` | The access is over | Server | `course`, `outcome`: `finished`, `unfinished` or `withdrawn` | Did they have enough time? |
+
+`course` is the course's id. These events are left out of the admin's list and of the API, for everybody: only the screen « Suivi
+des cours » reads them, added up.
 
 ## Naming rule
 
@@ -100,4 +114,5 @@ as monthly counts; treat the table as if it could contain personal data (restric
 | Do we need amounts? | No; use the payment records |
 | Do we need to follow one person through a funnel? | No, on both sites (Task 7.5, ADR-040) |
 | Do we need unique visitors, or are page views enough? | Page views only (see the [self-assessment](cnil-self-assessment.md)) |
+| Do trainers read how their courses are followed? | No (Task 9.1, ADR-043) |
 | How long are events kept? | 13 months, enough to compare one month with the same month a year earlier |

@@ -97,7 +97,7 @@ name needs a migration, and their `plan` property needs a fixed list of keys, wh
 
 | Data                                     | Purpose                 | Kept                                                                                       |
 | ---------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| Link to the account, plan, dates, amount | Knowing who is a member | Paid: 10 years with its order. Never paid: 12 months. **PO to confirm; not automated yet** |
+| Link to the account, plan, dates, amount | Knowing who is a member | Paid: 10 years with its order. Never paid: 12 months. **PO to confirm; step ready, off** |
 | Payer's name and email                   | Payment, receipt        | On the order (commerce), and on the receipt below                                          |
 | Receipt: payer's name, plan, amount, PDF | Proof of payment        | 10 years, name included, even if the account is deleted. **PO to confirm; not automated**  |
 
