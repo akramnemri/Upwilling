@@ -56,6 +56,8 @@ restore_into_scratch() {
   else
     admin_sql "CREATE DATABASE $SCRATCH_DATABASE"
   fi
+  # A new database lets every role connect: the analyst's (ADR-044) must stay out of the application's.
+  admin_sql "REVOKE CONNECT, TEMPORARY ON DATABASE $SCRATCH_DATABASE FROM PUBLIC"
   decrypt_backup "$1" |
     pg_restore --dbname "$SCRATCH_DATABASE" --no-owner --no-privileges --single-transaction "${owner_options[@]}"
 }

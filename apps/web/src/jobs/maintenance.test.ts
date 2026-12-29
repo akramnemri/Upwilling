@@ -77,4 +77,26 @@ describe("createMaintenance", () => {
     expect(step).not.toHaveBeenCalled();
     expect(logger.warn).toHaveBeenCalledTimes(1);
   });
+
+  it("waits `retryMs` after a failure", async () => {
+    let clock = 0;
+    const step = vi.fn().mockRejectedValueOnce(new Error("unreachable")).mockResolvedValue(1);
+    const run = createMaintenance({
+      loadPayload,
+      logger: fakeLogger(),
+      steps: [{ name: "copy", run: step }],
+      everyMs: 10_000,
+      retryMs: 1000,
+      now: () => clock,
+    });
+    await run();
+    clock = 999;
+    await run();
+    expect(step).toHaveBeenCalledTimes(1);
+    clock = 1000;
+    await run();
+    clock = 10_999;
+    await run();
+    expect(step).toHaveBeenCalledTimes(2);
+  });
 });
