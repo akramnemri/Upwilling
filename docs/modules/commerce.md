@@ -79,7 +79,7 @@ order for a site whose settings are not validated.
 
 | Data                         | Purpose                                                          | Kept                                                                                                                                                                    |
 | ---------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customer name, email (order) | Payment page, receipt, accounting                                | Paid order: accounting record, 10 years. Never paid: 12 months proposed. **PO, accountant to confirm; not automated yet**, except donations and company orders: 30 days |
+| Customer name, email (order) | Payment page, receipt, accounting                                | Paid order: accounting record, 10 years. Never paid: donations and company orders 30 days; memberships 12 months, **step ready, off until the PO confirms** ([retention.md](../analytics/retention.md)) |
 | Stripe event                 | Proof of what was received: ids, type, amount. No name, no email | Same as its order                                                                                                                                                       |
 
 `exportOrders` gives a person's orders on one site. `anonymizeOrders` empties the name and email of those never paid and

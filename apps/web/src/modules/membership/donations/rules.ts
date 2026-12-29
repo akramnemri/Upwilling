@@ -3,6 +3,8 @@
  * the form, the action, the collection and the tests share it. The checks are apart (validation.ts): the form would carry
  * their library to the browser. Amounts and delays are PROVISIONAL (docs/modules/donations.md).
  */
+import { RETENTION_DAYS } from "../../core/retention";
+
 export const DONATE_PATH = "/don";
 /** Where Stripe sends the donor back. Nothing in the address, on purpose: the page thanks and proves nothing. */
 export const DONATION_THANKS_PATH = "/don/merci";
@@ -42,7 +44,7 @@ export const DONATION_REFERENCE_PREFIX = "don-";
  */
 export const PAYMENT_PAGE_MINUTES = 35;
 /** Name and email of somebody who never paid are erased after this. */
-export const UNPAID_DONOR_RETENTION_DAYS = 30;
+export const UNPAID_DONOR_RETENTION_DAYS = RETENTION_DAYS.unpaidDonors;
 
 export type DonationField = "amount" | "otherAmount" | "name" | "email";
 export type DonationErrors = Partial<Record<DonationField, string>>;

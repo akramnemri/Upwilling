@@ -52,7 +52,8 @@ Cancelling a paid seat (with its refund) does not exist yet.
   Editors, trainers and the association's staff do not.
 - Jobs and logs hold the reservation's number only. The email address is read when the email is sent.
 - Deleting an account empties the link to it; the reservation stays, anonymous. A held seat then expires as usual.
-- Retention: **not decided**, nothing is deleted automatically (question 5).
+- Retention: **not decided**, nothing is deleted automatically (question 5). A step that forgets, after 12 months, who never had the seat
+  is ready and switched off ([retention.md](analytics/retention.md)).
 
 ## Switch and settings
 

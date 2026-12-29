@@ -2,6 +2,7 @@
  * Access of a person to an online course (Task 8.2; AC-03, AC-13): states and delays. No Payload or Next.js import: shared by
  * the collection, the services, the pages and the tests. Delays are PROVISIONAL (ADR-035).
  */
+import { RETENTION_DAYS } from "../../core/retention";
 
 /**
  * - `invited`: the personal link was sent, nobody opened the access yet;
@@ -41,7 +42,7 @@ export const LINK_LIFETIME_DAYS = 30;
 /** An access given by an order ends this long after the end of the session. */
 export const ORDER_ACCESS_MONTHS = 12;
 /** An access that is over and was never opened, or whose account was deleted, is erased after this. */
-export const UNUSED_RETENTION_DAYS = 30;
+export const UNUSED_RETENTION_DAYS = RETENTION_DAYS.unusedEnrollments;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * DAY_MS);

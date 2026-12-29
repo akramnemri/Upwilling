@@ -72,7 +72,7 @@ export async function anonymizeOrders(
  * Erases the people of the orders of one kind (`referencePrefix`) never paid and older than `before` (counted from their creation,
  * or from their last change with `since`): refused or
  * abandoned. System operation of the worker, on every site. An order still waiting for its payment is left alone and named in
- * `undecided`. One transaction per order, so a failure on one does not hold back the others.
+ * `undecided`. One transaction per order, so a failure on one does not hold back the others. `limit`: the most orders to erase.
  */
 export async function eraseUnpaidCustomers(
   payload: Payload,
@@ -80,7 +80,13 @@ export async function eraseUnpaidCustomers(
     referencePrefix,
     before,
     since = "createdAt",
-  }: { referencePrefix: string; before: Date; since?: "createdAt" | "updatedAt" },
+    limit = Number.POSITIVE_INFINITY,
+  }: {
+    referencePrefix: string;
+    before: Date;
+    since?: "createdAt" | "updatedAt";
+    limit?: number;
+  },
 ): Promise<{ erased: number; undecided: string[] }> {
   const { docs } = await payload.find({
     collection: "orders",
@@ -107,6 +113,9 @@ export async function eraseUnpaidCustomers(
     }
     if (!NEVER_PAID.includes(status)) {
       undecided.push(reference);
+      continue;
+    }
+    if (erased + failures.length >= limit) {
       continue;
     }
     try {

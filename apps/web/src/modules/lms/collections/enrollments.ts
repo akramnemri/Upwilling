@@ -10,6 +10,7 @@ import {
 } from "../enrollments/definitions";
 import { applyEnrollmentRules, sendInvitation } from "../enrollments/hooks";
 import { academyOnly, inWritableCourse } from "../hooks";
+import { countAccess } from "../services/learning-events";
 import { ADMIN_GROUP } from "./fields";
 
 const PARIS = "Europe/Paris";
@@ -55,7 +56,7 @@ export const Enrollments: CollectionConfig = {
   hooks: {
     beforeValidate: [academyOnly, inWritableCourse],
     beforeChange: [applyEnrollmentRules],
-    afterChange: [sendInvitation],
+    afterChange: [sendInvitation, countAccess],
   },
   fields: [
     {

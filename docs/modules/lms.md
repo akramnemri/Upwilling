@@ -125,7 +125,7 @@ after, and the outline. All of it works without JavaScript.
 - **« Reprendre »** opens the lesson opened last or, when it is finished, the next one to do.
 - An access given again finds the progress where it was, for 12 months.
 - **The personal link** goes through the login and the sign-up in a cookie of 24 hours. Afterwards, or on another device, open it again.
-- Managers and trainers see nobody's progress.
+- Managers and trainers see nobody's progress; managers see how far a course is followed (below).
 
 ### Personal data
 
@@ -134,10 +134,24 @@ after, and the outline. All of it works without JavaScript.
 | Email address, course, dates, order | Know who may follow what | Never opened, or account deleted: erased 30 days after its end or withdrawal. Opened: no limit yet, for the PO |
 | Account                             | Gives the access         | Emptied when the account is deleted                                                                            |
 | Lessons opened and finished, dates  | Show and resume progress | 12 months after the last access to the course ended (worker, daily); at once with the account                  |
+| Steps of an access already counted  | Count each step once     | 13 months; at once with the access or the progress, a day at most after the account. In the person's export     |
 
 Read by the academy's managers, and by trainers for their own courses. The link is stored as a fingerprint; jobs and logs hold numbers
-only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request; for the progress, `exportLessonProgress` and `eraseLessonProgress`. An invitation without an end that nobody opens stays
-until a manager withdraws it.
+only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request; for the progress, `exportLessonProgress` and `eraseLessonProgress`. An invitation without an end that
+nobody opens is erased after 12 months. All periods: [retention.md](../analytics/retention.md).
+
+## « Suivi des cours » (Task 9.1)
+
+A screen in the admin (`/admin/suivi-cours`) for super admins and the academy's managers; a 404 for everyone else, trainers
+included. For each course, over 13 months: accesses opened, then the share of people who opened a lesson, did a quarter, half, three
+quarters, all of it, and where most of them stop. Why it says no more: [ADR-043](../decisions/ADR-043-learning-events-retention.md).
+
+- Nothing is counted while « Mesure d'audience » is off, nor later for an access opened then.
+- Under 10 people, only the course's name. Above, shares rounded to tens, from « 10 % ou moins » to « 90 % ou plus ».
+- Somebody still studying counts as stopped where they are.
+- A count that fails logs `analytics.record` and changes nothing for the learner.
+
+Code: `learning/` (steps, report), `services/learning-events.ts` (writes), `services/learning-report.ts` (reads).
 
 ## Markdown (Task 8.5)
 

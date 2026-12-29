@@ -12,5 +12,6 @@ export {
   orFollowed,
 } from "./services/course-access";
 export { inviteParticipants, withdrawWithOrder } from "./services/order-enrollments";
+export { learningReportAdmin } from "./learning/admin";
 export { courseInvitationTask } from "./tasks/course-invitation";
 export { courseReviewEmailTask } from "./tasks/course-review-email";

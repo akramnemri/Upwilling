@@ -21,6 +21,9 @@ import {
  */
 export type EventSource = AnalyticsEvent | (() => Promise<AnalyticsEvent>);
 
+/** Several events of one change, or none, and the day that dates them. */
+export type DatedEvents = { readonly events: readonly AnalyticsEvent[]; readonly day: Date };
+
 type Transaction = { execute: (query: ReturnType<typeof sql>) => Promise<unknown> };
 
 /** The open transaction of `req`, or undefined when the caller has none. */
@@ -46,10 +49,26 @@ export async function recordEvent(
   source: EventSource,
   now: Date = new Date(),
 ): Promise<void> {
+  const work = typeof source === "function" ? source : () => Promise.resolve(source);
+  await recordEvents(
+    req,
+    tenant,
+    async () => ({ events: [await work()], day: now }),
+    typeof source === "function" ? undefined : source.name,
+  );
+}
+
+/** The same for the events, none or several, that `source` works out with their day (Task 9.1). */
+export async function recordEvents(
+  req: PayloadRequest,
+  tenant: TenantSlug,
+  source: () => Promise<DatedEvents>,
+  label = "not worked out",
+): Promise<void> {
   const transaction = await transactionOf(req);
   await transaction?.execute(sql`SAVEPOINT "analytics_event"`);
   try {
-    await insertIfMeasured(req, tenant, source, now);
+    await insertIfMeasured(req, tenant, source);
   } catch (error) {
     // Not caught when it fails: the transaction is then lost, and the caller must not believe its change was saved.
     await transaction?.execute(sql`ROLLBACK TO SAVEPOINT "analytics_event"`);
@@ -57,7 +76,7 @@ export async function recordEvent(
       {
         operation: "analytics.record",
         tenant,
-        event: typeof source === "function" ? "not worked out" : source.name,
+        event: label,
         err: normalizeError(error),
       },
       "analytics event not recorded",
@@ -72,8 +91,7 @@ export async function recordEvent(
 async function insertIfMeasured(
   req: PayloadRequest,
   tenant: TenantSlug,
-  source: EventSource,
-  now: Date,
+  source: () => Promise<DatedEvents>,
 ): Promise<void> {
   const { db } = req.payload;
   const tenantId = await findTenantId(tenant);
@@ -87,18 +105,20 @@ async function insertIfMeasured(
   if (!featuresFromSettings(settings?.features).audienceMeasurement) {
     return;
   }
-  const event = typeof source === "function" ? await source() : source;
-  await db.create({
-    collection: "analytics-events",
-    data: {
-      tenant: tenantId,
-      eventName: event.name,
-      occurredAt: eventDay(now).toISOString(),
-      properties: keepAllowedProperties(
-        ANALYTICS_EVENTS[event.name].properties,
-        "properties" in event ? event.properties : {},
-      ),
-    },
-    req,
-  });
+  const { events, day } = await source();
+  for (const event of events) {
+    await db.create({
+      collection: "analytics-events",
+      data: {
+        tenant: tenantId,
+        eventName: event.name,
+        occurredAt: eventDay(day).toISOString(),
+        properties: keepAllowedProperties(
+          ANALYTICS_EVENTS[event.name].properties,
+          "properties" in event ? event.properties : {},
+        ),
+      },
+      req,
+    });
+  }
 }

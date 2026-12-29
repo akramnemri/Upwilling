@@ -4,6 +4,7 @@
  * docs/modules/forms.md.
  */
 import type { TenantSlug } from "../core";
+import { RETENTION_MONTHS } from "../core/retention";
 
 export const FORM_KINDS = ["contact", "volunteer", "inCompanyRequest"] as const;
 export type FormKind = (typeof FORM_KINDS)[number];
@@ -84,7 +85,7 @@ export const VOLUNTEER_AVAILABILITY_OPTIONS: readonly Option<VolunteerAvailabili
  * How long a message is kept after it was received, whatever its status; the worker then deletes it.
  * PROVISIONAL: PO/legal to confirm. The privacy notice under the forms shows this value.
  */
-export const SUBMISSION_RETENTION_MONTHS = 12;
+export const SUBMISSION_RETENTION_MONTHS = RETENTION_MONTHS.formSubmissions;
 
 /** Largest group a company may ask for; a mistyped number is refused rather than quoted. PROVISIONAL. */
 export const MAX_PARTICIPANTS = 500;
