@@ -212,7 +212,8 @@ test("a trainer submits a course, which is then frozen; the academy finds it and
   const add = page.getByRole("button", { name: "Ajouter nouveau ou nouvelle" });
   await expect(add).toHaveCount(1);
   await page.getByRole("button", { name: /Paramètres régionaux/ }).click();
-  await expect(page.getByRole("button", { name: /Français/ }).last()).toBeVisible();
+  // The whole menu. Payload shows the current language as text, not as a button.
+  await expect(page.locator(".popup__content")).toHaveText("Français (fr)");
   await expect(page.getByText("English", { exact: false })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await send.click();

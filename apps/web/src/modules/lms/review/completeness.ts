@@ -115,10 +115,10 @@ async function contentProblems(
   };
   const content = lesson.content as { root?: TextNode } | null | undefined;
   await visit(content?.root?.children ?? []);
-  return found.map(
-    ({ name, number, problems }) =>
-      `${name}${(seen.get(name) ?? 0) > 1 ? ` n° ${String(number)}` : ""} — ${problems.join(" ")}`,
-  );
+  return found.map(({ name, number, problems }) => {
+    const which = (seen.get(name) ?? 0) > 1 ? `${name} n° ${String(number)}` : name;
+    return `${which} — ${problems.join(" ")}`;
+  });
 }
 
 async function lessonProblems(
