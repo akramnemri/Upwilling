@@ -1,3 +1,4 @@
+import { REST_POST } from "@payloadcms/next/routes";
 import { createLocalReq, getPayload, restoreVersionOperation, type Payload } from "payload";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -444,6 +445,37 @@ describe("a submitted course", () => {
     await review(course, "resumed", "trainer");
     expect(await stateOf(course)).toBe("draft");
     await saveLesson(lesson, "Changée");
+  });
+
+  it("refuses a Markdown import from its trainer too", async () => {
+    const { course, lesson } = await newCourse("Import figé");
+    const { token } = await payload.login({
+      collection: "users",
+      data: { email: SEED_TRAINER.email, password: SEED_STAFF_PASSWORD },
+    });
+    const importFile = async () => {
+      const slug = ["lessons", String(lesson), "markdown"];
+      const response = await REST_POST(config)(
+        new Request(`http://admin.localhost:3000/api/${slug.join("/")}?save=true`, {
+          method: "POST",
+          body: "# Importée\n\nUn texte.\n",
+          headers: { Authorization: `JWT ${token}`, "Content-Type": "text/markdown" },
+        }),
+        { params: Promise.resolve({ slug }) },
+      );
+      return response.status;
+    };
+    const latest = () =>
+      payload.findByID({ collection: "lessons", id: lesson, draft: true, ...system });
+    await review(course, "submitted", "trainer");
+    const before = await latest();
+    expect(await importFile()).toBe(404);
+    expect(await latest()).toEqual(before);
+
+    // The same request is accepted once the course is taken back.
+    await review(course, "resumed", "trainer");
+    expect(await importFile()).toBe(200);
+    expect((await latest()).title).toBe("Importée");
   });
 
   it("is published only from a screen that shows this submission", async () => {

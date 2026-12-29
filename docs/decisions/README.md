@@ -45,3 +45,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [037](ADR-037-invoices.md) | Invoices: a register the database protects, a tool that can be replaced | Accepted provisionally (PO and accountant to confirm; completes 011) |
 | [038](ADR-038-learner-space.md) | Learner space: facts stored, progress computed, the personal link kept in a cookie | Accepted provisionally (PO to confirm) |
 | [039](ADR-039-trainer-workflow.md) | Trainer workflow: a course is frozen while it is reviewed, and published as reviewed | Accepted provisionally (amends 006 and 033; PO to confirm) |
+| [041](ADR-041-course-markdown.md) | Markdown of the online courses: standard files, checked before they replace a lesson | Accepted provisionally (completes 009; PO to confirm) |

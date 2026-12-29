@@ -13,6 +13,7 @@ import { academyOnly, courseFromModule, filesOfSameCourse, lastByDefault } from 
 import { lessonEditor } from "../lesson-editor";
 import { trainerChangesPart, trainerDeletesPart } from "../review/hooks";
 import { ADMIN_GROUP, BY_POSITION, positionField, titleField } from "./fields";
+import { lessonMarkdownEndpoint, lessonMarkdownField } from "./markdown-fields";
 
 /** Once the lesson has a course, only that course's modules. */
 const modulesOfSameCourse: FilterOptions = ({ data }) => {
@@ -42,6 +43,7 @@ export const Lessons: CollectionConfig = {
     delete: deleteCoursePart,
     readVersions: readCoursePartVersions,
   },
+  endpoints: [lessonMarkdownEndpoint],
   hooks: {
     beforeOperation: [partsSaveDrafts],
     beforeValidate: [
@@ -89,6 +91,7 @@ export const Lessons: CollectionConfig = {
       index: true,
       admin: { position: "sidebar", readOnly: true, description: "Rempli d’après le module." },
     },
+    lessonMarkdownField,
     positionField("le module"),
     {
       name: "heldBack",

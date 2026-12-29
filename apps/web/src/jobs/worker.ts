@@ -18,6 +18,7 @@ import {
   closeEndedEnrollments,
   eraseUnusedEnrollments,
 } from "../modules/lms/services/enrollment-data";
+import { exportPublishedCourses } from "../modules/lms/services/export-courses";
 import { eraseOldLessonProgress } from "../modules/lms/services/lesson-progress";
 import { expireMemberships } from "../modules/membership/services/expiry";
 import { eraseUnpaidDonors } from "../modules/membership/services/unpaid-donors";
@@ -125,6 +126,7 @@ async function main(): Promise<void> {
       { name: "old-lesson-progress", run: eraseOldLessonProgress },
       { name: "missing-receipts", run: queueMissingReceipts },
       { name: "missing-company-invoices", run: queueMissingCompanyInvoices },
+      { name: "course-export", run: (payload) => exportPublishedCourses(payload) },
     ],
     everyMs: MAINTENANCE_EVERY_MS,
   });

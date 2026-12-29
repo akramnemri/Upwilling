@@ -14,6 +14,7 @@ import { publishParts } from "../publish-course";
 import { REVIEW_STATES } from "../review/definitions";
 import { rememberReviewRound, showReview, trainerChangesCourse } from "../review/hooks";
 import { ADMIN_GROUP, titleField } from "./fields";
+import { courseMarkdownEndpoint, courseMarkdownField } from "./markdown-fields";
 
 const FOLLOWED_MESSAGE =
   "Des personnes ont ou ont eu accès à ce cours : il ne peut pas être supprimé. Dépubliez-le plutôt.";
@@ -58,6 +59,7 @@ export const Courses: CollectionConfig = {
     delete: managersOnly,
     readVersions: readCourseVersions,
   },
+  endpoints: [courseMarkdownEndpoint],
   hooks: {
     beforeOperation: [trainersSaveDrafts, rememberReviewRound],
     beforeValidate: [academyOnly, ownCourse, trainerChangesCourse],
@@ -90,6 +92,7 @@ export const Courses: CollectionConfig = {
       defaultLimit: 0,
       admin: { defaultColumns: ["position", "title", "_status"] },
     },
+    courseMarkdownField,
     {
       name: "review",
       type: "ui",
