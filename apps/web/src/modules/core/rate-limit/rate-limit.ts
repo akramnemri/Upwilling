@@ -42,6 +42,8 @@ export const RATE_LIMITS = {
   donationPaymentSite: { name: "donation-payment:site", limit: 60, windowMs: HOUR },
   // Task 7.1: each order holds up to MAX_SEATS_PER_ORDER seats, and each attempt may open a payment page at Stripe.
   companyOrder: { name: "company-order:ip", limit: 10, windowMs: HOUR },
+  // Task 8.2: opening the access of a personal link.
+  courseAccess: { name: "course-access:ip", limit: 20, windowMs: 10 * MINUTE },
   // Task 7.2: against guessing codes. Counts every submission that carries one, so buyers need some room.
   promoCode: { name: "promo-code:ip", limit: 30, windowMs: HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },

@@ -22,7 +22,7 @@ UI copy stays in French. Add a term here before using a new domain name in code.
 | leçon | `lesson` | |
 | fichier de cours | `courseFile` | Private image or download of a course. |
 | apprenant / apprenante | `learner` | A relationship (enrollment), not an admin role. |
-| inscription (à une formation) | `enrollment` | |
+| inscription (à une formation) | `enrollment` | In the code: the access of one person to one online course (« Accès aux cours »). |
 | place (dans une session) | `seat` | Capacity of a `publicSession`. |
 | réservation (d'une place) | `seatReservation` | One person's seat or waitlist place in one session (AC-05, AC-06). |
 | commande d'entreprise | `companyOrder` | Seats of one session ordered and paid by a company (AC-03). |

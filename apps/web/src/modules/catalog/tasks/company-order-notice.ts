@@ -22,7 +22,7 @@ const ABOUT: Readonly<Record<CompanyOrderMessage, CompanyOrderStatus>> = {
 };
 
 /**
- * Tells the buyer what became of their order (Task 7.1), at the address they paid with. Participants get nothing from us. Worker
+ * Tells the buyer what became of their order (Task 7.1), at the address they paid with. Participants get nothing from here. Worker
  * only, retried like `sendEmail`. Runs as the system: the only input is the number of an order our own service queued.
  */
 export const companyOrderNoticeTask: TaskConfig<"companyOrderNotice"> = {

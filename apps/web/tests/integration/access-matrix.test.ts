@@ -95,6 +95,25 @@ it("a public account reads that and its own records", async () => {
   );
 });
 
+it("following a course adds reading its content, and nothing else", async () => {
+  const actions = ["read", "readVersions", ...WRITES];
+  // The seed gave them an access. The academy's switch is off by default: an access alone opens nothing.
+  const before = await allowed(member, actions);
+  await payload.update({
+    collection: "site-settings",
+    where: { "tenant.slug": { equals: "upwilling" } },
+    data: { features: { onlineCourses: true } },
+    overrideAccess: true,
+  });
+  const after = await allowed(member, actions);
+  expect(after.filter((entry) => !before.includes(entry))).toEqual([
+    "course-files: read",
+    "courses: read",
+    "lessons: read",
+    "modules: read",
+  ]);
+});
+
 it("staff keep the editing locks the admin needs", async () => {
   const volunteer = await findActingUser(payload, SEED_STAFF.careerboost.email);
   expect(await allowed(volunteer, ["read", ...WRITES])).toEqual(

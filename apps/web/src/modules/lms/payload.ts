@@ -3,3 +3,12 @@ export { CourseFiles } from "./collections/course-files";
 export { Courses } from "./collections/courses";
 export { Lessons } from "./collections/lessons";
 export { Modules } from "./collections/modules";
+export { Enrollments } from "./collections/enrollments";
+export {
+  followedCourseFiles,
+  followedCourseParts,
+  followedCourses,
+  orFollowed,
+} from "./services/course-access";
+export { inviteParticipants, withdrawWithOrder } from "./services/order-enrollments";
+export { courseInvitationTask } from "./tasks/course-invitation";

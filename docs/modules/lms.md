@@ -1,8 +1,9 @@
-# Online courses (Task 8.1, AC-13)
+# Online courses (Tasks 8.1 and 8.2, AC-13)
 
 The `lms` module holds the academy's online courses: « Formation en ligne » in the admin. A course is linked to a training
-of the catalogue and contains modules, which contain lessons. **Nothing is on the public site yet.** Decisions:
-[ADR-033](../decisions/ADR-033-online-courses-structure.md).
+of the catalogue and contains modules, which contain lessons. Learners reach a lesson by its address only
+until their space exists (Task 8.3). Decisions: [ADR-033](../decisions/ADR-033-online-courses-structure.md) (courses),
+[ADR-035](../decisions/ADR-035-course-access.md) (access).
 
 ## Write a course
 
@@ -22,28 +23,68 @@ Payload shows next to the status of a changed module or lesson is refused: only 
 
 ## Who can do what
 
-|                                               | Manager of the academy, super admin | Trainer                       | Everyone else |
-| --------------------------------------------- | ----------------------------------- | ----------------------------- | ------------- |
-| Read courses, modules, lessons, files         | all                                 | their own courses             | no            |
-| Create and change them                        | yes                                 | their own courses, as drafts  | no            |
-| Publish, choose the training                  | yes                                 | no                            | no            |
-| Delete                                        | yes, when empty                     | what never went online        | no            |
-| Replace or delete a file, delete a course     | yes                                 | no                            | no            |
-| Assign the trainer                            | super admin only                    | no                            | no            |
+|                                           | Manager of the academy, super admin | Trainer                      | Everyone else |
+| ----------------------------------------- | ----------------------------------- | ---------------------------- | ------------- |
+| Read courses, modules, lessons, files     | all                                 | their own courses            | no            |
+| Create and change them                    | yes                                 | their own courses, as drafts | no            |
+| Publish, choose the training              | yes                                 | no                           | no            |
+| Delete                                    | yes, when empty                     | what never went online       | no            |
+| Replace or delete a file, delete a course | yes                                 | no                           | no            |
+| Assign the trainer                        | super admin only                    | no                           | no            |
 
 « Everyone else » includes the academy's editors, the association's staff, public accounts and visitors.
 
 **A trainer's account** needs the role « Formateur » **and** the academy in its list of sites; without the site it sees no
 course. The level shown on that row gives a trainer no right on the site's pages.
 
+## Who follows a course
+
+**Open it:** « Réglages du site » → « Interrupteurs » → « Cours en ligne ouverts aux apprenants », off by default. Off: nobody is
+invited and no learner reads anything. Accesses already open come back when it is on again.
+
+**Add somebody** (managers): « Accès aux cours » → « Créer »: an email address, a course, a start (empty: now) and an end (empty:
+none). The person receives a personal link, logs in or creates an account **with that address**, opens the link again and confirms.
+
+| State              | Meaning                                                                                | Next                     |
+| ------------------ | -------------------------------------------------------------------------------------- | ------------------------ |
+| Invitation envoyée | The link was sent. It works once, for 30 days; « Envoyer un nouveau lien » replaces it | open, over, withdrawn    |
+| Accès ouvert       | Tied to an account; the dates still decide                                             | over, withdrawn          |
+| Terminé            | The end has passed. A later end opens it again                                         | open, invited, withdrawn |
+| Accès retiré       | Final. Add the person again to give it back                                            | none                     |
+
+One open access per account and course: a second link says so, and is kept for later.
+
+**Company orders:** once paid, each participant is invited to every published course of the training, until 12 months after the end
+of the session. When the order becomes « À rembourser », these accesses are withdrawn, opened or not. Not covered: a course
+published after the payment, a payment received while the switch is off, a refund made in Stripe alone. Do these by hand.
+
+**What a learner reads:** the published lessons of a published course, and the files those lessons show. `followedCourseIds`
+(`services/course-access.ts`) decides alone, at every request, for the pages, the downloads and Payload's API.
+
+| Address, on the academy's site only |                                          |
+| ----------------------------------- | ---------------------------------------- |
+| `/compte/cours/acces?token=…`       | Opens the access of a personal link      |
+| `/compte/cours/lecon/<id>`          | A lesson. 404 without access             |
+| `/compte/cours/fichier/<id>`        | A file. 404 without access, never cached |
+
+### Personal data
+
+| Data                                | Purpose                  | Kept                                                                                                           |
+| ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Email address, course, dates, order | Know who may follow what | Never opened, or account deleted: erased 30 days after its end or withdrawal. Opened: no limit yet, for the PO |
+| Account                             | Gives the access         | Emptied when the account is deleted                                                                            |
+
+Read by the academy's managers, and by trainers for their own courses. The link is stored as a fingerprint; jobs and logs hold numbers
+only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request. An invitation without an end that nobody opens stays
+until a manager withdraws it.
+
 ## Where the next tasks plug in
 
-| Task | Place |
-|---|---|
-| 8.2 enrollment, learner access | `access.ts` (a learner rule in `readCourse`, `readCoursePart`), `accessResultOverride` in `payload.config.ts`, files: a checked address passed to `LessonContent` as `hrefOf`. Learners must only get the live row, of a published course. A paid company order opens the course to its participants through the empty list of `applyOrderToCompanySeats([])` in `payload.config.ts` (Task 7.1) |
-| 8.3 learner pages | `LessonContent`; lists sorted by `position`, then `id` |
-| 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments |
-| 8.5 Markdown | the blocks in `lesson-editor.ts` (add their `jsx` converters); code languages are Markdown names |
+| Task                | Place                                                                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 8.3 learner pages   | `followedCourseIds` and the rules beside it, `lessonHref`, `courseFileHref`, `LessonContent`; after a claim, lead to the course; keep the link through the login; lists sorted by `position`, then `id` |
+| 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments                                                                                                    |
+| 8.5 Markdown        | the blocks in `lesson-editor.ts` (add their `jsx` converters); code languages are Markdown names                                                                                                        |
 
 ## Limits
 

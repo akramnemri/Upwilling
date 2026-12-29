@@ -20,7 +20,8 @@ const checkFile: CollectionBeforeOperationHook = ({ args, req }) => {
 
 /**
  * Private files of a course: images shown in the lessons and downloads (Task 8.1, ADR-033). In a folder of their own
- * (COURSE_FILES_DIR), served by the admin only for now, behind the rules below; learners get them with Task 8.2.
+ * (COURSE_FILES_DIR), served by the admin behind the rules below, and to
+ * learners by the academy's site (server/serve-course-file.ts).
  * A file has no draft: a trainer adds files but cannot replace one, which could be in an online lesson.
  */
 export const CourseFiles: CollectionConfig = {

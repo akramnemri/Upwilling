@@ -75,8 +75,8 @@ function OrderState({ order, cameBack }: Readonly<{ order: OwnCompanyOrder; came
     case "confirmed":
       return (
         <Alert tone="success" title="Vos places sont confirmées">
-          Nous avons bien reçu votre paiement. Prévenez les personnes inscrites : nous ne leur
-          envoyons rien. Votre facture vous sera envoyée séparément.
+          Nous avons bien reçu votre paiement. Prévenez les personnes inscrites de la date et du
+          lieu : nous ne le faisons pas. Votre facture vous sera envoyée séparément.
         </Alert>
       );
     case "to_refund":

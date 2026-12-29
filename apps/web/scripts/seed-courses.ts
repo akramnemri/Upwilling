@@ -69,11 +69,12 @@ const everyBlock = (image: number, handout: number): Lesson["content"] =>
     lessonBlock("vlab", { title: "Essayer sur une carte à distance" }),
   ]);
 
-/** Creates both courses unless one exists; returns whether anything was created. */
+/** Creates both courses unless one exists, and gives `learner` access to the published one. Returns whether anything was created. */
 export async function seedCourses(
   payload: Payload,
   tenant: number,
   trainers: Record<keyof typeof SEED_COURSES, number>,
+  learner: { id: number; email: string },
 ): Promise<boolean> {
   const existing = await payload.count({ collection: "courses", overrideAccess: true });
   if (existing.totalDocs > 0) {
@@ -120,6 +121,21 @@ export async function seedCourses(
     collection: "courses",
     id: published,
     data: { _status: "published" },
+    overrideAccess: true,
+  });
+
+  // Already opened: no invitation leaves. The academy's switch, off by default, still decides (Task 8.2).
+  await payload.create({
+    collection: "enrollments",
+    data: {
+      email: learner.email,
+      learner: learner.id,
+      claimedAt: new Date().toISOString(),
+      course: published,
+      status: "active",
+      origin: "manager",
+      tenant,
+    },
     overrideAccess: true,
   });
 
