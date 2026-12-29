@@ -5,25 +5,8 @@ import { WORKER_HEARTBEAT_INTERVAL_MS, writeWorkerHeartbeat } from "../lib/conta
 import { EnvValidationError, getEnv } from "../lib/env";
 import { normalizeError } from "../lib/errors";
 import { getLogger, type Logger } from "../lib/logger";
-// Imported directly: core/payload loads every collection, and the worker loads Payload only after checking env.
-import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
-import { deleteOldPageCounters } from "../modules/analytics/services/page-counters";
-import { deleteOldEvents } from "../modules/analytics/services/retention";
-import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
-import { queueMissingCompanyInvoices } from "../modules/catalog/services/company-invoices";
-import { eraseUnpaidCompanyOrders } from "../modules/catalog/services/company-order-data";
-import { remindAwaitedTransfers } from "../modules/catalog/services/company-transfers";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
-import { deleteOldSubmissions } from "../modules/forms/services/retention";
-import {
-  closeEndedEnrollments,
-  eraseUnusedEnrollments,
-} from "../modules/lms/services/enrollment-data";
-import { exportPublishedCourses } from "../modules/lms/services/export-courses";
-import { eraseOldLessonProgress } from "../modules/lms/services/lesson-progress";
-import { expireMemberships } from "../modules/membership/services/expiry";
-import { eraseUnpaidDonors } from "../modules/membership/services/unpaid-donors";
-import { queueMissingReceipts } from "../modules/membership/services/receipts";
+import { DAILY_STEPS } from "./daily-steps";
 import { createMaintenance } from "./maintenance";
 import { createJobRunner, WORKER_QUEUES } from "./run-jobs";
 import { runWorkerLoop } from "./worker-loop";
@@ -113,23 +96,7 @@ async function main(): Promise<void> {
   const runMaintenanceIfDue = createMaintenance({
     loadPayload,
     logger,
-    steps: [
-      { name: "rate-limits", run: deleteExpiredRateLimits },
-      { name: "old-jobs", run: deleteOldJobs },
-      { name: "old-form-submissions", run: deleteOldSubmissions },
-      { name: "old-analytics-events", run: deleteOldEvents },
-      { name: "old-page-counters", run: deleteOldPageCounters },
-      { name: "ended-memberships", run: expireMemberships },
-      { name: "unpaid-donors", run: eraseUnpaidDonors },
-      { name: "awaited-transfers", run: remindAwaitedTransfers },
-      { name: "unpaid-company-orders", run: eraseUnpaidCompanyOrders },
-      { name: "ended-enrollments", run: closeEndedEnrollments },
-      { name: "unused-enrollments", run: eraseUnusedEnrollments },
-      { name: "old-lesson-progress", run: eraseOldLessonProgress },
-      { name: "missing-receipts", run: queueMissingReceipts },
-      { name: "missing-company-invoices", run: queueMissingCompanyInvoices },
-      { name: "course-export", run: (payload) => exportPublishedCourses(payload) },
-    ],
+    steps: DAILY_STEPS,
     everyMs: MAINTENANCE_EVERY_MS,
   });
   const expireReservationsIfDue = createMaintenance({
