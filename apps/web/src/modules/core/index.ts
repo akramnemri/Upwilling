@@ -39,6 +39,7 @@ export {
   hiddenFromNonStaff,
   isContentStaff,
   isSuperAdmin,
+  onlyPreparesCourses,
   nobody,
   PUBLISHED,
   publicFilesOfEverySite,

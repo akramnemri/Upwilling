@@ -67,3 +67,8 @@ export function siteIdsWithRole(user: MaybeUser, minimum: SiteRole): (number | s
 export function isContentStaff(user: MaybeUser): boolean {
   return isSuperAdmin(user) || siteIdsWithRole(user, "editor").length > 0;
 }
+
+/** A trainer who is not also part of the team: the admin holds nothing for them but their courses. */
+export function onlyPreparesCourses(user: MaybeUser): boolean {
+  return hasRole(user, "trainer") && !isContentStaff(user);
+}

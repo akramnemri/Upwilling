@@ -1,15 +1,31 @@
-import {
-  APIError,
-  ValidationError,
-  type CollectionAfterChangeHook,
-  type PayloadRequest,
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  PayloadRequest,
 } from "payload";
 
 import type { Course } from "../../payload-types";
 import { whilePublishingCourse } from "./draft-saves";
-import { recordStep } from "./review/course-review";
+import { courseGaps, partsToPublish, refuseIncomplete } from "./review/completeness";
+import { lockCourse, recordStep } from "./review/course-review";
 import { requireReviewed } from "./review/hooks";
 import { queueReviewEmails } from "./tasks/queue-review-email";
+
+/**
+ * Before Payload checks the course itself, so that the refusal names everything at once. The lock keeps its trainer from
+ * changing a lesson in between. Scripts, without a user, only meet Payload's own checks.
+ */
+export const refuseIncompleteCourse: CollectionBeforeChangeHook<Course> = async ({
+  data,
+  originalDoc,
+  req,
+}) => {
+  if (data._status === "published" && originalDoc?.id !== undefined && req.user !== null) {
+    await lockCourse(req, originalDoc.id);
+    refuseIncomplete(await courseGaps(req, originalDoc.id, data), "de le publier");
+  }
+  return data;
+};
 
 /**
  * Publishing a course publishes the latest version of its modules and lessons, in the same transaction: what learners
@@ -40,57 +56,19 @@ async function publishAll(
   courseId: number,
 ): Promise<void> {
   const { docs } = await req.payload.find({
-    collection,
-    where: {
-      and: [
-        { course: { equals: courseId } },
-        ...(collection === "lessons" ? [{ heldBack: { not_equals: true } }] : []),
-      ],
-    },
-    draft: true,
-    select: { title: true },
-    depth: 0,
-    pagination: false,
+    ...partsToPublish(collection, courseId),
+    select: {},
     overrideAccess: true, // publishing the course was authorised; its parts follow
     req,
   });
-  for (const { id, title } of docs) {
-    try {
-      await req.payload.update({
-        collection,
-        id,
-        data: { _status: "published" },
-        depth: 0,
-        overrideAccess: true,
-        req,
-      });
-    } catch (error) {
-      throw incompletePart(error, collection, title) ?? error;
-    }
+  for (const { id } of docs) {
+    await req.payload.update({
+      collection,
+      id,
+      data: { _status: "published" },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    });
   }
-}
-
-/** Drafts are saved incomplete; publishing checks them. The manager must learn which module or lesson to fix. */
-function incompletePart(
-  error: unknown,
-  collection: "modules" | "lessons",
-  title: string | null | undefined,
-): Error | null {
-  if (!(error instanceof ValidationError)) {
-    return null;
-  }
-  const kind = collection === "modules" ? "Le module" : "La leçon";
-  // The editor adds a summary in English (« block node failed to validate: … ») to the French message of each field.
-  const byField = error.data.errors.filter(
-    ({ message }) => !message.includes("failed to validate"),
-  );
-  const problems = (byField.length > 0 ? byField : error.data.errors).map(
-    ({ label, message, path }) => `${typeof label === "string" ? label : path} : ${message}`,
-  );
-  return new APIError(
-    `${kind} « ${title ?? "sans titre"} » est à compléter avant de publier le cours. ${problems.join(" ")}`,
-    400,
-    undefined,
-    true,
-  );
 }

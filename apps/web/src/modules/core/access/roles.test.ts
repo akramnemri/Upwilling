@@ -5,6 +5,7 @@ import {
   canUseAdmin,
   isContentStaff,
   isSuperAdmin,
+  onlyPreparesCourses,
   siteIdsWithRole,
   type AccessUser,
 } from "./roles";
@@ -73,6 +74,13 @@ describe("roles", () => {
       false,
       false,
     ]);
+  });
+
+  it("tells a trainer who is not part of the team", () => {
+    const both: AccessUser = { ...manager, roles: ["staff", "trainer"] };
+    expect(
+      [trainer, both, manager, superAdmin, publicAccount, null].map(onlyPreparesCourses),
+    ).toEqual([true, false, false, false, false, false]);
   });
 
   it("recognizes super admins only by their role", () => {

@@ -52,6 +52,7 @@ import {
 import {
   hasAccessToAllSites,
   isSuperAdmin,
+  onlyPreparesCourses,
   publicFilesOfEverySite,
   PUBLISHED,
   SITE_ROLES,
@@ -171,6 +172,9 @@ const config = buildConfig({
     ],
     defaultLocale: "fr",
     fallback: true,
+    // Courses are published from the French text: a trainer has no other language to choose in the admin.
+    filterAvailableLocales: ({ locales, req }) =>
+      onlyPreparesCourses(req.user) ? locales.filter(({ code }) => code === "fr") : locales,
   },
   collections: [
     // The session cookie's domain and Secure flag depend on the environment (ADR-006, Task 3.4b).

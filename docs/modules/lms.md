@@ -64,6 +64,12 @@ Then choose the trainer in the course (« Formateur ou formatrice »), or let th
 This state is not Payload's own status (« Brouillon », « Publié », « Modifié »), which says whether something waits to be published. A
 course without a trainer is published without a review.
 
+**Nothing incomplete is submitted or published.** `courseGaps` (`review/completeness.ts`) runs the fields' own validation on the latest
+version of the course, its modules and its lessons, except those held back, and adds two rules: no empty module, no course without a module.
+The submission, the publication and « À compléter avant la publication » in the panel (`GET /api/courses/<id>/gaps`) all use it. Only the
+missing catalogue training does not hold up a submission: a trainer cannot choose it. Trainers only see the French version in the admin
+(`filterAvailableLocales`): this is a guard against mistakes, not an access rule.
+
 **What is published is what was reviewed.** If the trainer takes the course back after a manager opened it, the publication is refused
 and the page has to be opened again. « Publier » from the list is refused for a submitted course: open it.
 

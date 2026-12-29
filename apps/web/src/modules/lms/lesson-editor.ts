@@ -155,6 +155,15 @@ const vlabBlock: Block = {
   ],
 };
 
+/** What a trainer may put in a lesson, besides text. */
+const LESSON_BLOCKS = [codeBlock, calloutBlock, figureBlock, videoBlock, resourceBlock, vlabBlock];
+
+/** The name of a block in the « / » menu. */
+export function lessonBlockLabel(slug: string): string {
+  const label = LESSON_BLOCKS.find((block) => block.slug === slug)?.labels?.singular;
+  return typeof label === "string" ? label : slug;
+}
+
 /**
  * Lesson content (01_ARCHITECTURE.md §12): an explicit whitelist of features and blocks, no raw HTML. Headings start
  * at level 2, under the lesson's title. A new block needs its Markdown
@@ -171,9 +180,7 @@ export const lessonEditor = lexicalEditor({
     UnorderedListFeature(),
     OrderedListFeature(),
     BlockquoteFeature(),
-    BlocksFeature({
-      blocks: [codeBlock, calloutBlock, figureBlock, videoBlock, resourceBlock, vlabBlock],
-    }),
+    BlocksFeature({ blocks: LESSON_BLOCKS }),
     FixedToolbarFeature(),
     InlineToolbarFeature(),
   ],
