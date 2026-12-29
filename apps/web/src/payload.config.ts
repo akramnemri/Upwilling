@@ -81,6 +81,7 @@ import {
   followedCourseParts,
   followedCourses,
   inviteParticipants,
+  learningReportAdmin,
   Lessons,
   Modules,
   orFollowed,
@@ -141,8 +142,16 @@ const config = buildConfig({
     // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
     avatar: "default",
     components: {
-      afterNavLinks: [...audienceReportAdmin.afterNavLinks, ...purchaseFunnelAdmin.afterNavLinks],
-      views: { ...audienceReportAdmin.views, ...purchaseFunnelAdmin.views },
+      afterNavLinks: [
+        ...audienceReportAdmin.afterNavLinks,
+        ...purchaseFunnelAdmin.afterNavLinks,
+        ...learningReportAdmin.afterNavLinks,
+      ],
+      views: {
+        ...audienceReportAdmin.views,
+        ...purchaseFunnelAdmin.views,
+        ...learningReportAdmin.views,
+      },
       beforeDashboard: ["/modules/lms/components/CoursesAtWork#CoursesAtWork"],
     },
   },

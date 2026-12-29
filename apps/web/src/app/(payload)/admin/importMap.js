@@ -37,11 +37,13 @@ import { MissingSiteNotice as MissingSiteNotice_f7c4f88beeae716ceef428e64535fb11
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { AudienceReportLink as AudienceReportLink_de073c7d7b9d418e066c11cbaf3509da } from '../../../modules/analytics/components/AudienceReportLink'
 import { PurchaseFunnelLink as PurchaseFunnelLink_f9cf83dd669d614bb1dd533067c9d092 } from '../../../modules/catalog/components/PurchaseFunnelLink'
+import { LearningReportLink as LearningReportLink_1333d4000222ccfb4691941bfbcca2c3 } from '../../../modules/lms/components/LearningReportLink'
 import { CoursesAtWork as CoursesAtWork_6e764d8ab9f9762070b230c36b297a75 } from '../../../modules/lms/components/CoursesAtWork'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { AudienceReport as AudienceReport_d8ded5cb07fb632ca107753eeedca4cd } from '../../../modules/analytics/components/AudienceReport'
 import { PurchaseFunnel as PurchaseFunnel_410256f12d72e3bfd9aa9e1688b42eef } from '../../../modules/catalog/components/PurchaseFunnel'
+import { LearningReport as LearningReport_c3faab11bb420d9fce40e900fc0cf765 } from '../../../modules/lms/components/LearningReport'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -86,11 +88,13 @@ export const importMap = {
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "/modules/analytics/components/AudienceReportLink#AudienceReportLink": AudienceReportLink_de073c7d7b9d418e066c11cbaf3509da,
   "/modules/catalog/components/PurchaseFunnelLink#PurchaseFunnelLink": PurchaseFunnelLink_f9cf83dd669d614bb1dd533067c9d092,
+  "/modules/lms/components/LearningReportLink#LearningReportLink": LearningReportLink_1333d4000222ccfb4691941bfbcca2c3,
   "/modules/lms/components/CoursesAtWork#CoursesAtWork": CoursesAtWork_6e764d8ab9f9762070b230c36b297a75,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "/modules/analytics/components/AudienceReport#AudienceReport": AudienceReport_d8ded5cb07fb632ca107753eeedca4cd,
   "/modules/catalog/components/PurchaseFunnel#PurchaseFunnel": PurchaseFunnel_410256f12d72e3bfd9aa9e1688b42eef,
+  "/modules/lms/components/LearningReport#LearningReport": LearningReport_c3faab11bb420d9fce40e900fc0cf765,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

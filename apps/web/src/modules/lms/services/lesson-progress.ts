@@ -6,6 +6,7 @@ import { parseLessonId } from "../definitions";
 import { addMonths } from "../enrollments/definitions";
 import { PROGRESS_RETENTION_MONTHS } from "../learner/rules";
 import { followedCourseParts } from "./course-access";
+import { countCourseProgress, countCourseStarted } from "./learning-events";
 
 /**
  * What a person opened and finished (Task 8.3, ADR-038): plain SQL on `lesson_progress`, a table Payload does not know, so that no
@@ -46,15 +47,16 @@ export async function recordOpening(
   now: Date = new Date(),
 ): Promise<void> {
   const at = now.toISOString();
-  await inTransaction(payload, (req) =>
-    transactionSql(
+  await inTransaction(payload, async (req) => {
+    await transactionSql(
       req,
       sql`INSERT INTO "lesson_progress" ("learner_id", "lesson_id", "opened_at")
           VALUES (${userId}, ${lessonId}, ${at}::timestamptz)
           ON CONFLICT ("learner_id", "lesson_id") DO UPDATE
           SET "opened_at" = GREATEST("lesson_progress"."opened_at", EXCLUDED."opened_at")`,
-    ),
-  );
+    );
+    await countCourseStarted(req, userId, lessonId);
+  });
 }
 
 /**
@@ -98,6 +100,9 @@ export async function setLessonDone(
           SET "done_at" = CASE WHEN EXCLUDED."done_at" IS NULL THEN NULL
             ELSE COALESCE("lesson_progress"."done_at", EXCLUDED."done_at") END`,
     );
+    if (done) {
+      await countCourseProgress(req, user.id, id);
+    }
     return true;
   });
 }
@@ -108,14 +113,38 @@ export const exportLessonProgress = async (
   userId: number,
 ): Promise<LessonProgress[]> => [...(await readProgress(payload, userId)).values()];
 
-/** Erasure request. Deleting the account does it too (foreign key). Returns how many rows went. */
+/** The same for the steps of their accesses already counted (learning-events.ts). */
+export const exportLearningSteps = (
+  payload: Payload,
+  userId: number,
+): Promise<{ enrollment: number; step: string }[]> =>
+  inTransaction(
+    payload,
+    (req) =>
+      transactionSql(
+        req,
+        sql`SELECT "enrollment_id" AS "enrollment", "step" FROM "course_access_steps"
+            JOIN "enrollments" ON "enrollments"."id" = "enrollment_id"
+            WHERE "enrollments"."learner_id" = ${userId} ORDER BY "enrollment_id", "step"`,
+      ) as Promise<{ enrollment: number; step: string }[]>,
+  );
+
+/**
+ * Erasure request: the lessons, and the steps already counted, after which nothing more is counted for these accesses. Deleting the
+ * account takes the lessons too (foreign key). Returns how many lessons went.
+ */
 export async function eraseLessonProgress(payload: Payload, userId: number): Promise<number> {
-  const rows = await inTransaction(payload, (req) =>
-    transactionSql(
+  const rows = await inTransaction(payload, async (req) => {
+    await transactionSql(
+      req,
+      sql`DELETE FROM "course_access_steps" USING "enrollments"
+          WHERE "enrollments"."id" = "enrollment_id" AND "enrollments"."learner_id" = ${userId}`,
+    );
+    return transactionSql(
       req,
       sql`DELETE FROM "lesson_progress" WHERE "learner_id" = ${userId} RETURNING 1`,
-    ),
-  );
+    );
+  });
   return rows.length;
 }
 

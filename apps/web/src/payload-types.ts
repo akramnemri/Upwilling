@@ -1707,7 +1707,7 @@ export interface Receipt {
   createdAt: string;
 }
 /**
- * Messages, candidatures, adhésions, dons et étapes des commandes d’entreprises comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Chaque ligne est supprimée automatiquement après 13 mois.
+ * Messages, candidatures, adhésions, dons et étapes des commandes d’entreprises comptés par le site quand l’interrupteur « Mesure d’audience » est activé. Aucune donnée personnelle. Le suivi des cours en ligne se lit seulement dans « Suivi des cours ». Chaque ligne est supprimée automatiquement après 13 mois.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "analytics-events".
@@ -1727,7 +1727,12 @@ export interface AnalyticsEvent {
     | 'order_payment_opened'
     | 'order_paid'
     | 'order_cancelled'
-    | 'order_to_refund';
+    | 'order_to_refund'
+    | 'course_access_opened'
+    | 'course_started'
+    | 'course_progressed'
+    | 'course_completed'
+    | 'course_access_ended';
   occurredAt: string;
   properties?:
     | {

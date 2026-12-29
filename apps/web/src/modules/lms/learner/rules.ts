@@ -2,6 +2,7 @@
  * What the learner space shows (Task 8.3, AC-04; ADR-038): state of an access, progress, where to resume. No Payload or Next.js
  * import: shared by the services, the pages and the tests. None of it gives an access: services/course-access.ts decides.
  */
+import { RETENTION_MONTHS } from "../../core/retention";
 
 /**
  * - `open`: may be followed now;
@@ -80,4 +81,4 @@ export function resumeAt(lessons: readonly OutlineLesson[]): Resume | null {
 }
 
 /** Progress is erased this long after the person's last access to the course ended. PROVISIONAL (ADR-038). */
-export const PROGRESS_RETENTION_MONTHS = 12;
+export const PROGRESS_RETENTION_MONTHS = RETENTION_MONTHS.lessonProgress;
