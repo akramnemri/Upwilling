@@ -6,6 +6,8 @@ them in « Mes formations ». Decisions: [ADR-033](../decisions/ADR-033-online-c
 [ADR-035](../decisions/ADR-035-course-access.md) (access), [ADR-038](../decisions/ADR-038-learner-space.md) (learner space),
 [ADR-039](../decisions/ADR-039-trainer-workflow.md) (review), [ADR-041](../decisions/ADR-041-course-markdown.md) (Markdown).
 
+Guide for trainers and the academy's managers, in French: [trainer.md](../guides/trainer.md). Change it with the screens it names.
+
 ## Write a course
 
 1. « Cours » → « Créer »: a title, and the catalogue training (chosen by a manager). Save.
@@ -19,7 +21,7 @@ them in « Mes formations ». Decisions: [ADR-033](../decisions/ADR-033-online-c
 Changes to a published course stay in preparation until it is published again. « Publier le cours » is always available,
 because the course's page does not know whether a lesson changed.
 
-To go back to an older text, open « Versions » and choose « Restaurer en tant que brouillon ». The link « Republier » that
+To go back to an older text, open « Versions » and choose « Restaurer comme brouillon ». The link « Republier » that
 Payload shows next to the status of a changed module or lesson is refused: only the course is published.
 
 ## Who can do what
