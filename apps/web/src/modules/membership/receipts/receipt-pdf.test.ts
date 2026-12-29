@@ -44,7 +44,6 @@ async function readBack(pdf: Buffer) {
     pages: document.numPages,
     // Narrow and no-break spaces, as French typography and Intl write them.
     text: text.replace(/\s+/gu, " "),
-    raw: text,
     title: (info as { Title?: string }).Title,
   };
 }
@@ -70,9 +69,9 @@ describe("the receipt's PDF", () => {
   });
 
   it("prints the thousands with a space that the font has", async () => {
-    const { raw } = await readBack(await render({ amountCents: 123_456_700 }));
-    expect(raw).toContain("1\u00a0234\u00a0567\u00a0€");
-    expect(raw).not.toContain("\u202f");
+    const { text } = await readBack(await render({ amountCents: 123_456_700 }));
+    // A sign that the font lacks, printed as an empty box, reads back as a null character.
+    expect(text).toContain("1 234 567 €");
   });
 
   it("is the same file every time", async () => {
