@@ -2,7 +2,8 @@ import type { Payload, Where } from "payload";
 
 import type { Enrollment } from "../../../payload-types";
 import { inTransaction } from "../../commerce/server";
-import { addDays, UNUSED_RETENTION_DAYS } from "../enrollments/definitions";
+import { MAX_ERASED_PER_RUN, RETENTION_MONTHS } from "../../core/retention";
+import { addDays, addMonths, UNUSED_RETENTION_DAYS } from "../enrollments/definitions";
 import { lockEnrollment } from "./enrollment-lock";
 
 /** Housekeeping and personal data of the enrollments (Task 8.2, 02_CODING_STANDARDS.md §8). System operations. */
@@ -79,6 +80,46 @@ export const eraseUnusedEnrollments = (payload: Payload, now: Date = new Date())
   erase(payload, {
     and: [OVER, { updatedAt: { less_than: addDays(now, -UNUSED_RETENTION_DAYS).toISOString() } }],
   });
+
+/**
+ * Worker, daily: erases the invitations without an end that nobody opened and nobody touched for a year. Their link stopped working
+ * long ago; an invitation with an end goes after it (`eraseUnusedEnrollments`). Returns how many.
+ */
+export async function eraseForgottenInvitations(
+  payload: Payload,
+  now: Date = new Date(),
+): Promise<number> {
+  const forgotten: Where = {
+    and: [
+      { status: { equals: "invited" } },
+      { endsAt: { exists: false } },
+      {
+        updatedAt: {
+          less_than: addMonths(now, -RETENTION_MONTHS.forgottenInvitations).toISOString(),
+        },
+      },
+      {
+        or: [
+          { linkExpiresAt: { exists: false } },
+          { linkExpiresAt: { less_than: now.toISOString() } },
+        ],
+      },
+    ],
+  };
+  const { docs } = await payload.find({
+    collection: "enrollments",
+    where: forgotten,
+    select: {},
+    sort: "id",
+    depth: 0,
+    limit: MAX_ERASED_PER_RUN,
+    overrideAccess: true,
+  });
+  // The conditions again: a manager may have sent a new link meanwhile.
+  return docs.length === 0
+    ? 0
+    : erase(payload, { and: [{ id: { in: docs.map(({ id }) => id) } }, forgotten] });
+}
 
 type Person = { userId: number | null; email: string };
 

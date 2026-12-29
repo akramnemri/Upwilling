@@ -15,7 +15,13 @@ import {
   type CommerceSite,
 } from "../../commerce/server";
 import { ACTIVE_PLANS } from "../access";
-import { canRenew, formatDuration, lastToEnd, PAYMENT_PAGE_MS } from "../definitions";
+import {
+  canRenew,
+  formatDuration,
+  lastToEnd,
+  MEMBERSHIP_REFERENCE_PREFIX,
+  PAYMENT_PAGE_MS,
+} from "../definitions";
 import { mayOpenPayments } from "./legal-readiness";
 import {
   findMemberships,
@@ -141,7 +147,7 @@ export async function startMembership(
       await moveMembership(req, pending, "cancelled");
     }
 
-    const reference = `adhesion-${randomUUID()}`;
+    const reference = `${MEMBERSHIP_REFERENCE_PREFIX}${randomUUID()}`;
     await placeOrder(
       payload,
       site,

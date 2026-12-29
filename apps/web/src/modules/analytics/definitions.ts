@@ -5,6 +5,8 @@
  * Kept free of Payload and Next.js imports.
  */
 
+import { RETENTION_MONTHS } from "../core/retention";
+
 type AllowedValue = string | boolean | number;
 /** What a property may hold: one of a few values, or a whole number from 1 to a limit. */
 type PropertyRule = readonly AllowedValue[] | { readonly integerUpTo: number };
@@ -27,7 +29,13 @@ const ORDER = {
 const UNPAID_ORDER = { ...ORDER, reduced: [true, false] } as const;
 const PAID_ORDER = { ...ORDER, reduction: ["none", "code", "member", "group"] } as const;
 
-/** For each event, its French label in the admin and the only properties, with their only values, it may carry. */
+/** An online course (Task 9.1, ADR-043). Never the learner, their access or a lesson. */
+const COURSE = { course: CATALOG_ID } as const;
+
+/**
+ * For each event, its French label in the admin and the only properties, with their only values, it may carry. `screenOnly`: a
+ * single line could point to a person, so no list and no API shows it, only a screen that hides small numbers.
+ */
 export const ANALYTICS_EVENTS = {
   volunteer_application_received: { label: "Candidature bénévole reçue", properties: {} },
   contact_message_received: { label: "Message de contact reçu", properties: {} },
@@ -53,11 +61,31 @@ export const ANALYTICS_EVENTS = {
       reason: ["seats_lost", "paid_after_cancellation", "session_cancelled"],
     },
   },
-} as const satisfies Record<string, { label: string; properties: PropertyRules }>;
+  course_access_opened: { label: "Cours : accès ouvert", properties: COURSE, screenOnly: true },
+  course_started: { label: "Cours : commencé", properties: COURSE, screenOnly: true },
+  course_progressed: {
+    label: "Cours : étape atteinte",
+    properties: { ...COURSE, percent: [25, 50, 75] },
+    screenOnly: true,
+  },
+  course_completed: { label: "Cours : terminé", properties: COURSE, screenOnly: true },
+  course_access_ended: {
+    label: "Cours : accès fini",
+    properties: { ...COURSE, outcome: ["finished", "unfinished", "withdrawn"] },
+    screenOnly: true,
+  },
+} as const satisfies Record<
+  string,
+  { label: string; properties: PropertyRules; screenOnly?: true }
+>;
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_EVENTS;
 
 export const ANALYTICS_EVENT_NAMES = Object.keys(ANALYTICS_EVENTS) as AnalyticsEventName[];
+
+export const SCREEN_ONLY_EVENTS = ANALYTICS_EVENT_NAMES.filter(
+  (name) => "screenOnly" in ANALYTICS_EVENTS[name],
+);
 
 type PropertiesOf<Name extends AnalyticsEventName> = {
   -readonly [
@@ -109,8 +137,7 @@ const wholeNumber = (value: unknown, limit: number): number | undefined =>
     ? value
     : undefined;
 
-/** Provisional (PO to confirm): enough to compare a month with the same month a year earlier. */
-export const EVENT_RETENTION_MONTHS = 13;
+export const EVENT_RETENTION_MONTHS = RETENTION_MONTHS.analytics;
 
 const PARIS_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Paris",

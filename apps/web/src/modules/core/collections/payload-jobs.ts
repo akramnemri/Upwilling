@@ -1,6 +1,7 @@
 import type { CollectionConfig, Field, Payload, Where } from "payload";
 
 import { isSuperAdmin, nobody } from "../access";
+import { RETENTION_DAYS } from "../retention";
 
 /**
  * Payload's jobs collection (`payload-jobs`, ADR-007), shown read-only to super admins (Task 3.5a), so a failed
@@ -84,7 +85,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * Plan D3: failed jobs are kept 90 days (time to look into them). Completed jobs need no rule: Payload deletes
  * them as soon as they finish (`deleteJobOnComplete`, true by default).
  */
-export const FAILED_JOB_RETENTION_DAYS = 90;
+export const FAILED_JOB_RETENTION_DAYS = RETENTION_DAYS.failedJobs;
 
 /**
  * Deletes failed jobs past their retention (worker, daily). Waiting and running jobs are never touched.

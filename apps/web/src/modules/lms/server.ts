@@ -19,6 +19,7 @@ export {
 } from "./services/learner-space";
 export {
   eraseLessonProgress,
+  exportLearningSteps,
   exportLessonProgress,
   recordOpening,
 } from "./services/lesson-progress";

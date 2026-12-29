@@ -10,6 +10,8 @@ export const JOIN_PATH = "/adhesion";
 export const OWN_MEMBERSHIP_PATH = "/compte/adhesion";
 /** The PDF of one's own receipt. */
 export const receiptPath = (id: number): string => `${OWN_MEMBERSHIP_PATH}/recu/${id}`;
+/** Starts the reference of the orders that pay a membership. */
+export const MEMBERSHIP_REFERENCE_PREFIX = "adhesion-";
 /** Set on the addresses Stripe sends the person back to. It only chooses a text: it proves nothing. */
 export const PAYMENT_PARAM = "paiement";
 

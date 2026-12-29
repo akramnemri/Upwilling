@@ -4,6 +4,7 @@
  * (validation.ts): the form would carry their library to the browser. Limits and delays are PROVISIONAL
  * (docs/modules/commerce.md).
  */
+import { RETENTION_DAYS } from "../../core/retention";
 
 export const COMPANY_ORDERS_PATH = "/compte/commandes";
 export const NEW_COMPANY_ORDER_PATH = `${COMPANY_ORDERS_PATH}/nouvelle`;
@@ -74,7 +75,7 @@ export const PAYMENT_PAGE_MINUTES = 60;
 /** The page must close, and its payment be confirmed, before the session starts. */
 export const ORDER_LEAD_MINUTES = PAYMENT_PAGE_MINUTES + 60;
 /** Company, contact and participants of an order nobody paid are erased after this. */
-export const UNPAID_ORDER_RETENTION_DAYS = 30;
+export const UNPAID_ORDER_RETENTION_DAYS = RETENTION_DAYS.unpaidCompanyOrders;
 
 /** Until when an order can be paid. */
 export const payableUntil = (createdAt: Date): Date =>

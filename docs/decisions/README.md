@@ -48,3 +48,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [040](ADR-040-purchase-funnel.md) | Purchase funnel: events of our server, nobody followed | Accepted provisionally (completes 028; PO to confirm) |
 | [041](ADR-041-course-markdown.md) | Markdown of the online courses: standard files, checked before they replace a lesson | Accepted provisionally (completes 009; PO to confirm) |
 | [042](ADR-042-bank-transfers.md) | Bank transfers: an invoice to pay, seats kept for a while, money recorded by hand | Accepted provisionally (PO and accountant to confirm; completes 032 and 037) |
+| [043](ADR-043-learning-events-retention.md) | Learning events: how far a course is followed, never by whom; retention in one place | Accepted provisionally (completes 028 and 038; PO to confirm) |

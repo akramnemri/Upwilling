@@ -7,4 +7,5 @@ export { receivePageView } from "./services/receive-page-view";
 export { isObviousBot } from "./page-views";
 export { formatMonth, reportMonths } from "./report";
 export { findViewsOf } from "./services/audience-report";
+export { countKeptEvents } from "./services/count-kept-events";
 export { countEvents, type CountedEvents } from "./services/count-events";
