@@ -159,16 +159,25 @@ describe("import", () => {
 
     // What learners read has not moved, and an incomplete block cannot go online.
     expect(await live()).toEqual(before);
+    const trainerStep = (kind: "submitted" | "resumed") =>
+      payload.create({
+        collection: "course-reviews",
+        data: { course: ids.course, kind } as never,
+        user: who.trainer,
+        overrideAccess: false,
+      });
+    const { id: reviewRound } = await trainerStep("submitted");
     await expect(
       payload.update({
         collection: "courses",
         id: ids.course,
-        data: { _status: "published" },
+        data: { _status: "published", reviewRound },
         user: who.manager,
         overrideAccess: false,
       }),
     ).rejects.toThrow("Un nouveau titre");
     expect(await live()).toEqual(before);
+    await trainerStep("resumed"); // the next tests import again
   });
 
   it("a refused file changes nothing and gives every line", async () => {
