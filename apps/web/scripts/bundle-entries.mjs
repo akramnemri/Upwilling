@@ -32,25 +32,35 @@ await build({
 // each. Next.js
 // bundles Payload into its own server chunks, so the standalone node_modules cannot serve these imports.
 // ESM because Payload uses top-level await; the banner gives the CommonJS packages inside it a require().
-await build({
+const withPayload = {
   ...common,
-  entryPoints: {
-    migrate: "src/jobs/migrate.ts",
-    worker: "src/jobs/worker.ts",
-    "receipt-check": "src/jobs/receipt-check.ts",
-  },
   outExtension: { ".js": ".mjs" },
   format: "esm",
   banner: {
     js: 'import { createRequire as __createRequire } from "node:module"; const require = __createRequire(import.meta.url);',
   },
-  // Neither migrations nor today's jobs (emails) resize images, and sharp is native: a stand-in that throws if
-  // called. A future image job must bring the real sharp into the image first.
-  alias: { sharp: "./src/jobs/sharp-unavailable.ts" },
   // Development-only code paths of the Postgres adapter (schema push, migration generation): never reached here.
   external: ["drizzle-kit", "drizzle-kit/*", "esbuild", "pg-native"],
   // Admin styles imported by editor packages: irrelevant on the server.
   loader: { ".css": "empty", ".scss": "empty" },
+};
+await build({
+  ...withPayload,
+  entryPoints: {
+    migrate: "src/jobs/migrate.ts",
+    worker: "src/jobs/worker.ts",
+    "receipt-check": "src/jobs/receipt-check.ts",
+  },
+  // Neither migrations nor today's jobs (emails) resize images, and sharp is native: a stand-in that throws if
+  // called. A future image job must bring the real sharp into the image first.
+  alias: { sharp: "./src/jobs/sharp-unavailable.ts" },
+});
+
+// The sample content draws images and stores them: the real sharp, found in the image's own node_modules (Dockerfile).
+await build({
+  ...withPayload,
+  entryPoints: { "sample-content": "src/jobs/sample-content.ts" },
+  external: [...withPayload.external, "sharp"],
 });
 
 // Files the worker reads next to its bundle to draw a receipt or an invoice (ADR-030): our fonts, and the character table that

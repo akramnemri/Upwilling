@@ -72,7 +72,7 @@ export default async function NewsArticlePage({ params }: Props) {
               <NewsPicture image={article.fullImage} priority className="rounded-xl" />
             )}
             <div data-rich-text="">
-              <RichText data={article.content} />
+              <RichText data={article.content} disableContainer />
             </div>
             <div className="flex">
               <ButtonLink href={NEWS_PATH} variant="secondary">
