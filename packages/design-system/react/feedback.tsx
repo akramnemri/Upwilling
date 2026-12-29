@@ -135,6 +135,7 @@ export function Alert({
 }: AlertProps) {
   const look = ALERT_TONES[tone];
   const TitleElement = titleLevel === undefined ? "p" : (`h${titleLevel}` as const);
+  const hasContent = children !== undefined && children !== null && children !== false;
   return (
     <div
       className={cx(
@@ -151,7 +152,8 @@ export function Alert({
             {title}
           </TitleElement>
         )}
-        {children}
+        {/* Not a flex item each: a link inside a sentence stays in the sentence. */}
+        {hasContent && <div className="space-y-1">{children}</div>}
       </div>
     </div>
   );
