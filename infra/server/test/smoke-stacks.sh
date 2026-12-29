@@ -342,6 +342,12 @@ else
   pass "recette web-careerboost does not see the course files"
 fi
 recette exec -T cms rm -f /data/course-files/.read-test
+# Course exports (ADR-041): written by the worker, absent from everything that answers visitors.
+if recette exec -T worker sh -c 'touch /data/course-exports/.write-test && rm /data/course-exports/.write-test'; then
+  pass "recette worker writes the course exports volume"
+else
+  fail "recette worker cannot write /data/course-exports"
+fi
 # Readiness follows the database (Task 0.4's deferred check): stopped -> 503, back -> 200.
 recette stop postgres >/dev/null 2>&1
 expect_status 503 recette-admin.upwilling.fr /api/ready "readiness with the database stopped" "${AUTH[@]}"

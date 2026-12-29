@@ -2,3 +2,16 @@
 .lesson-code textarea {
   font-family: var(--font-mono);
 }
+
+// Markdown import of a lesson and export of a course (Task 8.5), in the narrow side column.
+.lesson-markdown {
+  overflow-wrap: anywhere;
+
+  input[type="file"] {
+    max-width: 100%;
+  }
+
+  ul {
+    padding-inline-start: 1.25em;
+  }
+}
