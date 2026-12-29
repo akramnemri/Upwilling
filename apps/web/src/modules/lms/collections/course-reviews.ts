@@ -1,7 +1,7 @@
 import type { CollectionConfig } from "payload";
 
 import { nobody } from "../../core";
-import { deleteComment, managersAndTrainers, managersOnlyField, readCoursePart } from "../access";
+import { deleteComment, managersAndTrainers, readCoursePart } from "../access";
 import { academyOnly } from "../hooks";
 import { MAX_REVIEW_MESSAGE, REVIEW_KINDS, REVIEW_SIDES } from "../review/definitions";
 import { applyReviewRules, showAuthorName, tellAboutReview } from "../review/hooks";
@@ -56,13 +56,12 @@ export const CourseReviews: CollectionConfig = {
       options: [...REVIEW_SIDES],
     },
     {
-      // Emptied when the account is deleted.
+      // Emptied when the account is deleted. A number only: the rules of the accounts hide the rest from a trainer.
       name: "author",
       label: "Compte",
       type: "relationship",
       relationTo: "users",
       index: true,
-      access: { read: managersOnlyField },
     },
     // Filled in when read (review/hooks.ts, `showAuthorName`).
     { name: "authorName", label: "Nom", type: "text", virtual: true },

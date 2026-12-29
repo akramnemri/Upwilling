@@ -8,6 +8,7 @@ import {
   SEED_OTHER_TRAINER,
   SEED_PUBLIC,
   SEED_STAFF,
+  SEED_STAFF_PASSWORD,
   SEED_TRAINER,
   seed,
 } from "../../scripts/seed-data";
@@ -241,6 +242,11 @@ describe("a trainer's account", () => {
   });
 
   it("is read by the academy's managers, who change neither it nor their own rights", async () => {
+    // A trainer with a session open.
+    await payload.login({
+      collection: "users",
+      data: { email: SEED_TRAINER.email, password: SEED_STAFF_PASSWORD },
+    });
     const { docs } = await payload.find({
       collection: "users",
       pagination: false,
@@ -252,9 +258,10 @@ describe("a trainer's account", () => {
       expect(ids, hidden).not.toContain(who[hidden].id);
     }
     const seen = docs.find(({ id }) => id === who.trainer.id);
-    for (const secret of ["hash", "salt", "sessions", "resetPasswordToken"]) {
+    for (const secret of ["hash", "salt", "resetPasswordToken"]) {
       expect(seen).not.toHaveProperty(secret);
     }
+    expect(seen?.sessions ?? []).toEqual([]);
     const change = (id: number, data: object) =>
       payload.update({ collection: "users", id, data, ...as("manager") });
     await expect(change(who.trainer.id, { name: "Changé" })).rejects.toThrow();
@@ -530,7 +537,15 @@ describe("comments", () => {
         { message: "Merci.", side: "trainer", authorName: who.trainer.name },
       ]);
     }
-    expect((await list("trainer")).docs[0]).not.toHaveProperty("author");
+    // The name, never the manager's account or address.
+    const { docs } = await payload.find({
+      collection: "course-reviews",
+      where: { course: { equals: course } },
+      user: who.trainer,
+      overrideAccess: false,
+      depth: 1,
+    });
+    expect(JSON.stringify(docs)).not.toContain(who.manager.email);
     expect((await list("otherTrainer")).docs).toEqual([]);
     for (const name of ["editor", "associationManager", "learner"] as const) {
       await expect(list(name), name).rejects.toThrow();
