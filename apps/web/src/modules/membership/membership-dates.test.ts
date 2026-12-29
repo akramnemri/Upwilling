@@ -28,7 +28,7 @@ describe("periodEnd", () => {
   it("chains renewals without a gap or a lost day", () => {
     const first = periodEnd(new Date("2028-02-29T12:00:00Z"), 12);
     expect(formatLastDay(first)).toBe("28 février 2029");
-    expect(formatDay(first)).toBe("1 mars 2029");
+    expect(formatDay(first)).toBe("1er mars 2029");
     expect(formatLastDay(periodEnd(first, 12))).toBe("28 février 2030");
   });
 

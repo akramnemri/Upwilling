@@ -5,6 +5,7 @@ import { formatIban, type BankDetails } from "../bank-details";
  * nothing here is read again later. No Payload or Next.js import.
  */
 import { pdfAmount } from "../../../lib/pdf/pdf-text";
+import { withFirstOfMonth } from "../../../lib/french-date";
 
 export const INVOICE_KINDS = ["invoice", "credit_note"] as const;
 export type InvoiceKind = (typeof INVOICE_KINDS)[number];
@@ -89,7 +90,7 @@ export const dayToDate = (day: Day): Date => new Date(`${day}T12:00:00.000Z`);
 
 const FRENCH_DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", dateStyle: "long" });
 /** « 28 janvier 2027 » */
-export const formatDay = (day: Day): string => FRENCH_DAY.format(dayToDate(day));
+export const formatDay = (day: Day): string => withFirstOfMonth(FRENCH_DAY.format(dayToDate(day)));
 
 const EUROS = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 /** « 1 350,00 € »: always with cents on an invoice. */
