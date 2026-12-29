@@ -1,6 +1,5 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionBeforeDeleteHook, CollectionConfig } from "payload";
 
-import { superAdminField } from "../../core";
 import {
   managersAndTrainers,
   managersOnly,
@@ -12,6 +11,8 @@ import {
 import { trainersSaveDrafts } from "../draft-saves";
 import { academyOnly, assignTrainerAtOnce, ownCourse, refuseIfUsed } from "../hooks";
 import { publishParts } from "../publish-course";
+import { REVIEW_STATES } from "../review/definitions";
+import { rememberReviewRound, showReview, trainerChangesCourse } from "../review/hooks";
 import { ADMIN_GROUP, titleField } from "./fields";
 import { courseMarkdownEndpoint, courseMarkdownField } from "./markdown-fields";
 
@@ -19,6 +20,17 @@ const FOLLOWED_MESSAGE =
   "Des personnes ont ou ont eu accès à ce cours : il ne peut pas être supprimé. Dépubliez-le plutôt.";
 const NOT_EMPTY_MESSAGE =
   "Ce cours contient encore des modules ou des fichiers : supprimez-les d’abord, ou dépubliez le cours.";
+
+/** After the refusals: the review of a deleted course goes with it. */
+const deleteReviews: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({
+    collection: "course-reviews",
+    where: { course: { equals: id } },
+    depth: 0,
+    overrideAccess: true, // deleting the course was authorised
+    req,
+  });
+};
 
 /**
  * An online course of the academy (Task 8.1, AC-13): modules, which hold lessons. It is published as a whole
@@ -32,7 +44,7 @@ export const Courses: CollectionConfig = {
   admin: {
     group: ADMIN_GROUP,
     useAsTitle: "title",
-    defaultColumns: ["title", "training", "trainer", "_status", "updatedAt"],
+    defaultColumns: ["title", "training", "trainer", "reviewState", "_status", "updatedAt"],
     components: {
       edit: { PublishButton: "/modules/lms/components/PublishCourseButton#PublishCourseButton" },
     },
@@ -49,13 +61,15 @@ export const Courses: CollectionConfig = {
   },
   endpoints: [courseMarkdownEndpoint],
   hooks: {
-    beforeOperation: [trainersSaveDrafts],
-    beforeValidate: [academyOnly, ownCourse],
+    beforeOperation: [trainersSaveDrafts, rememberReviewRound],
+    beforeValidate: [academyOnly, ownCourse, trainerChangesCourse],
     afterChange: [assignTrainerAtOnce, publishParts],
+    afterRead: [showReview],
     beforeDelete: [
       refuseIfUsed("modules", "course", NOT_EMPTY_MESSAGE),
       refuseIfUsed("course-files", "course", NOT_EMPTY_MESSAGE),
       refuseIfUsed("enrollments", "course", FOLLOWED_MESSAGE),
+      deleteReviews,
     ],
   },
   fields: [
@@ -80,6 +94,36 @@ export const Courses: CollectionConfig = {
     },
     courseMarkdownField,
     {
+      name: "review",
+      type: "ui",
+      admin: {
+        components: { Field: "/modules/lms/components/CourseReviewPanel#CourseReviewPanel" },
+        disableListColumn: true,
+      },
+    },
+    {
+      // Worked out when read, from the steps of the review (review/hooks.ts, `showReview`).
+      name: "reviewState",
+      label: "Relecture",
+      type: "select",
+      virtual: true,
+      options: [...REVIEW_STATES],
+      access: { create: () => false, update: () => false },
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        description: "Où en est le cours entre la préparation et la publication.",
+      },
+    },
+    {
+      // The last step this screen knows. The publication sends it back (PublishCourseButton).
+      name: "reviewRound",
+      type: "number",
+      virtual: true,
+      access: { create: () => false, update: () => false },
+      admin: { hidden: true },
+    },
+    {
       name: "training",
       label: "Formation du catalogue",
       type: "relationship",
@@ -100,16 +144,16 @@ export const Courses: CollectionConfig = {
       relationTo: "users",
       index: true,
       filterOptions: { roles: { contains: "trainer" } },
-      // Payload would look the account up with the rights of whoever publishes: managers may not read accounts, so
-      // they could not publish. Another kind of account gains nothing here: the access rules ask for the trainer role.
+      // Payload would look the account up with the rights of whoever publishes: managers read trainers only, so an account
+      // that lost the role would block them. Another kind of account gains nothing here: the access rules ask for the role.
       validate: (): true => true,
-      // Only a super admin reads the list of accounts (core `users`); a trainer's own courses are filled in for them.
-      access: { create: superAdminField, update: superAdminField },
+      // A trainer's own courses are filled in for them.
+      access: { create: managersOnlyField, update: managersOnlyField },
       admin: {
         position: "sidebar",
         allowCreate: false,
         description:
-          "Le compte qui prépare ce cours. Attribué par un super administrateur, avec effet immédiat.",
+          "Le compte qui prépare ce cours. Choisi par l’académie, avec effet immédiat. Pour en ajouter un : « Utilisateurs ».",
       },
     },
   ],

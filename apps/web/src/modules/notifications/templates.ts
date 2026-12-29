@@ -14,6 +14,7 @@ export const EMAIL_TEMPLATES = [
   "contactReceived",
   "volunteerReceived",
   "inCompanyRequestReceived",
+  "trainerAccountCreated",
 ] as const;
 export type EmailTemplate = (typeof EMAIL_TEMPLATES)[number];
 
@@ -22,6 +23,7 @@ export const LINK_TEMPLATES: readonly EmailTemplate[] = [
   "verifyEmail",
   "accountExists",
   "resetPassword",
+  "trainerAccountCreated",
 ];
 
 export type TemplateParams = {
@@ -133,6 +135,16 @@ export function contentFor(
         outro: [
           "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.",
         ],
+      };
+    case "trainerAccountCreated":
+      return {
+        subject: `Votre compte de formation — ${siteName}`,
+        intro: [
+          `${siteName} vous a créé un compte pour préparer vos cours en ligne.`,
+          "Choisissez d'abord votre mot de passe : ouvrez le lien ci-dessous et indiquez cette adresse e-mail. Vous recevrez un second message.",
+        ],
+        link: { label: "Choisir mon mot de passe", url: requireLink(template, url) },
+        outro: ["Si ce message ne vous concerne pas, ignorez-le."],
       };
     case "contactReceived":
       return received("Nouvelle demande de contact", siteName, reference);

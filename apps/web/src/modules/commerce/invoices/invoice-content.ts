@@ -4,6 +4,7 @@ import { formatIban, type BankDetails } from "../bank-details";
  * What an invoice or a credit note says (Task 7.4, ADR-037). These facts are saved with the document when it is issued:
  * nothing here is read again later. No Payload or Next.js import.
  */
+import { pdfAmount } from "../../../lib/pdf/pdf-text";
 
 export const INVOICE_KINDS = ["invoice", "credit_note"] as const;
 export type InvoiceKind = (typeof INVOICE_KINDS)[number];
@@ -91,9 +92,8 @@ const FRENCH_DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", dateStyle
 export const formatDay = (day: Day): string => FRENCH_DAY.format(dayToDate(day));
 
 const EUROS = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
-/** « 1 350,00 € »: always with cents on an invoice. The PDF font has no narrow space, so an ordinary no-break one is used. */
-export const formatAmount = (cents: number): string =>
-  EUROS.format(cents / 100).replaceAll("\u202f", "\u00a0");
+/** « 1 350,00 € »: always with cents on an invoice. */
+export const formatAmount = (cents: number): string => pdfAmount(EUROS.format(cents / 100));
 
 type Fact = { readonly label: string; readonly value: string };
 
