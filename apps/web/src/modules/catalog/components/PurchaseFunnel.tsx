@@ -163,7 +163,7 @@ function pageViewsText(views: number | null, oneTraining: boolean): string {
 }
 
 function FunnelTables({
-  figures: { steps, unpaid, paid, refunds, byTraining },
+  figures: { steps, transfers, unpaid, paid, refunds, byTraining },
   trainings,
   month,
 }: Readonly<{ figures: Figures; trainings: readonly FunnelTraining[]; month: string }>) {
@@ -202,6 +202,12 @@ function FunnelTables({
         Un formulaire ouvert plusieurs fois le même jour, par la même personne et pour la même
         session, compte une seule fois.
       </p>
+      {transfers > 0 && (
+        <p>
+          Parmi les commandes passées, {orders(transfers)} par virement : sans page de paiement,
+          donc hors de l’étape 3. Un virement encore attendu n’est pas compté comme perdu.
+        </p>
+      )}
       {unpaid.total > 0 && (
         <Table
           title="Pourquoi des commandes n’ont pas été payées"

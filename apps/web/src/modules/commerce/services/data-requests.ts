@@ -69,20 +69,25 @@ export async function anonymizeOrders(
 }
 
 /**
- * Erases the people of the orders of one kind (`referencePrefix`) created before `before` and never paid: refused or
- * abandoned. System operation of the worker, on every site. An order still waiting for its payment is left alone and counted in
+ * Erases the people of the orders of one kind (`referencePrefix`) never paid and older than `before` (counted from their creation,
+ * or from their last change with `since`): refused or
+ * abandoned. System operation of the worker, on every site. An order still waiting for its payment is left alone and named in
  * `undecided`. One transaction per order, so a failure on one does not hold back the others.
  */
 export async function eraseUnpaidCustomers(
   payload: Payload,
-  { referencePrefix, before }: { referencePrefix: string; before: Date },
-): Promise<{ erased: number; undecided: number }> {
+  {
+    referencePrefix,
+    before,
+    since = "createdAt",
+  }: { referencePrefix: string; before: Date; since?: "createdAt" | "updatedAt" },
+): Promise<{ erased: number; undecided: string[] }> {
   const { docs } = await payload.find({
     collection: "orders",
     where: {
       and: [
         { reference: { contains: referencePrefix } },
-        { createdAt: { less_than: before.toISOString() } },
+        { [since]: { less_than: before.toISOString() } },
         { status: { not_equals: "paid" } },
         // Already erased otherwise.
         { customerEmail: { exists: true } },
@@ -94,14 +99,14 @@ export async function eraseUnpaidCustomers(
     overrideAccess: true,
   });
   let erased = 0;
-  let undecided = 0;
+  const undecided: string[] = [];
   const failures: unknown[] = [];
   for (const { reference, status, tenant } of docs) {
     if (!reference.startsWith(referencePrefix) || typeof tenant !== "number") {
       continue;
     }
     if (!NEVER_PAID.includes(status)) {
-      undecided += 1;
+      undecided.push(reference);
       continue;
     }
     try {

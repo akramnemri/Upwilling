@@ -56,9 +56,9 @@ Built. They replace the three `order_*` names first reserved here, which were ne
 | Event | Sent when | From | Allowed properties | Question it answers |
 |---|---|---|---|---|
 | `order_form_opened` | A buyer is shown the form (once per buyer, session and day) | Server | `training`, `session` | How many think of ordering? |
-| `order_placed` | The order and its seats are saved | Server | `training`, `session`, `seats`, `reduced` | How many order? |
+| `order_placed` | The order and its seats are saved | Server | `training`, `session`, `seats`, `payment`, `reduced` | How many order? |
 | `order_payment_opened` | The payment page is open for the first time | Server | same | Does the payment page work? |
-| `order_paid` | The payment is recorded and the seats confirmed | Server | `training`, `session`, `seats`, `reduction` | How many finish? |
+| `order_paid` | The payment is recorded and the seats confirmed | Server | `training`, `session`, `seats`, `payment`, `reduction` | How many finish? |
 | `order_cancelled` | The order ends without a payment | Server | as `order_placed`, and `reason` | Where do we lose buyers, and why? |
 | `order_to_refund` | Money must be given back | Server | as `order_paid`, and `reason` | How often do we fail a buyer who paid? |
 

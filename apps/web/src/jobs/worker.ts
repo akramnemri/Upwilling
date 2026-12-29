@@ -12,6 +12,7 @@ import { deleteOldEvents } from "../modules/analytics/services/retention";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
 import { queueMissingCompanyInvoices } from "../modules/catalog/services/company-invoices";
 import { eraseUnpaidCompanyOrders } from "../modules/catalog/services/company-order-data";
+import { remindAwaitedTransfers } from "../modules/catalog/services/company-transfers";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
 import {
@@ -120,6 +121,7 @@ async function main(): Promise<void> {
       { name: "old-page-counters", run: deleteOldPageCounters },
       { name: "ended-memberships", run: expireMemberships },
       { name: "unpaid-donors", run: eraseUnpaidDonors },
+      { name: "awaited-transfers", run: remindAwaitedTransfers },
       { name: "unpaid-company-orders", run: eraseUnpaidCompanyOrders },
       { name: "ended-enrollments", run: closeEndedEnrollments },
       { name: "unused-enrollments", run: eraseUnusedEnrollments },

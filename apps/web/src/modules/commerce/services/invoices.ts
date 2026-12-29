@@ -10,10 +10,12 @@ import {
   parisDay,
   totalOf,
   type Correction,
+  type Day,
   type InvoiceContent,
   type InvoiceFacts,
   type InvoiceKind,
 } from "../invoices/invoice-content";
+import type { BankDetails } from "../bank-details";
 import type { InvoicingSite, InvoicingTool, IssuedDocument } from "./invoicing-tool";
 import { invoicingToolFor } from "./site-invoicing-tool";
 import { inTransaction, transactionSql } from "./transaction";
@@ -91,6 +93,10 @@ async function register(
   return saved;
 }
 
+/** Whether the order has its invoice already: nothing else has to be worked out then. */
+export const hasInvoice = async (req: PayloadRequest, order: Pick<Order, "id">): Promise<boolean> =>
+  (await findDocument(req, order, "invoice")) !== null;
+
 /** `order` is what `lockOrder` returned in this same transaction: two jobs of one order go one after the other. */
 type Issue = { site: InvoicingSite; order: Order; tool?: InvoicingTool };
 
@@ -122,6 +128,38 @@ export async function issueInvoice(
 }
 
 /**
+ * Notes that an invoice issued before its payment is paid (Task 7.3), once. Nothing to do for one that says so already, or that a
+ * credit note has cancelled: that money is owed back.
+ */
+export async function noteInvoicePaid(
+  req: PayloadRequest,
+  { site, order, tool }: Issue,
+  paidOn: Day,
+): Promise<void> {
+  const invoice = await findDocument(req, order, "invoice");
+  if (
+    invoice === null ||
+    invoice.paidOn ||
+    (await findDocument(req, order, "credit_note")) !== null
+  ) {
+    return;
+  }
+  await (tool ?? (await invoicingToolFor(req, site))).markPaid(req, {
+    site,
+    number: invoice.number,
+    paidOn,
+  });
+  await req.payload.update({
+    collection: "invoices",
+    id: invoice.id,
+    data: { paidOn: dayToDate(paidOn).toISOString() },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+}
+
+/**
  * Cancels the order's invoice by a credit note of the same amount. Null when there is no invoice to cancel, or when it is
  * cancelled already. The credit note says what the invoice said, whatever has changed since.
  */
@@ -142,7 +180,7 @@ export async function issueCreditNote(
     corrects: _corrects,
     ...facts
   } = invoice.content as unknown as InvoiceContent;
-  const correction = { number, issuedOn, reason };
+  const correction = { number, issuedOn, reason, ...(invoice.paidOn ? {} : { unpaid: true }) };
   const chosen = tool ?? (await invoicingToolFor(req, site));
   const issued = await chosen.issueCreditNote(req, {
     site,
@@ -154,6 +192,13 @@ export async function issueCreditNote(
   return register(req, site, order, accountId ?? null, facts, issued, { invoice, correction });
 }
 
+export type EmailedInvoice = Pick<Invoice, "kind" | "number" | "specimen" | "orderReference"> & {
+  /** Money already received for it (on a credit note: to give back), or not. */
+  paid: boolean;
+  to: string;
+  attachment: { filename: string; content: Buffer; contentType: string };
+};
+
 /**
  * Hands a document to `send`, once: `emailedAt` is saved as soon as `send` returns. Its row is held meanwhile, so that the
  * same job queued twice cannot send twice; only a crash between the two could. Returns whether it was sent.
@@ -161,13 +206,7 @@ export async function issueCreditNote(
 export async function emailInvoice(
   payload: Payload,
   invoiceId: number,
-  send: (
-    req: PayloadRequest,
-    invoice: Pick<Invoice, "kind" | "number" | "specimen" | "orderReference"> & {
-      to: string;
-      attachment: { filename: string; content: Buffer; contentType: string };
-    },
-  ) => Promise<void>,
+  send: (req: PayloadRequest, invoice: EmailedInvoice) => Promise<void>,
 ): Promise<boolean> {
   return inTransaction(payload, async (req) => {
     const free = await transactionSql(
@@ -191,8 +230,10 @@ export async function emailInvoice(
       return false;
     }
     const { kind, number, specimen, orderReference } = invoice;
+    const { corrects } = invoice.content as unknown as InvoiceContent;
     await send(req, {
       kind,
+      paid: corrects === null ? Boolean(invoice.paidOn) : corrects.unpaid !== true,
       number,
       specimen,
       orderReference,
@@ -234,6 +275,35 @@ export async function findInvoicesOfOrder(
     overrideAccess: false,
   });
   return docs.map(({ id, kind, number }) => ({ id, kind, number }));
+}
+
+export type TransferInstructions = { readonly invoiceNumber: string; readonly bank: BankDetails };
+
+/**
+ * Where to send the money of an order, as its invoice says, so that the page and the PDF never differ. Null before the invoice is
+ * there, and for whoever may not read it.
+ */
+export async function findTransferInstructions(
+  payload: Payload,
+  user: TypedUser,
+  orderReference: string,
+): Promise<TransferInstructions | null> {
+  const { docs } = await payload.find({
+    collection: "invoices",
+    where: {
+      and: [{ orderReference: { equals: orderReference } }, { kind: { equals: "invoice" } }],
+    },
+    select: { number: true, content: true },
+    depth: 0,
+    limit: 1,
+    user,
+    overrideAccess: false,
+  });
+  const invoice = docs[0];
+  const { bank } = (invoice?.content ?? {}) as unknown as Partial<InvoiceContent>;
+  return invoice === undefined || bank === undefined
+    ? null
+    : { invoiceNumber: invoice.number, bank };
 }
 
 /** The PDF, for its buyer, the managers of its site and super admins. The access rule decides, at every download. */

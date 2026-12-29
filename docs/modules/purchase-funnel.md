@@ -20,7 +20,7 @@ everyone else. One month (this one and the twelve before), all trainings or one.
 | `order_cancelled` | `reason`: `given_up` (the buyer), `expired` (not paid in time), `session_cancelled` (the academy) | Change of state |
 | `order_to_refund` | `reason`: `seats_lost` (paid too late), `paid_after_cancellation`, `session_cancelled` | Change of state |
 
-Properties: `training` and `session` (ids of the catalogue), `seats`, then `reduced` (yes or no) before the payment, or `reduction`
+Properties: `training` and `session` (ids of the catalogue), `seats`, `payment` (`card` or `transfer`; none means `card`), then `reduced` (yes or no) before the payment, or `reduction`
 (`none`, `code`, `member`, `group`) after it. Never a buyer, a company, an order, a code, an amount or a time.
 
 **The day of an order's events is the day it was placed**, also for a refund weeks later.
@@ -29,6 +29,8 @@ Properties: `training` and `session` (ids of the catalogue), `seats`, then `redu
 
 - **Lost** = the step before minus this one, never below zero.
 - **Not paid** = placed minus paid. Each reason comes from an event; what is left is still waiting, or its end was not counted.
+- **Transfers** (Task 7.3) have no payment page: they are left out of that step and its loss, and one line says how many there are. At
+  the last step they are lost only once their order has ended. A manager who ends one counts as « Pas payée à temps ».
 - An order paid too late is « à rembourser », not « payée ».
 - **Page views** come from the page counters, rounded, and are not a step. Renaming a training's address starts them again.
 

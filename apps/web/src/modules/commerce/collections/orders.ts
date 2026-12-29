@@ -9,8 +9,8 @@ export const wholeCents: NumberFieldSingleValidation = (value) =>
   "Montant invalide : nombre entier de centimes attendu.";
 
 /**
- * One order paid online on one site. What it sells (a membership, a donation, a training) is added by the task that
- * sells it; the payment core only knows lines and a total.
+ * One order of one site, paid online or, for companies, by transfer (Task 7.3). What it sells (a membership, a donation, a
+ * training) is added by the task that sells it; the payment core only knows lines and a total.
  */
 export const Orders: CollectionConfig = {
   slug: "orders",
@@ -22,7 +22,8 @@ export const Orders: CollectionConfig = {
     group: COMMERCE_GROUP,
     useAsTitle: "reference",
     defaultColumns: ["reference", "status", "totalCents", "createdAt"],
-    description: "L’état d’une commande change seulement quand Stripe confirme le paiement.",
+    description:
+      "L’état d’une commande change seulement quand Stripe confirme le paiement, ou quand un responsable enregistre un virement (« Catalogue » → « Commandes d’entreprises »).",
   },
   fields: [
     // Chosen by the server for one submission of the order form: a double click creates one order.

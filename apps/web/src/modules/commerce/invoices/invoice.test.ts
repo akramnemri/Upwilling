@@ -85,9 +85,35 @@ describe("the invoice's content", () => {
     const due = invoice({ settlement: { status: "due", dueOn: "2027-01-28" } });
     expect(left(due)).toBe("1 212,99 €");
     expect(invoiceText(due).facts).toContainEqual({
-      label: "À payer avant le",
+      label: "À payer au plus tard le",
       value: "28 janvier 2027",
     });
+  });
+
+  it("says where to send a transfer, only while it is due (Task 7.3)", () => {
+    const bank = { holder: "Académie Exemple", iban: `FR76${"0".repeat(23)}`, bic: "TESTFRPP" };
+    const labels = (content: InvoiceContent) =>
+      invoiceText(content).facts.map(({ label }) => label);
+    const due = invoice({ settlement: { status: "due", dueOn: "2027-01-28" }, bank });
+    expect(invoiceText(due).facts).toContainEqual({
+      label: "Référence à indiquer",
+      value: "SPECIMEN-000001",
+    });
+    expect(labels(due)).toContain("IBAN");
+    expect(labels(invoice({ bank }))).not.toContain("IBAN");
+    const cancelled = invoiceText({
+      ...creditNote(),
+      settlement: due.settlement,
+      bank,
+      corrects: {
+        number: "SPECIMEN-000001",
+        issuedOn: "2026-12-29",
+        reason: "commande annulée avant son paiement",
+        unpaid: true,
+      },
+    });
+    expect(cancelled.facts.map(({ label }) => label)).not.toContain("IBAN");
+    expect(cancelled.totals.at(-1)?.value.replace(/\s/gu, " ")).toBe("0,00 €");
   });
 
   it("keeps specimens and real documents in two series", () => {

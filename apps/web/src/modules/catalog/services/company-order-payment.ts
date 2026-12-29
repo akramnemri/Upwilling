@@ -8,8 +8,8 @@ import { confirmCompanySeats, lockSession, releaseCompanySeats } from "./seats";
 
 export type ConfirmedSeats = { companyOrderId: number; tenantId: number; sessionId: number };
 /**
- * Told when a company's seats are paid and confirmed, once, in the same transaction. For M8: open the training's online course
- * to the participants. None today; the configuration lists them (payload.config.ts).
+ * Told when a company's seats are paid and confirmed, once, in the same transaction. The configuration lists the
+ * handlers (payload.config.ts).
  */
 export type ConfirmedSeatsHandler = (req: PayloadRequest, seats: ConfirmedSeats) => Promise<void>;
 
@@ -32,10 +32,12 @@ async function findByOrder(
 }
 
 /**
- * Confirms the seats of a paid order, or frees those of an unpaid one (Task 7.1). Called by the payment job for every order whose
- * status changes, in its transaction and with the order locked; registered in payload.config.ts. Runs as the system.
+ * Confirms the seats of a paid order, or frees those of an unpaid one (Task 7.1). Called by the payment job, and by a
+ * manager who records a transfer (company-transfers.ts), for every order whose status changes, in its transaction and with
+ * the order locked; registered in payload.config.ts. Runs as the system.
  *
- * Paid without its seats (their deadline passed, the buyer or the academy cancelled): « à rembourser », saved with the payment.
+ * Paid without its seats (their deadline passed, the buyer or the academy cancelled): « à rembourser », saved with the
+ * payment.
  */
 export const applyOrderToCompanySeats =
   (handlers: readonly ConfirmedSeatsHandler[]): OrderStatusHandler =>

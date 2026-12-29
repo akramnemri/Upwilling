@@ -2,18 +2,22 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest } from "payload";
 
 import type { CompanyOrder, Invoice, PublicSession } from "../../../payload-types";
+import { parisDay, type BankDetails } from "../../commerce";
 import {
+  closeUnpaidOrder,
   findLegalSettings,
+  hasInvoice,
   inTransaction,
   issueCreditNote,
   issueInvoice,
   lockOrder,
-  parisDay,
+  noteInvoicePaid,
   transactionSql,
   type InvoiceFacts,
   type InvoicingTool,
 } from "../../commerce/server";
-import { legalIdentity } from "../../core";
+import { getEnv } from "../../../lib/env";
+import { legalIdentity, missingLegalValue } from "../../core";
 import { vatNoteOf } from "../company-orders/amounts";
 import { CATALOG_SITE } from "../definitions";
 import { formatSessionDates } from "../sessions/session-dates";
@@ -21,20 +25,70 @@ import { queueCompanyInvoice, queueCompanyInvoiceEmail } from "../tasks/queue-co
 import { readCompanyOrder } from "./company-order-state";
 
 /**
- * Invoices and credit notes of the company orders (Task 7.4, ADR-037). Worker only, as the system. This file knows what an order
- * says on an invoice; numbers, files and the register belong to commerce.
+ * Invoices and credit notes of the company orders (Tasks 7.4 and 7.3, ADR-037 and ADR-042). Worker only, as the system. This
+ * file knows what an order says on an invoice; numbers, files and the register belong to commerce.
  */
 
 /** A title has no limit; a row of the invoice must fit on a page. */
 const MAX_TITLE = 300;
-/** Printed on credit notes. The only way a paid order with an invoice is undone today. */
-const CANCELLED_SESSION = "session annulée par l’académie";
+
+/** Printed on credit notes: why the invoice is cancelled. */
+async function creditReason(req: PayloadRequest, order: CompanyOrder): Promise<string> {
+  const session = await req.payload.findByID({
+    collection: "public-sessions",
+    id: typeof order.session === "object" ? order.session.id : order.session,
+    select: { status: true },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  if (session.status === "cancelled") {
+    return "session annulée par l’académie";
+  }
+  return order.status === "cancelled"
+    ? "commande annulée avant son paiement"
+    : "paiement reçu quand les places n’étaient plus réservées";
+}
+
+/** Outside production a missing detail is a visible placeholder. In production, transfers are closed without them. */
+function bankOnInvoice(bank: BankDetails | null): BankDetails {
+  if (bank === null && getEnv().DEPLOY_ENV === "production") {
+    throw new Error("no invoice to pay by transfer without the academy's bank details");
+  }
+  return (
+    bank ?? {
+      holder: missingLegalValue("titulaire du compte"),
+      iban: missingLegalValue("IBAN"),
+      bic: missingLegalValue("BIC"),
+    }
+  );
+}
+
+function settlementOf(
+  order: CompanyOrder,
+  paidAt: Date | null,
+  bank: BankDetails | null,
+): Pick<InvoiceFacts, "settlement" | "bank"> {
+  if (paidAt !== null) {
+    const means =
+      order.paymentMethod === "transfer" ? "par virement bancaire" : "par carte bancaire, en ligne";
+    return { settlement: { status: "paid", paidOn: parisDay(paidAt), means } };
+  }
+  if (!order.dueOn) {
+    throw new Error(`company order ${order.id} is to be paid by transfer without a due day`);
+  }
+  return {
+    settlement: { status: "due", dueOn: parisDay(new Date(order.dueOn)) },
+    bank: bankOnInvoice(bank),
+  };
+}
 
 async function invoiceFacts(
   req: PayloadRequest,
   tenantId: number,
   order: CompanyOrder,
-  paidAt: Date,
+  /** Null for an invoice to pay by transfer. */
+  paidAt: Date | null,
 ): Promise<InvoiceFacts> {
   const system = { depth: 0, overrideAccess: true, req } as const;
   const { companyName, billingAddress, siren, orderReference } = order;
@@ -83,19 +137,19 @@ async function invoiceFacts(
           ]),
     ],
     vatMention: vatNoteOf(settings),
-    settlement: {
-      status: "paid",
-      paidOn: parisDay(paidAt),
-      means: "par carte bancaire, en ligne",
-    },
+    ...settlementOf(order, paidAt, settings.bank),
     orderReference,
+    ...(order.purchaseOrderNumber ? { purchaseOrderNumber: order.purchaseOrderNumber } : {}),
   };
 }
 
 /**
- * Gives an order the document its state calls for: an invoice once confirmed, a credit note once to refund. Running it again, or
- * several times at once, changes nothing. An order undone before its invoice was made gets neither. Number, document and email
+ * Gives an order the document its state calls for: an invoice once confirmed, or at once when it is paid by transfer, whose
+ * payment is noted later; a credit note once to refund, or when nobody paid the transfer. Running it again, or several times at
+ * once, changes nothing. An order undone before its invoice was made gets neither. Number, document and email
  * job are saved together or not at all, so a failure leaves no gap in the numbers. Returns what was issued.
+ *
+ * It also closes commerce's order of a transfer that will not come: whoever ends one holds its session, and may not lock an order.
  *
  * Locks: commerce's order, then the company's, as everywhere, then the numbers. The session is not needed: whoever changes the
  * state of the order writes its row, and waits for us.
@@ -123,19 +177,39 @@ export async function settleCompanyInvoice(
       order,
       ...(tool === undefined ? {} : { tool }),
     };
+    if (companyOrder === null) {
+      throw new Error(`company order ${companyOrderId} disappeared`);
+    }
+    const { status } = companyOrder;
+    const byTransfer = companyOrder.paymentMethod === "transfer";
+    const paidAt = order.status === "paid" && order.paidAt ? new Date(order.paidAt) : null;
     let issued: Invoice | null = null;
-    if (companyOrder?.status === "confirmed") {
-      if (order.status !== "paid" || !order.paidAt) {
-        throw new Error(`company order ${companyOrderId} is confirmed without a payment`);
+    if (status === "confirmed" && paidAt === null) {
+      throw new Error(`company order ${companyOrderId} is confirmed without a payment`);
+    }
+    if (status === "confirmed" || (status === "pending_payment" && byTransfer)) {
+      if (!(await hasInvoice(req, order))) {
+        const { buyer } = companyOrder;
+        issued = await issueInvoice(req, {
+          ...document,
+          facts: await invoiceFacts(req, tenantId, companyOrder, paidAt),
+          accountId: (typeof buyer === "object" ? buyer?.id : buyer) ?? null,
+        });
+      } else if (paidAt !== null) {
+        await noteInvoicePaid(req, document, parisDay(paidAt));
       }
-      const { buyer } = companyOrder;
-      issued = await issueInvoice(req, {
+    } else if (status === "to_refund" || (status === "cancelled" && byTransfer)) {
+      if (paidAt !== null) {
+        // Before the credit note, which says whether there is money to give back.
+        await noteInvoicePaid(req, document, parisDay(paidAt));
+      }
+      issued = await issueCreditNote(req, {
         ...document,
-        facts: await invoiceFacts(req, tenantId, companyOrder, new Date(order.paidAt)),
-        accountId: (typeof buyer === "object" ? buyer?.id : buyer) ?? null,
+        reason: await creditReason(req, companyOrder),
       });
-    } else if (companyOrder?.status === "to_refund") {
-      issued = await issueCreditNote(req, { ...document, reason: CANCELLED_SESSION });
+      if (status === "cancelled") {
+        await closeUnpaidOrder(req, order);
+      }
     }
     if (issued === null) {
       return null;
@@ -152,8 +226,8 @@ const LATE_MS = HOUR_MS;
 const EMAIL_ATTEMPTS_MS = 7 * 24 * HOUR_MS;
 
 /**
- * Worker, daily: queues again the invoices, credit notes and emails whose job failed for good, for example during a long outage.
- * Also gives an invoice to the orders paid before invoices existed. Returns how many were queued.
+ * Worker, daily: queues again the invoices, payments to note, credit notes and emails whose job failed for good, for example
+ * during a long outage. Also gives an invoice to the orders paid before invoices existed. Returns how many were queued.
  */
 export async function queueMissingCompanyInvoices(
   payload: Payload,
@@ -167,9 +241,13 @@ export async function queueMissingCompanyInvoices(
       SELECT c."id" FROM "company_orders" c
       LEFT JOIN "invoices" i ON i."order_reference" = c."order_reference" AND i."kind" = 'invoice'
       LEFT JOIN "invoices" n ON n."order_reference" = c."order_reference" AND n."kind" = 'credit_note'
+      LEFT JOIN "orders" o ON o."reference" = c."order_reference"
       WHERE c."updated_at" < ${before(LATE_MS)}
-        AND ((c."status" = 'confirmed' AND i."id" IS NULL)
-          OR (c."status" = 'to_refund' AND i."id" IS NOT NULL AND n."id" IS NULL))
+        AND ((c."status" = 'confirmed' AND (i."id" IS NULL OR i."paid_on" IS NULL))
+          OR (c."status" = 'pending_payment' AND c."payment_method" = 'transfer' AND i."id" IS NULL)
+          OR (c."status" IN ('to_refund', 'cancelled') AND i."id" IS NOT NULL AND n."id" IS NULL)
+          OR (c."status" = 'cancelled' AND c."payment_method" = 'transfer'
+            AND o."status" = 'awaiting_payment'))
       ORDER BY c."id"`);
     const notEmailed = await ids(sql`
       SELECT i."id" FROM "invoices" i

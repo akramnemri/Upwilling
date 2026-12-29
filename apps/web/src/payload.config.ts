@@ -19,6 +19,7 @@ import {
   companyInvoiceTask,
   companyOrderNoticeTask,
   CompanyOrders,
+  companyTransferEndpoints,
   ownCompanyOrdersOnAnySite,
   ownReservationsOnAnySite,
   PromoCodes,
@@ -125,6 +126,9 @@ function authOptions(
   return collection.auth;
 }
 
+// A company's seats once paid, by card or by transfer, then the online courses of the training (Task 8.2).
+const applyToCompanySeats = applyOrderToCompanySeats([inviteParticipants]);
+
 const config = buildConfig({
   secret: settings.secret,
   // ADR-006, Task 3.4d: a cookie-authenticated request counts only from our own addresses (or, without an Origin
@@ -192,6 +196,7 @@ const config = buildConfig({
     // The catalogue does not know the online courses: what an undone order gave is taken back here (Task 8.2).
     {
       ...CompanyOrders,
+      endpoints: companyTransferEndpoints([applyToCompanySeats]),
       hooks: {
         ...CompanyOrders.hooks,
         afterChange: [...(CompanyOrders.hooks?.afterChange ?? []), withdrawWithOrder],
@@ -261,12 +266,7 @@ const config = buildConfig({
       revalidateTask,
       seatNotificationTask,
       // What each kind of order gives once paid: commerce does not know what it sells.
-      processStripeEventTask([
-        applyOrderToMembership,
-        applyOrderToDonation,
-        // The paid seats, then the online courses of the training (Task 8.2).
-        applyOrderToCompanySeats([inviteParticipants]),
-      ]),
+      processStripeEventTask([applyOrderToMembership, applyOrderToDonation, applyToCompanySeats]),
       companyOrderNoticeTask,
       companyInvoiceTask,
       companyInvoiceEmailTask,

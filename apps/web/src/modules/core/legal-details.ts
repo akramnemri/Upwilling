@@ -56,13 +56,13 @@ export const missingInvoiceDetails = (legal: SiteSetting["legal"]): string[] =>
  * `companyOrdersOpen`).
  */
 export function checkPaymentSwitch(
-  what: "les adhésions" | "les dons" | "les commandes d’entreprises",
+  what: "les adhésions" | "les dons" | "les commandes d’entreprises" | "les paiements par virement",
   isOn: unknown,
   legal: SiteSetting["legal"],
   deployEnv: string,
 ): true | string {
   const [documents, missingFor] =
-    what === "les commandes d’entreprises"
+    what === "les commandes d’entreprises" || what === "les paiements par virement"
       ? ([
           "les factures, qui ne peuvent plus changer une fois émises",
           missingInvoiceDetails,

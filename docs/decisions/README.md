@@ -47,3 +47,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [039](ADR-039-trainer-workflow.md) | Trainer workflow: a course is frozen while it is reviewed, and published as reviewed | Accepted provisionally (amends 006 and 033; PO to confirm) |
 | [040](ADR-040-purchase-funnel.md) | Purchase funnel: events of our server, nobody followed | Accepted provisionally (completes 028; PO to confirm) |
 | [041](ADR-041-course-markdown.md) | Markdown of the online courses: standard files, checked before they replace a lesson | Accepted provisionally (completes 009; PO to confirm) |
+| [042](ADR-042-bank-transfers.md) | Bank transfers: an invoice to pay, seats kept for a while, money recorded by hand | Accepted provisionally (PO and accountant to confirm; completes 032 and 037) |

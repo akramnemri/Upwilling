@@ -661,7 +661,7 @@ describe("an issued document is final", () => {
     );
     expect(issued).toMatchObject({ paidOn: null, dueOn: "2027-01-28T12:00:00.000Z" });
     const text = await textOf(at(await invoices(), 0));
-    expect(text).toContain("À payer avant le : 28 janvier 2027");
+    expect(text).toContain("À payer au plus tard le : 28 janvier 2027");
     expect(text).toContain("BC-TEST-1");
     await execute(sql`UPDATE "invoices" SET "paid_on" = '2027-01-10T12:00:00Z'`);
     await expect(

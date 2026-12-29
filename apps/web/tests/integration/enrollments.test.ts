@@ -895,6 +895,7 @@ describe("a company's order", () => {
       collection: "company-orders",
       data: {
         status: "pending_payment",
+        paymentMethod: "card",
         session: session.id,
         trainingTitle: "Formation",
         seats: emails.length,

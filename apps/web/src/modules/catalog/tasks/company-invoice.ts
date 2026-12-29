@@ -1,6 +1,7 @@
 import type { Payload, TaskConfig } from "payload";
 
 import { getEnv } from "../../../lib/env";
+import { parisDay } from "../../commerce";
 import { emailInvoice } from "../../commerce/server";
 import { siteUrl } from "../../core/payload";
 import { sendSiteEmail } from "../../notifications";
@@ -10,7 +11,7 @@ import { settleCompanyInvoice } from "../services/company-invoices";
 import { companyInvoiceEmail } from "./company-invoice-email";
 import { COMPANY_INVOICE_EMAIL_TASK, COMPANY_INVOICE_TASK } from "./queue-company-invoice";
 
-/** Worker: the invoice of an order that was just confirmed, or the credit note of one to refund (ADR-037). */
+/** Worker: the invoice, its payment or the credit note that the state of an order calls for (ADR-037, ADR-042). */
 export const companyInvoiceTask: TaskConfig<"companyInvoice"> = {
   slug: COMPANY_INVOICE_TASK,
   label: "Émettre une facture ou un avoir",
@@ -27,7 +28,7 @@ const sendCompanyInvoice = (payload: Payload, invoiceId: number): Promise<boolea
     const { docs } = await payload.find({
       collection: "company-orders",
       where: { orderReference: { equals: invoice.orderReference } },
-      select: { orderReference: true },
+      select: { status: true, dueOn: true, heldUntil: true },
       depth: 0,
       limit: 1,
       overrideAccess: true,
@@ -45,6 +46,14 @@ const sendCompanyInvoice = (payload: Payload, invoiceId: number): Promise<boolea
           number: invoice.number,
           specimen: invoice.specimen,
           orderReference: invoice.orderReference,
+          paid: invoice.paid,
+          transfer:
+            order?.status === "pending_payment" && order.dueOn && order.heldUntil
+              ? {
+                  dueOn: parisDay(new Date(order.dueOn)),
+                  heldUntil: parisDay(new Date(order.heldUntil)),
+                }
+              : null,
           url: `${siteUrl(CATALOG_SITE, getEnv())}${order === undefined ? COMPANY_ORDERS_PATH : companyOrderHref(order.id)}`,
         }),
       attachments: [invoice.attachment],

@@ -1,12 +1,14 @@
 import { z } from "zod";
 
 import {
+  type AskedPayment,
   type CompanyOrderErrors,
   type CompanyOrderField,
   type CompanyOrderInput,
   type CompanyOrderValues,
   MAX_SEATS_PER_ORDER,
 } from "./definitions";
+import { MAX_PURCHASE_ORDER_NUMBER } from "./transfer";
 
 /** What a buyer sent, checked on the server (Task 7.1). Never imported by the form: see definitions.ts. */
 
@@ -93,4 +95,15 @@ export function parseCompanyOrder(
   }
   const { companyName, siren, billingAddress, contactName, participants } = parsed.data;
   return { ok: true, data: { companyName, siren, billingAddress, contactName, participants } };
+}
+
+/** The buyer's own purchase order number, cleaned: null without one, or an error. Nothing is read with a card. */
+export function parsePurchaseOrderNumber({
+  method,
+  purchaseOrderNumber,
+}: AskedPayment): { ok: true; number: string | null } | { ok: false; error: string } {
+  const number = method === "transfer" ? oneLine(purchaseOrderNumber) : "";
+  return number.length > MAX_PURCHASE_ORDER_NUMBER
+    ? { ok: false, error: `${String(MAX_PURCHASE_ORDER_NUMBER)} caractères au maximum.` }
+    : { ok: true, number: number === "" ? null : number };
 }

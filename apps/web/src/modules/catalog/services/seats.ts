@@ -152,7 +152,8 @@ async function move(
 
 /**
  * Brings a locked session up to date: seats kept past their deadline are freed, then free seats go to the waitlist in
- * order. Everything that touches a session ends or starts here, so a free seat and somebody waiting never coexist.
+ * order. Once the session has started, no seat waits for a payment, whatever its deadline: the session may have been brought
+ * forward since. Everything that touches a session ends or starts here, so a free seat and somebody waiting never coexist.
  * Returns how many reservations expired.
  */
 export async function settleSession(
@@ -163,7 +164,9 @@ export async function settleSession(
   const overdue = await findReservations(req, session.id, {
     and: [
       { status: { in: [...PENDING_PAYMENT] } },
-      { expiresAt: { less_than_equal: now.toISOString() } },
+      ...(new Date(session.startsAt) <= now
+        ? []
+        : [{ expiresAt: { less_than_equal: now.toISOString() } }]),
     ],
   });
   for (const reservation of overdue) {
@@ -350,16 +353,18 @@ export async function confirmReservation(
 }
 
 /**
- * Holds one seat per participant of a company order (Task 7.1), under the usual deadline. The caller locked the session with
- * `lockOpenSession` and counted the free seats: a settled session has none while anybody waits, so nobody is overtaken.
+ * Holds one seat per participant of a company order (Task 7.1), under the usual deadline or, for a transfer, a later one.
+ * The caller locked the session with `lockOpenSession` and counted the free seats: a settled session has none while anybody
+ * waits, so nobody is overtaken.
  */
 export async function holdCompanySeats(
   req: PayloadRequest,
   session: PublicSession,
-  { companyOrderId, seats }: { companyOrderId: number; seats: number },
+  { companyOrderId, seats, until }: { companyOrderId: number; seats: number; until?: Date },
   now: Date,
 ): Promise<void> {
-  const expiresAt = pendingUntil(HOLD_MS, new Date(session.startsAt), now).toISOString();
+  const deadline = until ?? pendingUntil(HOLD_MS, new Date(session.startsAt), now);
+  const expiresAt = deadline.toISOString();
   for (let seat = 0; seat < seats; seat += 1) {
     await req.payload.create({
       collection: "seat-reservations",
@@ -441,7 +446,12 @@ export async function expireOverdueReservations(
     where: {
       and: [
         { status: { in: [...PENDING_PAYMENT] } },
-        { expiresAt: { less_than_equal: now.toISOString() } },
+        {
+          or: [
+            { expiresAt: { less_than_equal: now.toISOString() } },
+            { "session.startsAt": { less_than_equal: now.toISOString() } },
+          ],
+        },
       ],
     },
     select: { session: true },

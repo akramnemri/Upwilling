@@ -10,6 +10,7 @@ const legal = {
   withdrawalDays: 14,
   firstPaymentMaxPercent: 30,
   individualsPayOnline: false,
+  bank: null,
 };
 const fixed = { kind: "fixed", exclTaxCents: 45_050 } as const;
 

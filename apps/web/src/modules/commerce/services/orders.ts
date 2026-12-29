@@ -104,6 +104,13 @@ export async function placeOrder(
   }
 }
 
+/** Nobody will pay it any more, and no Stripe page will say so. `order` is what `lockOrder` returned in this transaction. */
+export async function closeUnpaidOrder(req: PayloadRequest, order: Order): Promise<void> {
+  if (order.status === "awaiting_payment") {
+    await updateLockedOrder(req, order, { status: "cancelled" });
+  }
+}
+
 export async function findOrder(
   payload: Payload,
   tenantId: number,
