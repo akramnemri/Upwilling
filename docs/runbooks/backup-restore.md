@@ -124,7 +124,7 @@ Backups do not alert anyone yet (ADR-026): look at `ps` from time to time until 
   listed variables in `backup/.env`, runs `up -d`, and checks §2 and §4. First real use: run the whole of §5.
 - **Copying existing backups** is optional: they are ordinary files.
 - **Linux server**: the folder must belong to the container's user, uid 999:
-  `sudo install -d -o 999 -g 999 -m 700 /srv/backups`. Same for the key file during a restore.
+  `sudo install -d -o 999 -g 999 -m 700 /srv/upwilling/backups` (`provision.sh` does it). Same for the key file during a restore.
 - **Production**: `BACKUP_STACK=production` and `BACKUP_NETWORK=upwilling-prod_default`. Before the first restore of
   real data into recette, the PO decides whether and how that is allowed (ADR-026).
 - **Updating Postgres**: change the digest in `compose.base.yaml` **and** `infra/server/backup/Dockerfile`, then copy

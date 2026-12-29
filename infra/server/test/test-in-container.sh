@@ -165,11 +165,19 @@ echo "== Real run"
 in_box "echo '$ADMIN:$(head -c 18 /dev/urandom | base64)' | chpasswd"
 run_step "provision.sh completed" "bash /opt/provision/provision.sh $ARGS --only $STEPS_IN_CONTAINER"
 
+echo "== Server folder"
+if in_box "su - deploy -c 'touch /srv/upwilling/production/.env && chmod 600 /srv/upwilling/production/.env'"; then
+  pass "deploy can write the stack folders"
+else
+  fail "deploy cannot write the stack folders"
+fi
+if in_box "su - $ADMIN -c 'ls /srv/upwilling'" >/dev/null 2>&1; then fail "$ADMIN reads /srv/upwilling without sudo"; else pass "nobody else reads /srv/upwilling"; fi
+
 echo "== Second run (must change nothing)"
 second=$(in_box "bash /opt/provision/provision.sh $ARGS --only $STEPS_IN_CONTAINER")
-if grep -qE 'written:|authorized SHA256|useradd|usermod -aG' <<<"$second"; then
+if grep -qE 'written:|authorized SHA256|useradd|usermod -aG|install -d .* /srv/' <<<"$second"; then
   fail "second run changed something:"
-  grep -E 'written:|authorized SHA256|useradd|usermod -aG' <<<"$second"
+  grep -E 'written:|authorized SHA256|useradd|usermod -aG|install -d .* /srv/' <<<"$second"
 else
   pass "second run changed nothing"
 fi
