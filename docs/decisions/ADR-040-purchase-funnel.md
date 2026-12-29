@@ -30,6 +30,12 @@ joined with nothing else.
 8. **A screen in the admin** (`/admin/parcours-achat`) for super admins and the academy's managers. Exact numbers, except page
    views: these readers already see every order.
 
+9. **An event says how the order is paid, by card or by transfer** (added with Task 7.3, ADR-042). A transfer has no payment page, and
+   none is counted. That step and its loss are about the orders by card only, and the screen says how many are by transfer. An awaited
+   transfer is not a loss: it becomes one when its order ends without the money. An event without this property is by card.
+10. **An order by transfer that a manager ends counts as not paid in time**, not as given up by its buyer: the manager ends it because
+    the money did not come.
+
 ## Alternatives
 
 - **Read the orders, record nothing:** no event to lose, but no opening of the form, and an order's history is not kept.

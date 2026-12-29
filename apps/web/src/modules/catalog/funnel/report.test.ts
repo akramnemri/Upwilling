@@ -88,6 +88,42 @@ describe("toFunnel", () => {
   });
 });
 
+describe("orders by transfer", () => {
+  const transfer = { payment: "transfer" };
+  const card = { payment: "card" };
+
+  it("have no payment page to miss, and are not lost while they are awaited", () => {
+    const { steps, transfers, unpaid } = toFunnel([
+      event("order_placed", 4),
+      event("order_placed", 6, card),
+      event("order_placed", 5, transfer),
+      event("order_payment_opened", 9, card),
+      event("order_paid", 7, { ...card, reduction: "none" }),
+      event("order_paid", 2, { ...transfer, reduction: "none" }),
+      event("order_cancelled", 1, { ...transfer, reason: "expired" }),
+    ]);
+    expect(transfers).toBe(5);
+    expect(steps.slice(1)).toEqual([
+      { key: "placed", count: 15, lost: 0, lostPercent: null },
+      // Ten by card, one of them without its page. An event without a means of payment is by card.
+      { key: "paymentOpened", count: 9, lost: 1, lostPercent: 10 },
+      // Two by card, one transfer that never came. The two still awaited are not lost.
+      { key: "paid", count: 9, lost: 3, lostPercent: 21 },
+    ]);
+    expect(unpaid).toMatchObject({ total: 6, reasons: { expired: 1 }, open: 5 });
+  });
+
+  it("paid too late are lost, and a transfer counted only once paid makes no loss", () => {
+    const late = toFunnel([
+      event("order_placed", 1, transfer),
+      event("order_to_refund", 1, { ...transfer, reason: "seats_lost" }),
+    ]);
+    expect(late.steps.at(-1)).toMatchObject({ count: 0, lost: 1, lostPercent: 100 });
+    const uncounted = toFunnel([event("order_paid", 1, { ...transfer, reduction: "none" })]);
+    expect(uncounted.steps.at(-1)).toMatchObject({ count: 1, lost: 0, lostPercent: null });
+  });
+});
+
 describe("by training", () => {
   const events = [
     ...MONTH,

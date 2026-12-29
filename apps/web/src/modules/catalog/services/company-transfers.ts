@@ -122,7 +122,8 @@ export async function cancelAwaitedTransfer(
   if (found === null) {
     return { ok: false, reason: "notFound" };
   }
-  const result = await releaseUnpaidOrder(payload, found, now);
+  // For the statistics, an unpaid order, not a buyer who gave up.
+  const result = await releaseUnpaidOrder(payload, found, "expired", now);
   getLogger().info(
     { operation: "catalog.cancelAwaitedTransfer", companyOrderId, managerId, ok: result.ok },
     "order by transfer cancelled by a manager, or refused",

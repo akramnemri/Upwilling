@@ -42,7 +42,10 @@ export type FunnelStep = {
 };
 
 export type Funnel = {
+  /** `paymentOpened` is about the orders by card only: a transfer has no payment page (Task 7.3). */
   readonly steps: readonly FunnelStep[];
+  /** Among the orders placed, those to be paid by transfer. */
+  readonly transfers: number;
   /** What became of the orders placed and not paid. `seats_lost` was paid, but too late to have seats. */
   readonly unpaid: {
     readonly total: number;
@@ -58,6 +61,8 @@ export type Funnel = {
 
 const sum = (events: readonly FunnelEvents[]): number =>
   events.reduce((total, { count }) => total + count, 0);
+
+const isTransfer = ({ properties }: FunnelEvents): boolean => properties.payment === "transfer";
 
 const byValue = <Value extends string>(
   events: readonly FunnelEvents[],
@@ -75,10 +80,11 @@ const byValue = <Value extends string>(
  * A step can only count more than the one before when something was not counted (switch turned on meanwhile, a failure): then
  * nothing is said to be lost.
  */
-const lostSince = (before: number, count: number) => {
-  const lost = Math.max(0, before - count);
-  return { lost, lostPercent: before === 0 ? null : Math.round((lost / before) * 100) };
-};
+const lostSince = (before: number, count: number) => lostAmong(before, Math.max(0, before - count));
+const lostAmong = (before: number, lost: number) => ({
+  lost,
+  lostPercent: before === 0 ? null : Math.round((lost / before) * 100),
+});
 
 export function toFunnel(events: readonly FunnelEvents[]): Funnel {
   const named = (wanted: (typeof FUNNEL_EVENTS)[number]) =>
@@ -105,13 +111,32 @@ export function toFunnel(events: readonly FunnelEvents[]): Funnel {
     ),
   });
   const unpaid = Math.max(0, placed - paid);
+  const transfers = sum(named("order_placed").filter(isTransfer));
+  const cardPaid = sum(named("order_paid").filter((event) => !isTransfer(event)));
+  // A transfer may be awaited for weeks: it is lost only once its order has ended without it.
+  const lostTransfers = Math.min(
+    Math.max(0, transfers - (paid - cardPaid)),
+    sum([...named("order_cancelled"), ...refunds.seats_lost].filter(isTransfer)),
+  );
   return {
     steps: [
       { key: "formOpened", count: formOpened, lost: null, lostPercent: null },
       { key: "placed", count: placed, ...lostSince(formOpened, placed) },
-      { key: "paymentOpened", count: paymentOpened, ...lostSince(placed, paymentOpened) },
-      { key: "paid", count: paid, ...lostSince(paymentOpened, paid) },
+      {
+        key: "paymentOpened",
+        count: paymentOpened,
+        ...lostSince(placed - transfers, paymentOpened),
+      },
+      {
+        key: "paid",
+        count: paid,
+        ...lostAmong(
+          paymentOpened + transfers,
+          Math.max(0, paymentOpened - cardPaid) + lostTransfers,
+        ),
+      },
     ],
+    transfers,
     unpaid: { total: unpaid, reasons, open: Math.max(0, unpaid - ended) },
     paid: {
       none: ordersAndSeats(paidWith.none),
