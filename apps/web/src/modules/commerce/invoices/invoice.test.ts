@@ -32,7 +32,7 @@ const invoice = (changes: Partial<InvoiceContent> = {}): InvoiceContent => ({
   },
   lines: [
     {
-      label: "Formation « Linux embarqué », le lundi 1 mars 2027",
+      label: "Formation « Linux embarqué », le lundi 1er mars 2027",
       quantity: 3,
       unitPriceCents: 45_000,
     },
@@ -142,7 +142,7 @@ describe("the PDF", { timeout: 30_000 }, () => {
       "Facture n° SPECIMEN-000001",
       "Émis le : 29 décembre 2026",
       "Reçu le 28 décembre 2026, par carte bancaire",
-      "Formation « Linux embarqué », le lundi 1 mars 2027",
+      "Formation « Linux embarqué », le lundi 1er mars 2027",
       "450,00 €",
       "1 350,00 €",
       "-45,67 €",

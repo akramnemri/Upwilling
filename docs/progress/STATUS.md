@@ -1,7 +1,8 @@
 # STATUS
 
 Updated: 2026-12-29 by Claude (coordinating session — 7.3, 7.4, 7.5, 8.3, 8.4, 8.5, the trainer guide, 9.1 and 9.2 merged. M7 and M8 are built,
-all switched off until the decisions they wait for. Recette is stopped at `c85bca3`.)
+all switched off until the decisions they wait for. Recette runs again, with the
+sample content.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -90,7 +91,7 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `064882a` (2026-12-29, PR #110), plus this update.
+- `develop` = `2975fa1` (2026-12-29, PR #114), plus this update.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -102,10 +103,11 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
   course with the PO is left.
 - **M9:** 9.1 and 9.2 merged. The analytics database is off until a server has its two passwords (`docs/runbooks/analytics-database.md`).
   9.3 (Metabase) needs the server; ADR-044 has four questions for the PO.
-- **Recette was updated on 2026-12-29** to `c85bca3` (19 migrations, backup made just before, all containers healthy, version checked from
-  outside), then **stopped the same night**, at the supervisor's request, to leave memory to the parallel sessions. Nobody has gone
-  through its pages since the update. To start it: database, then backup and sites, funnel, and the deploy agent last (it installs
-  the latest version by itself).
+- **Recette runs again since 2026-12-29, 14:24 UTC**, at the supervisor's request, on the latest `develop`. The supervisor added the sample
+  content (45 items). Checked in the supervisor's browser: every page linked from both sites (24 and 17) answers, images load, the catalogue
+  filters, the 32 screens of the admin open. **Not checked there yet:** sign-up, forms, reservations, orders, memberships, donations, courses
+  (switches off; Career Boost has no « Réglages du site » document yet, and recette has no Stripe key). To stop and start it: database first,
+  then backup and sites, funnel, and the deploy agent last.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -361,6 +363,10 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - 9.1 — Learning events and data retention (DA-03, DA-09) — merged 2026-12-29 (PR #108, `1839a9d`), manual test by the agent passed. ADR-043.
 - 9.2 — Analytics database and its nightly copy (DA-07) — merged 2026-12-29 (PR #110, `064882a`), manual test by the agent passed: worker
   with and without it, wrong password, rights of both roles. ADR-044.
+- (demonstration) — Sample content of both sites, one command, refused in production — merged 2026-12-29 (PR #113, `4fdf09d`), manual test
+  by the agent passed. Runbook: `docs/runbooks/sample-content.md`.
+- (tests) — Browser tests: exact message of a recorded transfer (PR #112), an address of its own for each test, because the suite logs in
+  more often than the limit allows one address (PR #114, `tests/e2e/test.ts`).
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -772,9 +778,8 @@ all switched off until the decisions they wait for. Recette is stopped at `c85bc
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. No build task is left that needs neither the PO, the server nor a lawyer. Supervisor: start recette again (order in "Current
-   position"). Then the agent does the exit checks of M6 to M8 there, the sample content (script without accounts, by PR) and the
-   tutorial video for the PO.
+1. No build task is left that needs neither the PO, the server nor a lawyer. The agent finishes the exit checks of M6 to M8 on recette
+   (see "Current position"), and prepares the tutorial video for the PO (script and a trial first, branch `docs/po-video-script`).
 2. The launch (5.9): supervisor and PO, with the runbook and the review.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.

@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { SEED_SESSION_TRAINING } from "../../scripts/seed-catalog";
 import { SEED_PUBLIC, SEED_STAFF, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // Company orders (Task 7.1, AC-03) on the seeded test database, where they are closed as everywhere by default. Ordering, paying
 // and who gets the last seats are covered by tests/integration/company-orders.test.ts; the rules of the transfers (Task 7.3, AC-08)
@@ -62,11 +63,6 @@ test("a company orders by transfer, and a manager records the money in the admin
   page,
   browser,
 }) => {
-  // The test plays Caddy with an address of its own, as in accounts.spec.ts: the whole suite shares one, and its logins would
-  // reach the limit.
-  await page.setExtraHTTPHeaders({
-    "x-real-ip": `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
-  });
   const manager = await browser.newContext();
   const adminPage = await manager.newPage();
   const login = await manager.request.post(localUrl(ADMIN, "/api/users/login"), {
