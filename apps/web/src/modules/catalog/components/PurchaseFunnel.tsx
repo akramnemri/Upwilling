@@ -204,8 +204,8 @@ function FunnelTables({
       </p>
       {transfers > 0 && (
         <p>
-          Dont {orders(transfers)} par virement : sans page de paiement, donc hors de l’étape 3. Un
-          virement encore attendu n’est pas compté comme perdu.
+          Parmi les commandes passées, {orders(transfers)} par virement : sans page de paiement,
+          donc hors de l’étape 3. Un virement encore attendu n’est pas compté comme perdu.
         </p>
       )}
       {unpaid.total > 0 && (
