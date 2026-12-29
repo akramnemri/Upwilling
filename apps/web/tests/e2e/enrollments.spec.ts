@@ -26,6 +26,10 @@ async function expectNoAxeViolations(page: Page) {
   expect(violations.map((violation) => `${violation.id}: ${violation.help}`)).toEqual([]);
 }
 
+// One after the other: both log in as the academy's manager, and of two logins of one account at the same instant, Payload
+// keeps a single session.
+test.describe.configure({ mode: "default" });
+
 // One test: it opens the academy's switch, then closes it again.
 test("a learner reads a lesson and its files while the academy allows it, and nobody else does", async ({
   page,
@@ -75,7 +79,8 @@ test("a learner reads a lesson and its files while the academy allows it, and no
         .getByRole("link", { name: "Télécharger la fiche récapitulative" })
         .getAttribute("href")) ?? "",
     );
-    const download = await page.request.get(file);
+    // The header every browser sends: without it, Payload ignores the session cookie.
+    const download = await page.request.get(file, { headers: { "Sec-Fetch-Site": "same-origin" } });
     expect(download.status()).toBe(200);
     expect(download.headers()["cache-control"]).toBe("private, no-store");
     await expectNoAxeViolations(page);
