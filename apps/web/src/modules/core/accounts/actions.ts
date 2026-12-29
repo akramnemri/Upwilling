@@ -13,6 +13,7 @@ import { currentSiteFeatures } from "../features/site-features";
 import { siteUrl } from "../tenancy/site-url";
 import { requireSite } from "./current-site";
 import { logIn } from "./login";
+import { forgetReturnPath, pathAfterLogin } from "./return-path";
 import { requestPasswordReset, resetPassword } from "./password-reset";
 import { ACCOUNT_PATHS, PASSWORD_CHANGED_PARAM } from "./paths";
 import { logOut, setSessionCookie } from "./session";
@@ -94,7 +95,7 @@ export async function signUpAction(
 export async function logInAction(_previous: LogInState, formData: FormData): Promise<LogInState> {
   await requireSite();
   const email = text(formData, "email");
-  let loggedIn = false;
+  let next: string | null = null;
   try {
     if (await overLimit(RATE_LIMITS.logIn)) {
       return { status: "error", message: RATE_LIMITED_MESSAGE, email };
@@ -105,14 +106,15 @@ export async function logInAction(_previous: LogInState, formData: FormData): Pr
       return { status: "error", message: result.message, email };
     }
     await setSessionCookie(payload, result.token, result.expiresAt);
-    loggedIn = true;
+    next = await pathAfterLogin();
+    await forgetReturnPath();
   } catch (error) {
     logFailure("accounts.logIn", error);
     return { status: "error", message: GENERIC_ERROR_MESSAGE, email };
   }
   // Outside the try: redirect() works by throwing.
-  if (loggedIn) {
-    redirect(ACCOUNT_PATHS.account);
+  if (next !== null) {
+    redirect(next);
   }
   return { status: "idle" };
 }

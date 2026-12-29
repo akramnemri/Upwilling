@@ -5,5 +5,21 @@ export { findLessonPreview, type LessonPreview } from "./services/lesson-preview
 export { ClaimCourseForm } from "./components/claim-course-form";
 export { serveCourseFile } from "./server/serve-course-file";
 export { anonymizeEnrollments, exportEnrollments } from "./services/enrollment-data";
-export { findFollowedLesson } from "./services/followed-content";
+export { forgetPendingLink, keepPendingLink, pendingLink } from "./server/pending-link";
+// The learner space (Task 8.3).
+export { CourseOutline, CourseProgress, LessonNavigation } from "./components/learner-course";
+export { LessonDoneForm } from "./components/lesson-done-form";
+export {
+  findCourseMaterials,
+  findFollowedCourse,
+  findLessonPage,
+  findMyCourses,
+  type CourseMaterial,
+  type MyCourse,
+} from "./services/learner-space";
+export {
+  eraseLessonProgress,
+  exportLessonProgress,
+  recordOpening,
+} from "./services/lesson-progress";
 export { requireLmsSite } from "./services/lms-site";
