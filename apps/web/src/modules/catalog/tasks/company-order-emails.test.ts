@@ -37,6 +37,12 @@ describe("companyOrderEmail", () => {
     expect(refunds).toEqual(["seatsLost", "sessionCancelledToRefund"]);
   });
 
+  it("never says that the participants received nothing: a training with an online course invites them", () => {
+    for (const message of TO_THE_BUYER) {
+      expect(JSON.stringify(companyOrderEmail(message, facts))).not.toContain("rien envoyé");
+    }
+  });
+
   it("reminds of a transfer with its days, and never with an account number (Task 7.3)", () => {
     for (const message of ["transferDueSoon", "transferLate"] as const) {
       const text = JSON.stringify(companyOrderEmail(message, facts));

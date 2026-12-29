@@ -91,12 +91,12 @@ sample content.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `d7f19d8` (2026-12-29, PR #116), plus this update.
+- `develop` = `a06076f` (2026-12-29, PR #118), plus this update. Open: PR #119 (French dates in the admin).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
   `docs/progress/launch-careerboost-review.md`; the steps are in `docs/runbooks/launch-careerboost.md`. Monthly donations: later.
-- **M6:** all four tasks merged (6.1–6.4). Its exit check on recette is still to be done, once recette runs again.
+- **M6:** all four tasks merged (6.1–6.4). Played on recette on 2026-12-29 (see below): catalogue, sessions, seats, forms.
 - **M7:** built for companies (7.1 to 7.5): orders by card and by transfer, promo codes, invoices, purchase statistics. All off by default.
   Left: the answers of the PO and the accountant, a real Stripe account, and sales to individuals, which wait for the lawyer.
 - **M8:** 8.1 to 8.5 merged; learners' access is off by default. 8.6: the trainer guide is written (`docs/guides/trainer.md`); the pilot
@@ -108,10 +108,17 @@ sample content.)
   filters, the 32 screens of the admin open. Then with a synthetic account (`test-recette-1@example.test`): sign-up and its email, contact and
   volunteer forms, one login for both sites and logout from both, seat held then cancelled (seats counted back), invitation to the course by
   email, its 9 lessons, progress and file, and no staff list readable by that account. Company order, membership and donation refuse
-  politely: recette has **no Stripe key**, so no payment was tried. Transfers stay off until someone types bank details in « Réglages de
-  vente ». Switched on for the demonstration: company orders, online courses (academy), memberships, donations (Career Boost, whose
+  politely: recette has **no Stripe key**, so no card payment was tried. **Bank transfer, end to end** (invented company and bank details):
+  order, seat held, invoice by email as PDF, a wrong amount refused, the right one recorded; then seat confirmed, invoice marked paid,
+  emails to the buyer and to the participant (invitation to the course). Switched on for the demonstration: company orders, bank
+  transfers, online courses (academy), memberships, donations (Career Boost, whose
   « Réglages du site » document was created). To stop and start it: database first,
   then backup and sites, funnel, and the deploy agent last.
+- **Known, not fixed:** in the admin, « Session » stays on « Chargement en cours… » when an order or a reservation is opened by its address
+  (Payload; right when opened from the list); recording a transfer after the login has ended answers « Seul un responsable de
+  l’académie peut faire cela » instead of asking to log in; « Réglages de vente » answers « Non autorisé » to a site manager until it is
+  filled in; « Créer » in « Pages » saves an empty draft at once.
+- **Video for the PO:** 18 chapters in French, being recorded from `docs/guides/video-po.md`.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
