@@ -896,3 +896,27 @@ it("another tool can take over without any change to the orders", async () => {
   expect((await invoices()).map(({ number }) => number)).toEqual(["OUTIL-1", "OUTIL-2"]);
   expect(asked).toEqual([order.orderReference, `${order.orderReference}-avoir`]);
 });
+
+it("our own series goes on after documents numbered by another tool", async () => {
+  const elsewhere = () =>
+    Promise.resolve({
+      number: "OUTIL-1",
+      issuedOn: "2026-12-29",
+      specimen: true,
+      sequence: null,
+      pdf: Buffer.from("%PDF-outil"),
+    });
+  const tool: InvoicingTool = {
+    issueInvoice: elsewhere,
+    issueCreditNote: elsewhere,
+    markPaid: () => Promise.resolve(),
+  };
+  await settle(await paid());
+  await settleCompanyInvoice(payload, (await paid()).id, tool);
+  await settle(await paid());
+  expect((await invoices()).map(({ number }) => number)).toEqual([
+    "SPECIMEN-000001",
+    "OUTIL-1",
+    "SPECIMEN-000002",
+  ]);
+});

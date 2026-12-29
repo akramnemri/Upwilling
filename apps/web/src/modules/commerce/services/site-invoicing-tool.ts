@@ -30,7 +30,14 @@ async function nextSequence(
   );
   const { docs } = await req.payload.find({
     collection: "invoices",
-    where: { and: [{ tenant: { equals: tenantId } }, { specimen: { equals: specimen } }] },
+    where: {
+      and: [
+        { tenant: { equals: tenantId } },
+        { specimen: { equals: specimen } },
+        // PostgreSQL sorts empty values first: a document numbered by another tool would restart our series.
+        { sequence: { exists: true } },
+      ],
+    },
     select: { sequence: true },
     sort: "-sequence",
     depth: 0,
