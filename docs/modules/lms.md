@@ -1,10 +1,10 @@
-# Online courses (Tasks 8.1 to 8.3 and 8.5, AC-04, AC-13)
+# Online courses (Tasks 8.1 to 8.5, AC-04, AC-13, AC-18 to AC-21)
 
 The `lms` module holds the academy's online courses: « Formation en ligne » in the admin. A course is linked to a training
 of the catalogue and contains modules, which contain lessons. Learners follow
 them in « Mes formations ». Decisions: [ADR-033](../decisions/ADR-033-online-courses-structure.md) (courses),
 [ADR-035](../decisions/ADR-035-course-access.md) (access), [ADR-038](../decisions/ADR-038-learner-space.md) (learner space),
-[ADR-041](../decisions/ADR-041-course-markdown.md) (Markdown).
+[ADR-039](../decisions/ADR-039-trainer-workflow.md) (review), [ADR-041](../decisions/ADR-041-course-markdown.md) (Markdown).
 
 ## Write a course
 
@@ -28,15 +28,55 @@ Payload shows next to the status of a changed module or lesson is refused: only 
 | ----------------------------------------- | ----------------------------------- | ---------------------------- | ------------- |
 | Read courses, modules, lessons, files     | all                                 | their own courses            | no            |
 | Create and change them                    | yes                                 | their own courses, as drafts | no            |
-| Publish, choose the training              | yes                                 | no                           | no            |
+| Publish, choose the training              | yes, once reviewed (below)          | no                           | no            |
 | Delete                                    | yes, when empty                     | what never went online       | no            |
 | Replace or delete a file, delete a course | yes                                 | no                           | no            |
-| Assign the trainer                        | super admin only                    | no                           | no            |
+| Assign the trainer                        | yes                                 | no                           | no            |
+| Read and write review comments            | all                                 | their own courses            | no            |
 
 « Everyone else » includes the academy's editors, the association's staff, public accounts and visitors.
 
-**A trainer's account** needs the role « Formateur » **and** the academy in its list of sites; without the site it sees no
-course. The level shown on that row gives a trainer no right on the site's pages.
+### Add a trainer
+
+« Utilisateurs » → « Créer »: address, name, a temporary password. The person receives an email to choose their own password. Made by an
+academy manager, the account is always a trainer's. The academy is added to its sites by itself, also when a super admin gives the role
+« Formateur » to an existing account; the level shown on that row gives a trainer no right on the site's pages. A member of the team who
+is also a trainer is the exception: there the level counts, so a super admin adds the site.
+
+**The address already has an account** (a learner, for instance): the creation is refused. A super admin opens that account and gives it the
+role « Formateur »; a manager cannot.
+
+Then choose the trainer in the course (« Formateur ou formatrice »), or let them create one: it is theirs.
+
+## Review before publication
+
+« Relecture », at the bottom of a course, shows the state, the next step and the comments. A lesson shows the comments about it.
+
+| State (« Relecture »)   | Meaning                                     | The trainer can                     | The academy can                                               |
+| ----------------------- | ------------------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
+| Brouillon               | In preparation, online or not               | change it, « Envoyer en relecture » | change it, send it to review in their place                   |
+| À relire                | Submitted; frozen for the trainer           | « Reprendre la préparation »        | correct, « Publier le cours », « Demander des modifications » |
+| Modifications demandées | The reason is in the comments and the email | change it, « Envoyer en relecture » | change it, send it to review in their place                   |
+| Publié                  | What is online is what was reviewed         | change it: « Brouillon » again      | correct and publish directly, « Demander des modifications »  |
+
+This state is not Payload's own status (« Brouillon », « Publié », « Modifié »), which says whether something waits to be published. A
+course without a trainer is published without a review.
+
+**What is published is what was reviewed.** If the trainer takes the course back after a manager opened it, the publication is refused
+and the page has to be opened again. « Publier » from the list is refused for a submitted course: open it.
+
+**Who is told:** every manager of the academy, when a trainer submits; the trainer, when changes are requested or the submission is
+published. Comments alone send nothing. The first page of the admin lists the courses to review, or a trainer's own courses.
+
+**History:** « Relecture » lists every step and comment, with its date and author. « Versions » keeps the last 50 texts of each course,
+module and lesson, to compare or to restore as a draft; restoring never publishes.
+
+In the code: `review/course-review.ts` (state, lock), `review/hooks.ts` (rules), `collections/course-reviews.ts`, `tasks/course-review-email.ts`,
+`core/accounts/trainers.ts` (accounts). A script that publishes acts as the system, without a review. A manager's request sends the
+`reviewRound` it read.
+
+Personal data: the comments, and the account of their author (never copied: a deleted account leaves the text without a name). Read by the
+academy's managers and the course's trainer, deleted with the course. Purpose: prepare the course.
 
 ## Who follows a course
 
@@ -100,7 +140,7 @@ until a manager withdraws it.
 ## Markdown (Task 8.5)
 
 **Import a lesson:** in the lesson, right column, « Importer du Markdown ». The file is checked and every remark shown with its line;
-« Remplacer le contenu » then saves a draft. Open to whoever may write that lesson. The forms, the limits and an example are in
+« Remplacer le contenu » then saves a draft. Open to whoever may write that lesson: not to its trainer while the course is being reviewed. The forms, the limits and an example are in
 the trainers' guide: [markdown-lecons.md](../guides/markdown-lecons.md).
 
 **Download a course:** in a published course, right column, « Télécharger la version en ligne (ZIP) ». Managers only.
@@ -118,18 +158,12 @@ exported and the worker logs a warning.
 
 No images or PDFs, and nothing about a person. To bring a lesson back, put its files in the course, then import it.
 
-| Code                                                    | Role                                                    |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-| `markdown/format.ts`                                    | The Markdown form of each block, shared by both ways    |
-| `markdown/markdown-to-lesson.ts`, `lesson-to-markdown.ts` | The two conversions, without Payload                    |
-| `services/import-lesson.ts`, `services/export-courses.ts` | Rights, saving, download, daily export                  |
-| `exports/storage.ts`                                    | Where exports are kept: the place for R2                |
-
-## Where the next tasks plug in
-
-| Task                | Place                                                                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments                                                                                                    |
+| Code                                                      | Role                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| `markdown/format.ts`                                      | The Markdown form of each block, shared by both ways |
+| `markdown/markdown-to-lesson.ts`, `lesson-to-markdown.ts` | The two conversions, without Payload                 |
+| `services/import-lesson.ts`, `services/export-courses.ts` | Rights, saving, download, daily export               |
+| `exports/storage.ts`                                      | Where exports are kept: the place for R2             |
 
 ## Limits
 
@@ -138,7 +172,6 @@ No images or PDFs, and nothing about a person. To bring a lesson back, put its f
 - Deleting a file leaves « Image indisponible » or « Fichier indisponible » in the lesson, and that lesson cannot be saved
   until the block is removed or given another file.
 - Texts are localized (ADR-014). Publish from the French version: the publication checks the language on screen.
-- A manager sees the number of the trainer's account, not the name: only super admins read accounts.
 - Videos are links, not players. To embed them later, two things are needed: the reader's consent before the provider is
   contacted, and the provider's player address in `frame-src` of the Content-Security-Policy
   (`apps/web/src/lib/http/content-security-policy.ts`), which otherwise blocks the frame.

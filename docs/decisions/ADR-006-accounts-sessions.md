@@ -133,3 +133,8 @@ VLAB integration (needs asymmetric tokens verified locally), or the PO/legal dec
 - Going back is a setting, once every server under `upwilling.fr` is trusted with sessions. Browsers may then hold two
   cookies of the same name for a while: change `cookiePrefix`, or end all sessions, at the same time. VLAB, if it comes
   back, needs its own decision rather than this cookie.
+
+## Update 2026-12-29 — Task 8.4: trainers' accounts
+
+- The academy's managers create trainers' accounts, with that role only, and read them (ADR-039). Everything else about accounts still
+  needs a super admin.

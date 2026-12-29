@@ -50,13 +50,16 @@ function forceDraft({
   return args;
 }
 
-/** Courses: everyone but managers. Seeds and scripts, without a user, act as the system. */
+/**
+ * Courses: everyone but managers, who may publish; restoring an old version never does, whoever asks. Seeds and scripts,
+ * without a user, act as the system.
+ */
 export const trainersSaveDrafts: CollectionBeforeOperationHook = async ({
   args,
   operation,
   req,
 }) =>
-  req.user === null || (await lmsUser(req))?.kind === "manager"
+  req.user === null || (operation !== "restoreVersion" && (await lmsUser(req))?.kind === "manager")
     ? args
     : forceDraft({ args, operation });
 

@@ -9,6 +9,7 @@ import {
 } from "../access";
 import { partsSaveDrafts } from "../draft-saves";
 import { academyOnly, inWritableCourse, lastByDefault, refuseIfUsed } from "../hooks";
+import { trainerChangesPart, trainerDeletesPart } from "../review/hooks";
 import { ADMIN_GROUP, BY_POSITION, positionField, titleField } from "./fields";
 
 /** A part of a course (Task 8.1). Always saved as a draft, published with its course. */
@@ -34,8 +35,14 @@ export const Modules: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [partsSaveDrafts],
-    beforeValidate: [academyOnly, inWritableCourse, lastByDefault("modules", "course")],
+    beforeValidate: [
+      academyOnly,
+      inWritableCourse,
+      trainerChangesPart,
+      lastByDefault("modules", "course"),
+    ],
     beforeDelete: [
+      trainerDeletesPart("modules"),
       refuseIfUsed(
         "lessons",
         "module",
