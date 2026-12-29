@@ -56,13 +56,9 @@ await build({
 // Files the worker reads next to its bundle to draw a receipt or an invoice (ADR-030): our fonts, and the character table that
 // `unicode-properties` (pdfkit -> fontkit) opens as `./data.trie`.
 const appRoot = new URL("..", import.meta.url);
-await cp(
-  new URL("src/lib/pdf/fonts", appRoot),
-  new URL("dist/fonts", appRoot),
-  {
-    recursive: true,
-  },
-);
+await cp(new URL("src/lib/pdf/fonts", appRoot), new URL("dist/fonts", appRoot), {
+  recursive: true,
+});
 const fromPdfkit = createRequire(createRequire(import.meta.url).resolve("pdfkit"));
 const fromFontkit = createRequire(fromPdfkit.resolve("fontkit"));
 await cp(
