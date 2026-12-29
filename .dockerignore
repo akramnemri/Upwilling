@@ -39,3 +39,5 @@ apps/web/media
 apps/web/documents
 # Private files of the online courses (COURSE_FILES_DIR default, Task 8.1).
 apps/web/course-files
+# Markdown exports of the courses (COURSE_EXPORTS_DIR default, Task 8.5).
+apps/web/course-exports

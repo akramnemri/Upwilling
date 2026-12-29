@@ -76,3 +76,5 @@ desktop.ini
 /apps/web/documents/
 # Private files of the online courses (Task 8.1, ADR-033).
 /apps/web/course-files/
+# Markdown exports of the courses (Task 8.5, ADR-041).
+/apps/web/course-exports/

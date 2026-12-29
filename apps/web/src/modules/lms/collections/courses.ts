@@ -13,6 +13,7 @@ import { trainersSaveDrafts } from "../draft-saves";
 import { academyOnly, assignTrainerAtOnce, ownCourse, refuseIfUsed } from "../hooks";
 import { publishParts } from "../publish-course";
 import { ADMIN_GROUP, titleField } from "./fields";
+import { courseMarkdownEndpoint, courseMarkdownField } from "./markdown-fields";
 
 const FOLLOWED_MESSAGE =
   "Des personnes ont ou ont eu accès à ce cours : il ne peut pas être supprimé. Dépubliez-le plutôt.";
@@ -46,6 +47,7 @@ export const Courses: CollectionConfig = {
     delete: managersOnly,
     readVersions: readCourseVersions,
   },
+  endpoints: [courseMarkdownEndpoint],
   hooks: {
     beforeOperation: [trainersSaveDrafts],
     beforeValidate: [academyOnly, ownCourse],
@@ -76,6 +78,7 @@ export const Courses: CollectionConfig = {
       defaultLimit: 0,
       admin: { defaultColumns: ["position", "title", "_status"] },
     },
+    courseMarkdownField,
     {
       name: "training",
       label: "Formation du catalogue",

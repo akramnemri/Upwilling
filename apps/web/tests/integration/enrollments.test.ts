@@ -42,6 +42,20 @@ import { findActingUser, loadSiteIds, type ActingUser, type Site } from "./suppo
 const request = vi.hoisted(() => ({ host: "", ip: "203.0.113.8" }));
 vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ host: request.host, "x-real-ip": request.ip })),
+  cookies: () =>
+    Promise.resolve({
+      get: (name: string) =>
+        browser.cookies.has(name) ? { value: browser.cookies.get(name) } : undefined,
+      set: (name: string, value: string, options: unknown) => {
+        browser.cookies.set(name, value);
+        browser.options.set(name, options);
+      },
+      delete: ({ name }: { name: string }) => browser.cookies.delete(name),
+    }),
+}));
+const browser = vi.hoisted(() => ({
+  cookies: new Map<string, string>(),
+  options: new Map<string, unknown>(),
 }));
 const acting = vi.hoisted((): { user: unknown } => ({ user: null }));
 vi.mock("../../src/modules/core/accounts/session", () => ({
@@ -57,6 +71,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 const { claimCourseAction } = await import("../../src/modules/lms/server/actions");
+const linkRoute = await import("../../src/app/(frontend)/compte/cours/lien/route");
+const { pathAfterLogin } = await import("../../src/modules/core/accounts/return-path");
 const fileRoute = await import("../../src/app/(frontend)/compte/cours/fichier/[id]/route");
 
 type Who = "admin" | "manager" | "editor" | "trainer" | "otherTrainer" | "volunteer" | "learner";
@@ -172,7 +188,7 @@ const allOf = async (where = {}) =>
 async function linkFor(email: string): Promise<string> {
   await payload.jobs.run({ limit: 100 });
   const text = sent.filter(({ to }) => to === email).at(-1)?.text ?? "";
-  const token = /\/compte\/cours\/acces\?token=([0-9a-f]{64})/.exec(text)?.[1];
+  const token = /\/compte\/cours\/lien\?token=([0-9a-f]{64})/.exec(text)?.[1];
   if (token === undefined) {
     throw new Error(`no link sent to ${email}`);
   }
@@ -291,6 +307,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   request.host = "upwilling.localhost:3000";
   acting.user = who.learner;
+  browser.cookies.clear();
   sent.length = 0;
   await setSwitch(true);
   for (const collection of ["enrollments", "payload-jobs"] as const) {
@@ -369,9 +386,8 @@ describe("following a course", () => {
     for (const host of ["careerboost.localhost:3000", "admin.localhost:3000", "autre.test"]) {
       request.host = host;
       await expect(get(), host).rejects.toThrow("NOT_FOUND");
-      await expect(claimCourseAction({ status: "idle" }, new FormData()), host).rejects.toThrow(
-        "NOT_FOUND",
-      );
+      await expect(claimCourseAction(), host).rejects.toThrow("NOT_FOUND");
+      await expect(linkRoute.GET(new Request("http://x.test")), host).rejects.toThrow("NOT_FOUND");
     }
   });
 
@@ -623,7 +639,7 @@ describe("the personal link", () => {
     expect((await read(id)).tokenHash).not.toBe(token);
     expect(await reaches(who.learner)).toEqual(everything(false));
 
-    expect(await claim(who.learner, token)).toMatchObject({ ok: true, course: "Cours suivi" });
+    expect(await claim(who.learner, token)).toMatchObject({ ok: true, courseId: course.id });
     expect(await read(id)).toMatchObject({
       status: "active",
       learner: who.learner.id,
@@ -752,9 +768,8 @@ describe("the personal link", () => {
 
   it("the form explains each refusal, asks to log in, and is limited", async () => {
     const form = (token: string) => {
-      const data = new FormData();
-      data.set("token", token);
-      return claimCourseAction({ status: "idle" }, data);
+      browser.cookies.set("uw-course-link", token);
+      return claimCourseAction();
     };
     await add(SEED_PUBLIC.email);
     const token = await linkFor(SEED_PUBLIC.email);
@@ -766,11 +781,92 @@ describe("the personal link", () => {
     await setSwitch(false);
     expect(await form(token)).toHaveProperty("message", expect.stringMatching(/fermés/));
     await setSwitch(true);
-    expect(await form(token)).toEqual({ status: "opened", course: "Cours suivi", period: "" });
+    await expect(form(token)).rejects.toThrow(
+      `REDIRECT /compte/cours/${String(course.id)}?acces-ouvert=1`,
+    );
+    expect([...browser.cookies]).toEqual([]);
     for (let attempt = 4; attempt < 20; attempt += 1) {
       await form("x");
     }
     expect(await form("x")).toHaveProperty("message", expect.stringMatching(/Trop de tentatives/));
+  });
+});
+
+describe("the personal link through the login", () => {
+  const TOKEN = "a1".repeat(32);
+  const visit = (query: string) =>
+    linkRoute.GET(new Request(`http://upwilling.localhost:3000/compte/cours/lien${query}`));
+
+  it("goes into a cookie no script reads, and out of every address", async () => {
+    const response = await visit(`?token=${TOKEN}`);
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/compte/cours/acces");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(browser.cookies.get("uw-course-link")).toBe(TOKEN);
+    for (const name of ["uw-course-link", "uw-after-login"]) {
+      expect(browser.options.get(name), name).toMatchObject({
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/compte",
+      });
+    }
+    expect(await pathAfterLogin()).toBe("/compte/cours/acces");
+  });
+
+  it("nothing else in the address changes where it leads", async () => {
+    for (const query of [
+      "",
+      "?token=",
+      "?token=https://pirate.example",
+      `?token=${TOKEN}&token=${TOKEN}`,
+      `?token=${TOKEN}x&next=//pirate.example`,
+    ]) {
+      browser.cookies.set("uw-course-link", TOKEN);
+      expect((await visit(query)).headers.get("location"), query).toBe("/compte/cours/acces");
+      expect([...browser.cookies], query).toEqual([]);
+    }
+  });
+
+  it("a forged cookie never leads the login elsewhere", async () => {
+    for (const forged of [
+      "https://pirate.example",
+      "//pirate.example",
+      "/\\pirate.example",
+      "/compte//pirate.example",
+      "/compte/../admin",
+      "/compte/cours?x=1",
+      "/compte/cours/acces\n",
+      "/admin",
+      "/comptes/x",
+      "javascript:alert(1)",
+      // Would lead back here for ever.
+      "/compte/connexion",
+    ]) {
+      browser.cookies.set("uw-after-login", forged);
+      expect(await pathAfterLogin(), forged).toBe("/compte");
+    }
+    browser.cookies.clear();
+    expect(await pathAfterLogin()).toBe("/compte");
+  });
+
+  it("comes back after a login with the right account, not after a refusal for good", async () => {
+    await add(SEED_PUBLIC.email);
+    await visit(`?token=${await linkFor(SEED_PUBLIC.email)}`);
+    browser.cookies.delete("uw-after-login"); // the first login used it
+    acting.user = who.otherTrainer;
+    expect(await claimCourseAction()).toHaveProperty("status", "error");
+    expect(await pathAfterLogin()).toBe("/compte/cours/acces");
+
+    await visit(`?token=${TOKEN}`);
+    expect(await claimCourseAction()).toHaveProperty("status", "error");
+    expect(await pathAfterLogin()).toBe("/compte");
+  });
+
+  it("an access that starts later leads to the list", async () => {
+    await add(SEED_PUBLIC.email, { startsAt: new Date(Date.now() + DAY).toISOString() });
+    await visit(`?token=${await linkFor(SEED_PUBLIC.email)}`);
+    await expect(claimCourseAction()).rejects.toThrow("REDIRECT /compte/cours?acces-ouvert=1");
   });
 });
 
