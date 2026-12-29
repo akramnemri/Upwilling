@@ -261,7 +261,7 @@ Roles:
 |---|---|---|
 | `superAdmin` | UpWilling technical admins | Everything |
 | `staff` (`editor` or `manager`, per tenant) | UpWilling team, association volunteers | Content and operations of their tenants only |
-| `trainer` | Contracted trainers (academy only) | Created by staff only (AC-18). Draft and edit **their own** courses, submit for review, never publish (AC-19, AC-20) |
+| `trainer` | Contracted trainers (academy only) | Created by staff only (AC-18): super admins and the academy's managers (ADR-039). Draft and edit **their own** courses, submit for review, never publish (AC-19, AC-20) |
 | public account | Learners, members, donors | Their own profile, orders, enrollments, memberships. No admin access |
 
 Learner, member and donor are relationships (enrollment, membership, donation), not admin roles.

@@ -7,8 +7,14 @@ import {
   RESET_LINK_LIFETIME_MS,
 } from "../accounts/password-reset";
 import {
+  completeTrainerAccount,
+  createAccounts,
+  readAccounts,
+  welcomeTrainer,
+} from "../accounts/trainers";
+import {
   canAccessAdmin,
-  isSuperAdmin,
+  canUseAdmin,
   ROLES,
   selfOrSuperAdmin,
   superAdminField,
@@ -26,8 +32,9 @@ const ROLE_LABELS: Record<Role, string> = {
  * Accounts (01_ARCHITECTURE.md §8, ADR-006, Task 3.3). One collection for everyone: super admins, staff,
  * trainers and, from Task 3.4, public accounts (no role). Roles are account-wide; the sites a staff member works
  * on, and their level there (`editor` or `manager`), live in the `tenants` list added by the multi-tenant plugin
- * (payload.config.ts). Only a super admin creates accounts and grants roles or sites (Task 3.3 plan, D2);
- * everyone else reads and edits their own account only.
+ * (payload.config.ts). Only a super admin grants roles or sites (Task 3.3 plan, D2). The
+ * academy's managers create trainers' accounts, with that role only, and read them (Task 8.4). Everyone else reads and edits
+ * their own account only.
  */
 export const Users: CollectionConfig = {
   slug: "users",
@@ -36,7 +43,8 @@ export const Users: CollectionConfig = {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "roles"],
     description:
-      "Comptes. Seul un super administrateur crée des comptes et attribue rôles et sites.",
+      "Pour ajouter un formateur ou une formatrice : « Créer », son adresse, son nom et un mot de passe provisoire. La personne " +
+      "reçoit un e-mail pour choisir le sien. Seul un super administrateur crée les autres comptes et change rôles et sites.",
   },
   auth: {
     // Payload's built-in lockout: 5 failed attempts lock the account for 10 minutes.
@@ -77,23 +85,25 @@ export const Users: CollectionConfig = {
         }
         return data;
       },
+      completeTrainerAccount,
     ],
     beforeChange: [
       ({ data, operation, req }) => {
-        // An account a super admin creates is vouched for (Task 3.4b plan, D3): no verification email to wait for.
-        if (operation === "create" && isSuperAdmin(req.user ?? null)) {
+        // An account created in the admin is vouched for (Task 3.4b plan, D3): no verification email to wait for.
+        if (operation === "create" && canUseAdmin(req.user)) {
           return { ...data, _verified: true };
         }
         return data;
       },
     ],
+    afterChange: [welcomeTrainer],
   },
   access: {
     // The admin panel: super admins, staff and trainers. Public accounts and visitors never.
     admin: canAccessAdmin,
-    read: selfOrSuperAdmin,
+    read: readAccounts,
     update: selfOrSuperAdmin,
-    create: superAdminOnly,
+    create: createAccounts,
     delete: superAdminOnly,
     unlock: superAdminOnly,
   },
@@ -115,7 +125,7 @@ export const Users: CollectionConfig = {
       admin: {
         description:
           "Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous. " +
-          "« Formateur » : prépare ses cours en ligne ; ajoutez-lui le site de l’académie ci-dessous, sans quoi il ne voit aucun cours.",
+          "« Formateur » : prépare ses cours en ligne ; le site de l’académie est ajouté tout seul à son compte.",
       },
     },
   ],

@@ -26,11 +26,14 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { PricePreview as PricePreview_1c2180c926d367b14a294ac96068ade1 } from '../../../modules/catalog/components/PricePreview'
+import { CourseReviewPanel as CourseReviewPanel_f5397d3e2a739a85d9fafd70433769fd } from '../../../modules/lms/components/CourseReviewPanel'
 import { PublishCourseButton as PublishCourseButton_ab279b611bda44aa78e7d4ad653c249f } from '../../../modules/lms/components/PublishCourseButton'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { LessonReviewPanel as LessonReviewPanel_f5397d3e2a739a85d9fafd70433769fd } from '../../../modules/lms/components/CourseReviewPanel'
 import { MissingSiteNotice as MissingSiteNotice_f7c4f88beeae716ceef428e64535fb11 } from '../../../modules/core/components/MissingSiteNotice'
 import { GlobalViewRedirect as GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { AudienceReportLink as AudienceReportLink_de073c7d7b9d418e066c11cbaf3509da } from '../../../modules/analytics/components/AudienceReportLink'
+import { CoursesAtWork as CoursesAtWork_6e764d8ab9f9762070b230c36b297a75 } from '../../../modules/lms/components/CoursesAtWork'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { TenantSelectionProvider as TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
 import { AudienceReport as AudienceReport_d8ded5cb07fb632ca107753eeedca4cd } from '../../../modules/analytics/components/AudienceReport'
@@ -67,11 +70,14 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
   "/modules/catalog/components/PricePreview#PricePreview": PricePreview_1c2180c926d367b14a294ac96068ade1,
+  "/modules/lms/components/CourseReviewPanel#CourseReviewPanel": CourseReviewPanel_f5397d3e2a739a85d9fafd70433769fd,
   "/modules/lms/components/PublishCourseButton#PublishCourseButton": PublishCourseButton_ab279b611bda44aa78e7d4ad653c249f,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/modules/lms/components/CourseReviewPanel#LessonReviewPanel": LessonReviewPanel_f5397d3e2a739a85d9fafd70433769fd,
   "/modules/core/components/MissingSiteNotice#MissingSiteNotice": MissingSiteNotice_f7c4f88beeae716ceef428e64535fb11,
   "@payloadcms/plugin-multi-tenant/rsc#GlobalViewRedirect": GlobalViewRedirect_d6d5f193a167989e2ee7d14202901e62,
   "/modules/analytics/components/AudienceReportLink#AudienceReportLink": AudienceReportLink_de073c7d7b9d418e066c11cbaf3509da,
+  "/modules/lms/components/CoursesAtWork#CoursesAtWork": CoursesAtWork_6e764d8ab9f9762070b230c36b297a75,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelectionProvider": TenantSelectionProvider_d6d5f193a167989e2ee7d14202901e62,
   "/modules/analytics/components/AudienceReport#AudienceReport": AudienceReport_d8ded5cb07fb632ca107753eeedca4cd,

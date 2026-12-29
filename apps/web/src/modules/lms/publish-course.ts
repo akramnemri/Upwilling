@@ -7,19 +7,31 @@ import {
 
 import type { Course } from "../../payload-types";
 import { whilePublishingCourse } from "./draft-saves";
+import { recordStep } from "./review/course-review";
+import { requireReviewed } from "./review/hooks";
+import { queueReviewEmails } from "./tasks/queue-review-email";
 
 /**
  * Publishing a course publishes the latest version of its modules and lessons, in the same transaction: what learners
  * see is always one version of the whole course. Lessons marked « Ne pas publier » are left as they are.
+ * What a trainer prepared must have been reviewed (Task 8.4).
  */
 export const publishParts: CollectionAfterChangeHook<Course> = async ({ doc, req }) => {
-  if (doc._status === "published") {
-    await whilePublishingCourse(req, async () => {
-      await publishAll(req, "modules", doc.id);
-      await publishAll(req, "lessons", doc.id);
-    });
+  if (doc._status !== "published") {
+    return doc;
   }
-  return doc;
+  const reviewed = await requireReviewed(req, doc);
+  await whilePublishingCourse(req, async () => {
+    await publishAll(req, "modules", doc.id);
+    await publishAll(req, "lessons", doc.id);
+  });
+  const id = await recordStep(req, doc.id, "published", "academy");
+  // The answer to a submission. The academy's own corrections of a course already online are not announced.
+  if (reviewed?.kind === "submitted") {
+    await queueReviewEmails(req, { id, kind: "published", course: doc.id });
+  }
+  // Read before the step was recorded: the admin's screen shows what this returns.
+  return req.user === null ? doc : { ...doc, reviewState: "published", reviewRound: id };
 };
 
 async function publishAll(

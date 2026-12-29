@@ -113,13 +113,24 @@ const newLesson = (title: string, module: number, name: Who = "trainer", data = 
     ...as(name),
   });
 
-const publish = (course: number, name: Who = "manager") =>
-  payload.update({
+/** Submitted first when it has to be, then published from the screen that shows this submission (Task 8.4). */
+async function publish(course: number, name: Who = "manager") {
+  const read = () => payload.findByID({ collection: "courses", id: course, ...as(name) });
+  if (["draft", "changesRequested"].includes((await read()).reviewState ?? "")) {
+    await payload.create({
+      collection: "course-reviews",
+      data: { course, kind: "submitted" } as never,
+      ...as(name),
+    });
+  }
+  const { reviewRound } = await read();
+  return payload.update({
     collection: "courses",
     id: course,
-    data: { _status: "published" },
+    data: { _status: "published", reviewRound: reviewRound ?? null },
     ...as(name),
   });
+}
 
 beforeAll(async () => {
   payload = await getPayload({ config });
@@ -528,10 +539,12 @@ describe("who a course belongs to", () => {
     expect(after).toEqual(expected);
   });
 
-  it("is a super admin's decision", async () => {
+  it("is the academy's decision", async () => {
     const { course } = await newCourse("Cours non transmis");
-    await assign(course, who.otherTrainer.id, "manager");
+    await assign(course, who.otherTrainer.id, "trainer");
     expect((await latest.course(course)).trainer).toBe(who.trainer.id);
+    await assign(course, who.otherTrainer.id, "manager");
+    expect((await live.course(course)).trainer).toBe(who.otherTrainer.id);
   });
 });
 

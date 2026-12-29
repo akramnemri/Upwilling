@@ -42,3 +42,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [034](ADR-034-production-restore.md) | Restoring production: separate command, old database set aside | Accepted provisionally (completes 026) |
 | [035](ADR-035-course-access.md) | Access to the online courses: an address, a personal link, one decision | Accepted provisionally (PO to confirm) |
 | [036](ADR-036-pricing-rules.md) | Pricing rules: one reduction, off the price of a person, uses counted from the orders | Accepted provisionally (PO to confirm) |
+| [039](ADR-039-trainer-workflow.md) | Trainer workflow: a course is frozen while it is reviewed, and published as reviewed | Accepted provisionally (amends 006 and 033; PO to confirm) |

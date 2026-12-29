@@ -422,8 +422,8 @@ describe("UpWilling manager", () => {
   });
 });
 
+// The academy's managers also create and read trainers' accounts: trainer-workflow.test.ts.
 describe.each([
-  ["staff of upwilling", () => staff.upwilling],
   ["staff of careerboost", () => staff.careerboost],
   ["trainer", () => trainer],
   ["public account", () => publicAccount],

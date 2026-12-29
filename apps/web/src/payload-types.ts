@@ -97,6 +97,7 @@ export interface Config {
     lessons: Lesson;
     'course-files': CourseFile;
     enrollments: Enrollment;
+    'course-reviews': CourseReview;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -142,6 +143,7 @@ export interface Config {
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     'course-files': CourseFilesSelect<false> | CourseFilesSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
+    'course-reviews': CourseReviewsSelect<false> | CourseReviewsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -167,6 +169,7 @@ export interface Config {
       processStripeEvent: TaskProcessStripeEvent;
       companyOrderNotice: TaskCompanyOrderNotice;
       courseInvitation: TaskCourseInvitation;
+      courseReviewEmail: TaskCourseReviewEmail;
       issueReceipt: TaskIssueReceipt;
       receiptEmail: TaskReceiptEmail;
       refundNotice: TaskRefundNotice;
@@ -197,7 +200,7 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Comptes. Seul un super administrateur crée des comptes et attribue rôles et sites.
+ * Pour ajouter un formateur ou une formatrice : « Créer », son adresse, son nom et un mot de passe provisoire. La personne reçoit un e-mail pour choisir le sien. Seul un super administrateur crée les autres comptes et change rôles et sites.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
@@ -206,7 +209,7 @@ export interface User {
   id: number;
   name?: string | null;
   /**
-   * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous. « Formateur » : prépare ses cours en ligne ; ajoutez-lui le site de l’académie ci-dessous, sans quoi il ne voit aucun cours.
+   * Aucun rôle : compte public, sans accès à l'administration. « Équipe » : travaille sur les sites attribués ci-dessous. « Formateur » : prépare ses cours en ligne ; le site de l’académie est ajouté tout seul à son compte.
    */
   roles?: ('superAdmin' | 'staff' | 'trainer')[] | null;
   /**
@@ -1716,11 +1719,16 @@ export interface Course {
     totalDocs?: number;
   };
   /**
+   * Où en est le cours entre la préparation et la publication.
+   */
+  reviewState?: ('draft' | 'submitted' | 'changesRequested' | 'published') | null;
+  reviewRound?: number | null;
+  /**
    * La formation dont ce cours est le contenu en ligne. Choisie par l’académie.
    */
   training: number | Training;
   /**
-   * Le compte qui prépare ce cours. Attribué par un super administrateur, avec effet immédiat.
+   * Le compte qui prépare ce cours. Choisi par l’académie, avec effet immédiat. Pour en ajouter un : « Utilisateurs ».
    */
   trainer?: (number | null) | User;
   updatedAt: string;
@@ -1865,6 +1873,23 @@ export interface Enrollment {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-reviews".
+ */
+export interface CourseReview {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  course: number | Course;
+  lesson?: (number | null) | Lesson;
+  kind: 'comment' | 'submitted' | 'resumed' | 'changesRequested' | 'published';
+  message?: string | null;
+  side: 'academy' | 'trainer';
+  author?: (number | null) | User;
+  authorName?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1942,6 +1967,7 @@ export interface PayloadJob {
           | 'processStripeEvent'
           | 'companyOrderNotice'
           | 'courseInvitation'
+          | 'courseReviewEmail'
           | 'issueReceipt'
           | 'receiptEmail'
           | 'refundNotice';
@@ -1986,6 +2012,7 @@ export interface PayloadJob {
         | 'processStripeEvent'
         | 'companyOrderNotice'
         | 'courseInvitation'
+        | 'courseReviewEmail'
         | 'issueReceipt'
         | 'receiptEmail'
         | 'refundNotice'
@@ -2123,6 +2150,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'enrollments';
         value: number | Enrollment;
+      } | null)
+    | ({
+        relationTo: 'course-reviews';
+        value: number | CourseReview;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -2994,6 +3025,8 @@ export interface CoursesSelect<T extends boolean = true> {
   title?: T;
   summary?: T;
   modules?: T;
+  reviewState?: T;
+  reviewRound?: T;
   training?: T;
   trainer?: T;
   updatedAt?: T;
@@ -3067,6 +3100,22 @@ export interface EnrollmentsSelect<T extends boolean = true> {
   learner?: T;
   linkExpiresAt?: T;
   tokenHash?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "course-reviews_select".
+ */
+export interface CourseReviewsSelect<T extends boolean = true> {
+  tenant?: T;
+  course?: T;
+  lesson?: T;
+  kind?: T;
+  message?: T;
+  side?: T;
+  author?: T;
+  authorName?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3165,7 +3214,8 @@ export interface TaskSendEmail {
       | 'resetPassword'
       | 'contactReceived'
       | 'volunteerReceived'
-      | 'inCompanyRequestReceived';
+      | 'inCompanyRequestReceived'
+      | 'trainerAccountCreated';
     site: 'upwilling' | 'careerboost';
     url?: string | null;
     reference?: string | null;
@@ -3228,6 +3278,20 @@ export interface TaskCompanyOrderNotice {
 export interface TaskCourseInvitation {
   input: {
     enrollmentId: number;
+  };
+  output: {
+    sent: boolean;
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCourseReviewEmail".
+ */
+export interface TaskCourseReviewEmail {
+  input: {
+    reviewId: number;
+    recipientId: number;
+    url: string;
   };
   output: {
     sent: boolean;
