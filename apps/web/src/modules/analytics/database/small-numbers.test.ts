@@ -78,6 +78,16 @@ describe("publishPayments", () => {
     ]);
   });
 
+  it("never reaches ten thanks to erased payers", () => {
+    const erased = payments(5, 1000).map((line) => ({ ...line, payer: null }));
+    expect(publishPayments([...payments(9, 1000), ...erased])[0]?.euros).toBeNull();
+    // From ten known ones, what the others paid counts.
+    expect(publishPayments([...payments(10, 10_000), ...erased])[0]).toMatchObject({
+      euros: 1100,
+      values: { orders: 20 },
+    });
+  });
+
   it("hides an amount one payer makes more than half of", () => {
     const [first, ...rest] = payments(12, 1000);
     if (first === undefined) {

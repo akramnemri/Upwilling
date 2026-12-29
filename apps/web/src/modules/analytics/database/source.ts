@@ -95,7 +95,7 @@ async function readTables(read: Read, now: Date): Promise<CopyRows> {
     paid_orders: publishPayments(
       toPayerLines(
         await read<PaymentRow<"orders" | "seats">>(sql`
-          SELECT "month", "name", dense_rank() OVER (ORDER BY "who") AS "payer", count(*) AS "orders",
+          SELECT "month", "name", CASE WHEN "who" IS NOT NULL THEN dense_rank() OVER (ORDER BY "who") END AS "payer", count(*) AS "orders",
             sum("seats") AS "seats", sum("cents") AS "cents"
           FROM (
             SELECT ${parisMonth(sql`coalesce(o."payment_recorded_at", o."paid_at")`)} AS "month", t."slug" AS "name",
@@ -118,7 +118,7 @@ async function readTables(read: Read, now: Date): Promise<CopyRows> {
     memberships: publishPayments(
       toPayerLines(
         await read<PaymentRow<"memberships" | "renewals">>(sql`
-          SELECT "month", NULL AS "name", dense_rank() OVER (ORDER BY "who") AS "payer", count(*) AS "memberships",
+          SELECT "month", NULL AS "name", CASE WHEN "who" IS NOT NULL THEN dense_rank() OVER (ORDER BY "who") END AS "payer", count(*) AS "memberships",
             count(*) FILTER (WHERE "renewal") AS "renewals", sum("cents") AS "cents"
           FROM (
             SELECT ${parisMonth(sql`"paid_at"`)} AS "month", "member_id" AS "who", "renewal_of_id" IS NOT NULL AS "renewal",
@@ -131,10 +131,10 @@ async function readTables(read: Read, now: Date): Promise<CopyRows> {
     donations: publishPayments(
       toPayerLines(
         await read<PaymentRow<"donations">>(sql`
-          SELECT "month", NULL AS "name", dense_rank() OVER (ORDER BY "who") AS "payer", count(*) AS "donations",
+          SELECT "month", NULL AS "name", CASE WHEN "who" IS NOT NULL THEN dense_rank() OVER (ORDER BY "who") END AS "payer", count(*) AS "donations",
             sum("cents") AS "cents"
           FROM (
-            SELECT ${parisMonth(sql`d."paid_at"`)} AS "month", lower(o."customer_email") AS "who", d."amount_cents" AS "cents"
+            SELECT ${parisMonth(sql`d."paid_at"`)} AS "month", nullif(lower(trim(o."customer_email")), '') AS "who", d."amount_cents" AS "cents"
             FROM "donations" d LEFT JOIN "orders" o ON o."reference" = d."order_reference" AND o."tenant_id" = d."tenant_id"
             WHERE d."paid_at" IS NOT NULL
           ) AS "paid" WHERE ${finished(sql`"month"`)} GROUP BY "month", "who"`),
@@ -147,7 +147,7 @@ async function readTables(read: Read, now: Date): Promise<CopyRows> {
 type PaymentRow<Key extends string> = {
   readonly month: string;
   readonly name: string | null;
-  readonly payer: string;
+  readonly payer: string | null;
 } & Readonly<Record<Key | "cents", string>>;
 
 /** PostgreSQL sends its large numbers as text. */
@@ -158,7 +158,7 @@ function toPayerLines<Key extends string>(
   return rows.map((row) => ({
     month: row.month,
     name: row.name,
-    payer: Number(row.payer),
+    payer: row.payer === null ? null : Number(row.payer),
     values: Object.fromEntries(
       [...keys, "cents" as const].map((key) => [key, Number(row[key])]),
     ) as Record<Key | "cents", number>,

@@ -22,7 +22,7 @@ a number of seats and a day are enough to recognise one.
    reference. Titles of unpublished trainings and of courses stay out: they may name a client.
 4. **Small numbers are hidden.** Counts are in tens, and empty under 10, zero included. Trainings, pages and domains too small are
    added up under « autres ».
-5. **Amounts are stricter.** Ten different payers, none of them making more than half, rounded to 100 €. No general total is given: the
+5. **Amounts are stricter.** Ten different payers (those whose account or address was erased count for none), none of them making more than half, rounded to 100 €. No general total is given: the
    small lines could be subtracted from it.
 6. **Finished months only**, four days after they end, except page views and referrers. With the current month, two copies compared
    would give the order of the day.

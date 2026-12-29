@@ -413,6 +413,23 @@ describe("the numbers", () => {
     await execute(sql`DELETE FROM "orders" WHERE "reference" LIKE 'secret-d-%'`);
   });
 
+  it("never shows an amount thanks to buyers, members or donors who were erased", async () => {
+    await paidOrders(9);
+    await paidOrders(6, { siren: "" });
+    await execute(sql`
+      INSERT INTO "memberships" ("tenant_id", "status", "plan_name", "amount_cents", "duration_months", "paid_at", "order_reference")
+      SELECT ${tenantId.careerboost}::integer, 'active', 'P', 2500, 12, '2027-05-03T10:00:00Z', 'secret-m-' || n
+      FROM generate_series(1, 15) n`);
+    await execute(sql`
+      INSERT INTO "donations" ("tenant_id", "status", "amount_cents", "paid_at", "order_reference")
+      SELECT ${tenantId.careerboost}::integer, 'received', 2000, '2027-05-04T10:00:00Z', 'secret-d-' || n
+      FROM generate_series(1, 15) n`);
+    await copy();
+    for (const table of ["paid_orders", "memberships", "donations"] as const) {
+      expect((await ask(table)).map((row) => row.amount_euros)).toEqual([null]);
+    }
+  });
+
   it("gives the sessions and their capacity exactly, never the people in them", async () => {
     await execute(sql`
       INSERT INTO "seat_reservations" ("tenant_id", "status", "session_id")

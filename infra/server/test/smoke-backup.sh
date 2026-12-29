@@ -85,6 +85,14 @@ proof_rows() { sql "$RECETTE_PROJECT" 'SELECT count(*) FROM restore_proof'; }
 in_backups() {
   docker run --rm -v "$BACKUPS_PATH:/backups" -w /backups --entrypoint bash "$IMAGE" -c "$1" | tr -d '\r'
 }
+# who_connects <project>: which roles can open the database app (local connections need no password). The analyst's
+# reader must not (Task 9.2, ADR-044), also after a restore, which makes a new database.
+who_connects() {
+  local role
+  for role in app analytics_reader analytics_writer; do
+    if docker exec "$1-postgres-1" psql -h 127.0.0.1 -U "$role" -d app -Atc 'SELECT 1' >/dev/null 2>&1; then printf '%s ' "$role"; fi
+  done
+}
 count_backups() { in_backups "ls -1 | grep -c '^recette-app-2026.*\.dump\.age$' || true"; }
 newest_backup() { in_backups "ls -1 | grep '^recette-app-2026.*\.dump\.age$' | sort | tail -n 1"; }
 
@@ -138,6 +146,7 @@ for name in recette production; do
     "EMAIL_FROM_ADDRESS=ne-pas-repondre@example.test" "SITE_URL_UPWILLING=https://recette.upwilling.fr" \
     "SITE_URL_CAREERBOOST=https://recette-careerboost.upwilling.fr" "ADMIN_URL=https://admin-recette.upwilling.fr" \
     "TURNSTILE_SITE_KEY=smoke-test-only-site-key" "TURNSTILE_SECRET_KEY=smoke-test-only-secret-key" \
+    "ANALYTICS_WRITER_PASSWORD=$(openssl rand -hex 32)" "ANALYTICS_READER_PASSWORD=$(openssl rand -hex 32)" \
     >"$SERVER_DIR/$name/.env"
 done
 # From the real template, so its empty optional settings are tested too. The last value of a name wins.
@@ -156,6 +165,7 @@ stack recette up -d --wait --wait-timeout 60 postgres
 stack production up -d --wait --wait-timeout 60 postgres
 # Recette gets the application's role, as after a deploy (Task 3.1b): restores must hand the tables to it.
 stack recette run --rm -T db-setup >/dev/null
+expect "only the application opens its database" "$(who_connects "$RECETTE_PROJECT")" "app "
 expect "recette's server says recette" "$(sql "$RECETTE_PROJECT" 'SHOW cluster_name')" "recette"
 expect "production's server says production" "$(sql "$PRODUCTION_PROJECT" 'SHOW cluster_name')" "production"
 sql "$RECETTE_PROJECT" "CREATE TABLE restore_proof (id int PRIMARY KEY, note text);
@@ -255,6 +265,7 @@ expect "restored tables belong to the app role" \
   "$(sql "$RECETTE_PROJECT" "SELECT tableowner FROM pg_tables WHERE tablename = 'restore_proof'")" "app"
 expect "the restored database belongs to the app role" \
   "$(sql "$RECETTE_PROJECT" "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = 'app'" postgres)" "app"
+expect "only the application opens the restored database" "$(who_connects "$RECETTE_PROJECT")" "app "
 expect "the rows are the same" \
   "$(sql "$RECETTE_PROJECT" "SELECT md5(string_agg(note, '' ORDER BY id)) FROM restore_proof")" \
   "$(sql "$RECETTE_PROJECT" "SELECT md5(string_agg(md5(n::text), '' ORDER BY n)) FROM generate_series(1, $ROWS) n" postgres)"
@@ -319,6 +330,7 @@ else
   fail "apply failed: $output"
 fi
 expect "the backup's data is back" "$(production_value)" "1"
+expect "only the application opens production's restored database" "$(who_connects "$PRODUCTION_PROJECT")" "app "
 expect "restored tables belong to the app role" \
   "$(sql "$PRODUCTION_PROJECT" "SELECT tableowner FROM pg_tables WHERE tablename = 'must_survive'")" "app"
 expect "the replaced database is kept" "$(kept_databases)" "1"

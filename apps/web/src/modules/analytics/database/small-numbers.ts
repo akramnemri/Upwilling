@@ -97,8 +97,11 @@ export const roundAll = <Key extends string>(
     Object.entries<number>(values).map(([key, value]) => [key, roundCount(value)]),
   ) as Record<Key, number | null>;
 
-/** What one payer did in a month, for one training. `payer` is a number that means nothing outside the query it comes from. */
-export type PayerLine<Key extends string> = Line<Key | "cents"> & { readonly payer: number };
+/**
+ * What one payer did in a month, for one training. `payer` is a number that means nothing outside the query it comes from; null for
+ * those whose account or address was erased, together: they may be one person, or somebody counted already.
+ */
+export type PayerLine<Key extends string> = Line<Key | "cents"> & { readonly payer: number | null };
 
 /**
  * Money: a line keeps its name from ten different payers, since ten orders may all come from one company. A number is left out when
@@ -109,15 +112,15 @@ export function publishPayments<Key extends string>(
 ): { month: string; name: string; euros: number | null; values: Record<Key, number | null> }[] {
   type Item = PayerLine<Key>;
   const payersOf = (group: readonly Item[]) => groupBy(group, ({ payer }) => String(payer));
+  // Nobody knows how many the erased ones are: they never help to reach ten.
+  const hasEnoughPayers = (group: readonly Item[]) =>
+    payersOf(group.filter(({ payer }) => payer !== null)).length >= SMALLEST_SHOWN;
   return groupBy(inOrder(lines), ({ month }) => month).flatMap((month) =>
-    nameLargeGroups<Key | "cents", Item>(
-      month,
-      (group) => payersOf(group).length >= SMALLEST_SHOWN,
-    ).map(({ name, lines: group }) => {
+    nameLargeGroups<Key | "cents", Item>(month, hasEnoughPayers).map(({ name, lines: group }) => {
       const payers = payersOf(group).map((own) => sumOf<Key | "cents">(own));
       const total = sumOf<Key | "cents">(group);
       const isSafe = (key: Key | "cents") =>
-        payers.length >= SMALLEST_SHOWN && payers.every((own) => own[key] * 2 <= total[key]);
+        hasEnoughPayers(group) && payers.every((own) => own[key] * 2 <= total[key]);
       const counts = (Object.keys(total) as (Key | "cents")[]).filter(
         (key): key is Key => key !== "cents",
       );
