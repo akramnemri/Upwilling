@@ -62,6 +62,11 @@ test("a company orders by transfer, and a manager records the money in the admin
   page,
   browser,
 }) => {
+  // The test plays Caddy with an address of its own, as in accounts.spec.ts: the whole suite shares one, and its logins would
+  // reach the limit.
+  await page.setExtraHTTPHeaders({
+    "x-real-ip": `203.0.113.${Math.floor(Math.random() * 250) + 1}`,
+  });
   const manager = await browser.newContext();
   const adminPage = await manager.newPage();
   const login = await manager.request.post(localUrl(ADMIN, "/api/users/login"), {
