@@ -51,11 +51,8 @@ En dessous, sous « Formation en ligne » :
 | « Fichiers de cours » | Vos images et documents |
 | « Accès aux cours » | Les personnes invitées à vos cours. Vous pouvez lire cette liste, pas la changer |
 
-**Deux points à surveiller :**
-
-- En haut, « Paramètres régionaux » doit rester sur **« Français »**. Sur « English », vous écririez une autre version du texte, que l’académie ne publie pas.
-- Rien ne s’enregistre tout seul. Cliquez souvent sur **« Enregistrer le brouillon »**. Sans activité, vous êtes déconnecté au bout de deux heures ;
-  un message propose avant cela de « Rester connecté ».
+**À surveiller :** rien ne s’enregistre tout seul. Cliquez souvent sur **« Enregistrer le brouillon »**. Sans activité, vous êtes déconnecté au bout
+de deux heures ; un message propose avant cela de « Rester connecté ».
 
 ## 3. Le cours, ses modules, ses leçons
 
@@ -69,8 +66,7 @@ L’académie vous attribue un cours, ou vous en créez un : « Cours » → « 
 2. « Résumé » : quelques phrases, 500 caractères au maximum. Les apprenants le lisent en haut du cours.
 3. « Enregistrer le brouillon ».
 
-« Formation du catalogue » est marquée obligatoire, mais seule l’académie peut la choisir. Vous pouvez enregistrer et envoyer le cours sans elle ;
-si elle est vide, signalez-le à l’académie, car le cours ne peut pas être publié sans.
+« Formation du catalogue » est choisie par l’académie. Vous pouvez enregistrer et envoyer le cours sans elle : l’académie la choisira avant de publier.
 
 ### Les modules
 
@@ -122,8 +118,8 @@ Pour retirer un bloc, cliquez sur sa croix.
 
 Un tableau n’existe pas dans les leçons : utilisez une liste ou une image bien décrite.
 
-Un brouillon peut rester incomplet. Mais **un seul bloc incomplet bloque la publication de tout le cours**, et rien ne vous le signale à l’envoi :
-suivez la [liste à vérifier](#liste-à-vérifier-avant-lenvoi).
+Un brouillon peut rester incomplet. Mais **un seul bloc incomplet empêche d’envoyer tout le cours** : la partie « Relecture », en bas du cours,
+dit quelle leçon et quel bloc compléter.
 
 ## 5. Ajouter une image ou un fichier
 
@@ -177,15 +173,17 @@ Vous pouvez aussi écrire une leçon dans votre éditeur, puis l’importer. C�
 ### Revenir à un ancien texte
 
 Le site garde les 50 dernières versions de chaque cours, module et leçon. Ouvrez l’onglet « Versions », cliquez sur une date, puis « Restaurer comme brouillon ».
-Rien ne change en ligne. Pour un module ou une leçon, **les plus anciennes sont en haut** : la dernière porte la mention « Brouillon actuel ».
+Rien ne change en ligne. Les plus récentes sont en haut.
 
 ## 8. Envoyer le cours en relecture
 
 L’académie relit tout cours avant de le publier. Tout se passe dans la partie **« Relecture »**, en bas de la page du cours.
 
 1. Suivez la [liste à vérifier](#liste-à-vérifier-avant-lenvoi).
-2. Écrivez un « Message » si vous voulez préciser quelque chose (2 000 caractères au maximum).
-3. « Envoyer en relecture ». Si le bouton est inactif, enregistrez d’abord vos changements.
+2. Regardez « À compléter avant la publication » : les leçons et les blocs incomplets, et les modules vides. Cliquez sur un nom pour l’ouvrir.
+   Quand il ne reste rien, ce titre disparaît. Une leçon marquée « Ne pas publier » peut rester incomplète.
+3. Écrivez un « Message » si vous voulez préciser quelque chose (2 000 caractères au maximum).
+4. « Envoyer en relecture ». Si le bouton est inactif, enregistrez d’abord vos changements.
 
 L’académie est prévenue par e-mail. ⏳ Le délai de relecture n’est pas encore fixé.
 
@@ -263,7 +261,8 @@ Demandez à l’académie pour :
 | Message ou situation | Que faire |
 |---|---|
 | « Ce cours est en relecture : il ne peut pas être modifié… » | Dans le cours, « Reprendre la préparation » |
-| Le bouton « Enregistrer le brouillon » a disparu | Même cause, même solution |
+| « Enregistrer le brouillon » ou « Ajouter nouveau ou nouvelle » a disparu | Même cause, même solution |
+| « Le cours est à compléter avant de l’envoyer… » | Suivez « À compléter avant la publication », dans « Relecture » |
 | Le bouton « Envoyer en relecture » est inactif | Enregistrez d’abord vos changements |
 | « Cette action n’est plus possible : l’état du cours a changé. Rechargez la page. » | Rechargez : l’académie vient d’agir sur le cours |
 | « Fichier trop lourd : 8 Mo au maximum. » | Réduisez l’image, ou découpez le document |
@@ -271,7 +270,7 @@ Demandez à l’académie pour :
 | « Collez l’adresse d’une vidéo YouTube ou Vimeo… » | Copiez l’adresse complète de la vidéo |
 | « Republier », à côté du statut d’une leçon, est refusé | C’est normal : seul le cours se publie, par l’académie |
 | « Aperçu indisponible » | Connectez-vous, puis rouvrez l’aperçu depuis la leçon |
-| Votre texte a disparu | « Paramètres régionaux » est-il sur « Français » ? Sinon, regardez dans « Versions » |
+| Votre texte a disparu | Regardez dans « Versions » |
 
 Pour demander de l’aide, donnez le titre du cours, le titre de la leçon et le message exact. N’envoyez jamais votre mot de passe.
 
@@ -282,9 +281,8 @@ Pour demander de l’aide, donnez le titre du cours, le titre de la leçon et le
 **Le cours**
 
 - [ ] Le titre et le résumé disent ce que l’on apprend.
-- [ ] « Formation du catalogue » est remplie. Sinon, prévenez l’académie.
 - [ ] Les modules et les leçons sont dans le bon ordre.
-- [ ] Aucun module n’est vide.
+- [ ] « Relecture » n’affiche plus « À compléter avant la publication ».
 - [ ] Les leçons à garder pour plus tard, et seulement elles, sont marquées « Ne pas publier ».
 
 **Chaque leçon, dans son aperçu**
@@ -342,7 +340,7 @@ En haut du cours, **« Publier le cours »**. Les modules et les leçons sont pu
 
 | Message | Que faire |
 |---|---|
-| « La leçon « … » est à compléter avant de publier le cours… » | Complétez la leçon, ou demandez-le. Le message disparaît vite : notez le nom de la leçon |
+| « Le cours est à compléter avant de le publier… » | Tout ce qui manque est dans « Relecture », en bas du cours, et y reste affiché. Complétez-le, ou demandez-le |
 | « Ce cours n’a pas été envoyé en relecture… » | Demandez l’envoi, ou choisissez vous-même « Envoyer en relecture », puis relisez |
 | « Ce cours a changé depuis que vous l’avez ouvert… » | Ouvrez-le de nouveau et relisez-le |
 
