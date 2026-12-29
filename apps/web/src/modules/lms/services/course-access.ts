@@ -1,4 +1,4 @@
-import type { AccessResult, PayloadRequest, Where } from "payload";
+import { isolateObjectProperty, type AccessResult, type PayloadRequest, type Where } from "payload";
 
 import { featuresFromSettings, PUBLISHED } from "../../core";
 import { LMS_SITE } from "../definitions";
@@ -96,7 +96,8 @@ export const followedCourseFiles = whenFollowing(async (ids, req) => {
     depth: 0,
     pagination: false,
     overrideAccess: true, // only the numbers of the files are kept
-    req,
+    // Payload writes « all » into the request it is given. Left there, the admin redirects a learner without end.
+    req: isolateObjectProperty(req, ["locale", "fallbackLocale"]),
   });
   return { and: [{ course: { in: ids } }, { id: { in: [...usedFileIds(docs)] } }] };
 });
