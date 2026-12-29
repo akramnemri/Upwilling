@@ -5,6 +5,14 @@
 # Ubuntu LTS releases these scripts are written and tested for (ADR-020).
 readonly SUPPORTED_UBUNTU_VERSIONS=("24.04" "26.04")
 
+# The server folder (ADR-020 update, ADR-027): one folder per compose project, laid out like C:\upwilling-server so the
+# compose files' relative paths work everywhere. The deploy agent reads <root>/<stack>/.env, the backups too.
+# shellcheck disable=SC2034 # Read by provision.sh and verify.sh.
+readonly SERVER_ROOT="/srv/upwilling"
+# On our own server. A shared host (ADR-027) runs recette only and has its own lists in provision.sh.
+# shellcheck disable=SC2034
+readonly SERVER_DIRS=(agent agent/deploy-agent backup backup/backup recette production edge edge/caddy edge/certs)
+
 DRY_RUN=false
 
 # Oracle Cloud's Ubuntu platform images manage the host firewall with iptables-persistent and essential rules

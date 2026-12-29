@@ -44,6 +44,8 @@ export const RATE_LIMITS = {
   companyOrder: { name: "company-order:ip", limit: 10, windowMs: HOUR },
   // Task 8.2: opening the access of a personal link.
   courseAccess: { name: "course-access:ip", limit: 20, windowMs: 10 * MINUTE },
+  // Task 8.3: per account, not per IP: a whole class may share one.
+  lessonProgress: { name: "lesson-progress:account", limit: 120, windowMs: 10 * MINUTE },
   // Task 7.2: against guessing codes. Counts every submission that carries one, so buyers need some room.
   promoCode: { name: "promo-code:ip", limit: 30, windowMs: HOUR },
   // Task 7.5: not a limit. Counts one opening of the order form per buyer, session and day, without keeping who (ADR-040).

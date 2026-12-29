@@ -17,6 +17,9 @@ const ADMIN = "admin.localhost";
 const SITES = ["upwilling.localhost", "careerboost.localhost"] as const;
 const [LESSON] = SEED_OUTLINE[0].lessons;
 
+// One after the other: two logins of the same account at the same moment lose a session.
+test.describe.configure({ mode: "default" });
+
 /** Logs in on the admin host: the session cookie stays in the page. Payload's API wants the token outside a page. */
 async function logIn(page: Page, { email }: { email: string }) {
   const response = await page.request.post(localUrl(ADMIN, "/api/users/login"), {
@@ -122,4 +125,90 @@ test("the sites do not mention the courses yet", async ({ request }) => {
       expect(body).not.toContain("/apercu");
     }
   }
+});
+
+// Task 8.5. In the other trainer's draft course, before the next test submits it.
+test("a trainer imports a Markdown file: remarks first, then the draft", async ({ page }) => {
+  const session = await logIn(page, SEED_OTHER_TRAINER);
+  const response = await page.request.get(
+    localUrl(ADMIN, "/api/lessons?depth=0&draft=true"),
+    session,
+  );
+  const { docs } = (await response.json()) as { docs: { id: number }[] };
+  await page.goto(localUrl(ADMIN, `/admin/collections/lessons/${docs[0]?.id}`));
+  const input = page.getByLabel("Importer du Markdown");
+  const choose = (text: string) =>
+    input.setInputFiles({
+      name: "lecon.md",
+      mimeType: "text/markdown",
+      buffer: Buffer.from(text),
+    });
+
+  await choose("Un texte\n\n<b>gras</b>");
+  await expect(page.getByText(/^Ligne 3 : Le code HTML n’est pas accepté/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remplacer le contenu" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Choisir un autre fichier" }).click();
+  await choose("# Leçon importée\n\nUn texte importé.\n\n---\n");
+  await expect(page.getByText(/^Ligne 5 : Les traits de séparation/)).toBeVisible();
+  await page.getByRole("button", { name: "Remplacer le contenu" }).click();
+  await expect(page.getByRole("heading", { name: "Leçon importée" })).toBeVisible();
+  await expect(page.getByText("Un texte importé.")).toBeVisible();
+});
+
+test("a trainer submits a course, which is then frozen; the academy finds it and asks for changes", async ({
+  page,
+  browser,
+}) => {
+  const { title } = SEED_COURSES.draft;
+  const open = async (as: Page) => {
+    await as.goto(localUrl(ADMIN, "/admin/collections/courses"));
+    await as.getByRole("link", { name: title }).click();
+    return as.getByRole("region", { name: "Relecture" });
+  };
+  const session = await logIn(page, SEED_OTHER_TRAINER);
+  const panel = await open(page);
+  await expect(panel).toBeVisible();
+  // A first attempt that stopped halfway left the course submitted: refused, and harmless, otherwise.
+  const id = Number(new URL(page.url()).pathname.split("/").pop());
+  await page.request.post(localUrl(ADMIN, "/api/course-reviews"), {
+    ...session,
+    data: { course: id, kind: "resumed" },
+  });
+  await page.reload();
+
+  await panel.getByRole("button", { name: "Envoyer en relecture" }).click();
+  await expect(panel.getByRole("button", { name: "Reprendre la préparation" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer le brouillon" })).toHaveCount(0);
+
+  const context = await browser.newContext();
+  const manager = await context.newPage();
+  await logIn(manager, SEED_STAFF.upwilling);
+  await manager.goto(localUrl(ADMIN, "/admin"));
+  await manager
+    .getByRole("region", { name: "Cours à relire" })
+    .getByRole("link", { name: title })
+    .click();
+  const review = manager.getByRole("region", { name: "Relecture" });
+  const ask = review.getByRole("button", { name: "Demander des modifications" });
+  await expect(ask).toBeDisabled();
+  for (const colorScheme of ["dark", "light"] as const) {
+    await manager.emulateMedia({ colorScheme });
+    await manager.reload();
+    await expect(manager.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await expect(review.getByLabel("Au sujet d’une leçon")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page: manager })
+      .include(".course-review")
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(violations, colorScheme).toEqual([]);
+  }
+  await review.getByLabel("Message").fill("Ajoutez un schéma de câblage.");
+  await ask.click();
+  await expect(review.getByText("Ajoutez un schéma de câblage.").first()).toBeVisible();
+  await context.close();
+
+  await page.reload();
+  await expect(panel.getByText("Ajoutez un schéma de câblage.").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer le brouillon" })).toBeVisible();
 });

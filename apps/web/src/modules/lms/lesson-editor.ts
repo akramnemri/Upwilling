@@ -157,7 +157,8 @@ const vlabBlock: Block = {
 
 /**
  * Lesson content (01_ARCHITECTURE.md §12): an explicit whitelist of features and blocks, no raw HTML. Headings start
- * at level 2, under the lesson's title. The Markdown forms of the blocks come with the import (Task 8.5).
+ * at level 2, under the lesson's title. A new block needs its Markdown
+ * form too (markdown/format.ts): the export reports the blocks it does not know.
  */
 export const lessonEditor = lexicalEditor({
   features: [

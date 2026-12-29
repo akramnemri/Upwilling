@@ -66,6 +66,8 @@ RUN mkdir -p /data/media && chown node:node /data/media
 RUN mkdir -p /data/documents && chown node:node /data/documents
 # Private files of the online courses (COURSE_FILES_DIR, ADR-033, Task 8.1): same.
 RUN mkdir -p /data/course-files && chown node:node /data/course-files
+# Daily Markdown export of the courses, written by the worker (COURSE_EXPORTS_DIR, ADR-041, Task 8.5): same.
+RUN mkdir -p /data/course-exports && chown node:node /data/course-exports
 
 # The commit this image was built from, set by the publish workflow (Task 1.5) and served by /api/version.
 # Hand-made builds stay "local". Declared last so a new commit does not invalidate the layers above.

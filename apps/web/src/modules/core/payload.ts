@@ -22,5 +22,5 @@ export {
 } from "./revalidation/hooks";
 export { revalidateTask } from "./revalidation/task";
 // For job tasks that write links in emails. Not in index.ts, which the proxy imports: it reads the environment.
-export { siteUrl } from "./tenancy/site-url";
+export { adminUrl, siteUrl } from "./tenancy/site-url";
 export { deleteOldJobs, jobsCollectionOverrides } from "./collections/payload-jobs";

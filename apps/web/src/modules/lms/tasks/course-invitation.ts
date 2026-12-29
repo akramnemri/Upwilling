@@ -5,7 +5,7 @@ import { inTransaction } from "../../commerce/server";
 import { siteUrl } from "../../core/payload";
 import { sendSiteEmail } from "../../notifications";
 import { LMS_SITE } from "../definitions";
-import { addDays, CLAIM_PATH, LINK_LIFETIME_DAYS } from "../enrollments/definitions";
+import { addDays, CLAIM_LINK_PATH, LINK_LIFETIME_DAYS } from "../enrollments/definitions";
 import { hashToken, newToken } from "../enrollments/token";
 import { onlineCoursesOpen } from "../services/course-access";
 import { lockEnrollment } from "../services/enrollment-lock";
@@ -54,7 +54,7 @@ async function prepareInvitation(
         endsAt,
         linkExpiresAt,
         fromCompany: enrollment.origin === "order",
-        url: `${siteUrl(LMS_SITE, getEnv())}${CLAIM_PATH}?token=${token}`,
+        url: `${siteUrl(LMS_SITE, getEnv())}${CLAIM_LINK_PATH}?token=${token}`,
       },
     };
   });

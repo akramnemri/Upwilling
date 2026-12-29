@@ -124,7 +124,7 @@ VLAB is excluded from this Essai (out of scope).
 
 ### Task 1.3 — Server provisioning runbook & scripts [HUMAN]
 - `docs/runbooks/server-setup.md` + idempotent scripts in `infra/server/scripts/`: deploy user with SSH keys only, firewall (22/80/443),
-  automatic security updates, fail2ban (or equivalent), Docker Engine + Compose plugin, directory layout `/srv/upwilling-prod` and `/srv/upwilling-recette`,
+  automatic security updates, fail2ban (or equivalent), Docker Engine + Compose plugin, directory layout `/srv/upwilling/production` and `/srv/upwilling/recette`,
   swap file, time zone UTC, log rotation.
 - Cloudflare DNS records list for production and the separate recette domain (records, proxy status, SSL mode "Full (strict)").
 - Human: buy the VPS (8 GB RAM) and recette domain, run the scripts, create DNS records, report outputs.

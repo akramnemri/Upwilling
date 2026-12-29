@@ -4,7 +4,7 @@ import { ORDER_STATUSES } from "../services/order-status";
 import { COMMERCE_GROUP, commerceAccess } from "./access";
 
 /** Money is integer cents everywhere (02_CODING_STANDARDS.md §6). */
-const wholeCents: NumberFieldSingleValidation = (value) =>
+export const wholeCents: NumberFieldSingleValidation = (value) =>
   (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) ||
   "Montant invalide : nombre entier de centimes attendu.";
 

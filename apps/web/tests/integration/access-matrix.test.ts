@@ -86,6 +86,7 @@ it("a public account reads that and its own records", async () => {
     [
       ...PUBLIC_READS,
       "company-orders: read",
+      "invoices: read",
       "memberships: read",
       "payload-preferences: read",
       "receipts: read",

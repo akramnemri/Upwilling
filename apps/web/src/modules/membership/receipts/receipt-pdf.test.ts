@@ -68,6 +68,12 @@ describe("the receipt's PDF", () => {
     }
   });
 
+  it("prints the thousands with a space that the font has", async () => {
+    const { text } = await readBack(await render({ amountCents: 123_456_700 }));
+    // A sign that the font lacks, printed as an empty box, reads back as a null character.
+    expect(text).toContain("1 234 567 €");
+  });
+
   it("is the same file every time", async () => {
     expect((await render()).equals(await render())).toBe(true);
   });

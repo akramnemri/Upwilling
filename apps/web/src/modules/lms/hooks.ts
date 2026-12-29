@@ -12,15 +12,20 @@ import { lmsUser } from "./access";
 import { LMS_SITE } from "./definitions";
 import { usedFileIds } from "./used-files";
 
-const refuse = (message: string, status = 400) => new APIError(message, status, undefined, true);
+export const refuse = (message: string, status = 400) =>
+  new APIError(message, status, undefined, true);
 
 type Relation = number | { id: number } | null | undefined;
 
-const idOf = (value: Relation): number | undefined =>
+export const idOf = (value: Relation): number | undefined =>
   typeof value === "object" ? value?.id : value;
 
 /** The value being saved, or the stored one when the save leaves the field out. */
-function savedOrStored(field: string, data: unknown, originalDoc: unknown): number | undefined {
+export function savedOrStored(
+  field: string,
+  data: unknown,
+  originalDoc: unknown,
+): number | undefined {
   const saved = (data as Record<string, Relation> | undefined)?.[field];
   return idOf(
     saved === undefined ? (originalDoc as Record<string, Relation> | undefined)?.[field] : saved,
@@ -79,7 +84,10 @@ export const assignTrainerAtOnce: CollectionAfterChangeHook<Course> = async ({
 export const NOT_YOUR_COURSE_MESSAGE = "Ce cours n’existe pas ou ne vous est pas attribué.";
 
 /** Same answer for « does not exist » and « is someone else's ». */
-async function requireCourse(req: PayloadRequest, courseId: number | undefined): Promise<void> {
+export async function requireCourse(
+  req: PayloadRequest,
+  courseId: number | undefined,
+): Promise<void> {
   const user = await lmsUser(req);
   const { totalDocs } = await req.payload.count({
     collection: "courses",

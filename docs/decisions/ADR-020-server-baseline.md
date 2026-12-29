@@ -55,3 +55,11 @@ Test images: `ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317ea
 - Ubuntu 28.04 LTS is out, or 24.04 leaves standard support (2029).
 - A second server, or a second human admin, joins (then: configuration management, per-person admin users).
 - The Task 1.4 TLS choice makes origin restriction to Cloudflare cheap.
+
+## Update 2026-12-29 — one layout for every server
+
+The server folder is `/srv/upwilling`, with one folder per compose project: `agent`, `backup`, `recette`, `production`, `edge`, plus
+`backups`. It replaces `/srv/upwilling-prod`, `/srv/upwilling-recette` and `/srv/upwilling-edge` (also named in ADR-023).
+
+Why: the deploy agent and the backups read `<server folder>/<stack>/.env`, as on the laptop and the shared host (ADR-027). With the
+earlier folders, the agent would have skipped production. No server was ever set up with them.

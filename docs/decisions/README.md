@@ -42,4 +42,8 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [034](ADR-034-production-restore.md) | Restoring production: separate command, old database set aside | Accepted provisionally (completes 026) |
 | [035](ADR-035-course-access.md) | Access to the online courses: an address, a personal link, one decision | Accepted provisionally (PO to confirm) |
 | [036](ADR-036-pricing-rules.md) | Pricing rules: one reduction, off the price of a person, uses counted from the orders | Accepted provisionally (PO to confirm) |
+| [037](ADR-037-invoices.md) | Invoices: a register the database protects, a tool that can be replaced | Accepted provisionally (PO and accountant to confirm; completes 011) |
+| [038](ADR-038-learner-space.md) | Learner space: facts stored, progress computed, the personal link kept in a cookie | Accepted provisionally (PO to confirm) |
+| [039](ADR-039-trainer-workflow.md) | Trainer workflow: a course is frozen while it is reviewed, and published as reviewed | Accepted provisionally (amends 006 and 033; PO to confirm) |
 | [040](ADR-040-purchase-funnel.md) | Purchase funnel: events of our server, nobody followed | Accepted provisionally (completes 028; PO to confirm) |
+| [041](ADR-041-course-markdown.md) | Markdown of the online courses: standard files, checked before they replace a lesson | Accepted provisionally (completes 009; PO to confirm) |

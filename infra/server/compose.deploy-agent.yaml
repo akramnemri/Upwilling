@@ -2,7 +2,7 @@
 # their image tag. It has the Docker socket (root-equivalent on this machine), so it only ever runs images from
 # IMAGE_REPO, by exact digest. Runbook: docs/runbooks/local-server.md. Test: infra/server/test/smoke-deploy.sh
 #
-# On the server folder (C:\upwilling-server on the local machine, /srv later):
+# On the server folder (C:\upwilling-server on the local machine, /srv/upwilling on a server):
 #   agent/compose.deploy-agent.yaml + agent/deploy-agent/agent.sh   (copies of the repository files)
 #   recette/.env, production/.env                                   (one per stack, created by a human)
 #   cd agent && docker compose -f compose.deploy-agent.yaml up -d

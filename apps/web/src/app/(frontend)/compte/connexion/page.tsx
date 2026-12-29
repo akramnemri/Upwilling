@@ -8,6 +8,7 @@ import {
   currentUser,
   LogInForm,
   PASSWORD_CHANGED_PARAM,
+  pathAfterLogin,
   requireSite,
 } from "../../../../modules/core/server";
 import { ACCOUNT_ROBOTS, AccountShell } from "../account-shell";
@@ -19,14 +20,15 @@ export const metadata: Metadata = { title: "Connexion", robots: ACCOUNT_ROBOTS }
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * Login (Task 3.4b). Someone already logged in (on either site) goes straight to their account. After a password
+ * Login (Task 3.4b). Someone already logged in goes straight to their account, or where they were going
+ * (`pathAfterLogin`). After a password
  * reset (Task 3.4c) the page says the password was changed.
  */
 export default async function LogInPage({ searchParams }: { searchParams: SearchParams }) {
   const tenant = await requireSite();
   const passwordChanged = (await searchParams)[PASSWORD_CHANGED_PARAM] !== undefined;
   if ((await currentUser(await getPayloadClient())) !== null) {
-    redirect(ACCOUNT_PATHS.account);
+    redirect(await pathAfterLogin());
   }
   return (
     <AccountShell tenant={tenant} title="Connexion">

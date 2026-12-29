@@ -15,6 +15,8 @@ import { getPayloadSettings } from "./lib/payload-settings";
 import { AnalyticsEvents, audienceReportAdmin } from "./modules/analytics/payload";
 import {
   applyOrderToCompanySeats,
+  companyInvoiceEmailTask,
+  companyInvoiceTask,
   companyOrderNoticeTask,
   CompanyOrders,
   ownCompanyOrdersOnAnySite,
@@ -31,7 +33,9 @@ import {
 } from "./modules/catalog/payload";
 import {
   CommerceSettings,
+  Invoices,
   Orders,
+  ownInvoicesOnAnySite,
   processStripeEventTask,
   StripeEvents,
 } from "./modules/commerce/payload";
@@ -68,6 +72,8 @@ import { FormSubmissions } from "./modules/forms/payload";
 import {
   CourseFiles,
   courseInvitationTask,
+  courseReviewEmailTask,
+  CourseReviews,
   Courses,
   Enrollments,
   followedCourseFiles,
@@ -133,12 +139,15 @@ const config = buildConfig({
     components: {
       afterNavLinks: [...audienceReportAdmin.afterNavLinks, ...purchaseFunnelAdmin.afterNavLinks],
       views: { ...audienceReportAdmin.views, ...purchaseFunnelAdmin.views },
+      beforeDashboard: ["/modules/lms/components/CoursesAtWork#CoursesAtWork"],
     },
   },
   // Admin interface in French only.
   i18n: {
     fallbackLanguage: "fr",
     supportedLanguages: { fr },
+    // Payload says « Projet actuel » for the current draft in the version history.
+    translations: { fr: { version: { currentDraft: "Brouillon actuel" } } },
   },
   // ADR-014: French by default, English declared for TR-10 but not used yet. Fields opt in with
   // `localized: true`; a read without a locale gets French.
@@ -195,6 +204,7 @@ const config = buildConfig({
     News,
     Orders,
     StripeEvents,
+    Invoices,
     CommerceSettings,
     MembershipPlans,
     Memberships,
@@ -209,6 +219,7 @@ const config = buildConfig({
     // Private too, and apart from the association's documents (ADR-033).
     { ...CourseFiles, upload: { ...courseFilesUpload, staticDir: settings.courseFilesDir } },
     Enrollments,
+    CourseReviews,
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -257,7 +268,10 @@ const config = buildConfig({
         applyOrderToCompanySeats([inviteParticipants]),
       ]),
       companyOrderNoticeTask,
+      companyInvoiceTask,
+      companyInvoiceEmailTask,
       courseInvitationTask,
+      courseReviewEmailTask,
       issueReceiptTask,
       receiptEmailTask,
       refundNoticeTask,
@@ -324,6 +338,7 @@ const config = buildConfig({
         // Payments (ADR-011): each site is its own legal entity.
         [Orders.slug]: {},
         [StripeEvents.slug]: {},
+        [Invoices.slug]: { accessResultOverride: ownInvoicesOnAnySite },
         [CommerceSettings.slug]: { isGlobal: true },
         // Association only (Task 5.5): the collections' own access refuses the academy's staff.
         [MembershipPlans.slug]: { accessResultOverride: visitorAccessForNonStaff(ACTIVE_PLANS) },
@@ -343,6 +358,7 @@ const config = buildConfig({
         [Lessons.slug]: { accessResultOverride: orFollowed(followedCourseParts) },
         [CourseFiles.slug]: { accessResultOverride: orFollowed(followedCourseFiles) },
         [Enrollments.slug]: {},
+        [CourseReviews.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

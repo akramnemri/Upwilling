@@ -41,6 +41,7 @@ export default defineConfig({
             MEDIA_DIR: join(tmpdir(), "upwilling-integration-media"),
             DOCUMENTS_DIR: join(tmpdir(), "upwilling-integration-documents"),
             COURSE_FILES_DIR: join(tmpdir(), "upwilling-integration-course-files"),
+            COURSE_EXPORTS_DIR: join(tmpdir(), "upwilling-integration-course-exports"),
           },
           // One file at a time: each rebuilds the same test database in its beforeAll.
           fileParallelism: false,

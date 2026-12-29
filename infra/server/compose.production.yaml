@@ -1,5 +1,5 @@
 # Production stack (Task 1.4; 01_ARCHITECTURE.md §5.1, §16). Compose project `upwilling-prod`.
-# On the server: /srv/upwilling-prod (this file, compose.base.yaml, .env). The edge network must exist first
+# On the server: /srv/upwilling/production (this file, compose.base.yaml, .env). The edge network must exist first
 # (see compose.edge.yaml). Deployed by the deploy agent (Task 1.5b). Runbook: docs/runbooks/compose-stacks.md
 #   docker compose -f compose.production.yaml up -d --wait
 # Nothing here publishes a port: Caddy (compose.edge.yaml) is the only way in.
@@ -150,9 +150,13 @@ services:
       # Links in the emails about reservations (Task 6.2) and in the membership receipts (Task 5.5).
       SITE_URL_UPWILLING: https://upwilling.fr
       SITE_URL_CAREERBOOST: https://careerboost.upwilling.fr
+      # Daily Markdown export of the published courses (Task 8.5, ADR-041).
+      COURSE_EXPORTS_DIR: /data/course-exports
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - course-exports:/data/course-exports
     mem_limit: 384m
     # Serves no HTTP: not on the edge network.
     networks:
@@ -177,3 +181,5 @@ networks:
 
 volumes:
   postgres-data: {}
+  # Markdown exports of the courses, written by the worker only, until the private bucket exists (ADR-041).
+  course-exports: {}
