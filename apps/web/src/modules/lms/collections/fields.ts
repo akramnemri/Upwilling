@@ -35,5 +35,11 @@ export function positionField(place: string): NumberField {
   };
 }
 
-/** Ties keep the order of creation. */
+/** The modules of a course and the lessons of a module: nothing to add while the person may not change them. */
+export const partsList = { Field: "/modules/lms/components/PartsList#PartsList" };
+
+/**
+ * Ties keep the order of creation. Not the `defaultSort` of modules and lessons: Payload also applies that one to « Versions »,
+ * where the latest must come first.
+ */
 export const BY_POSITION = ["position", "id"];

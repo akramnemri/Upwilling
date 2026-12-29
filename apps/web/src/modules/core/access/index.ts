@@ -19,6 +19,7 @@ export {
   hasRole,
   isContentStaff,
   isSuperAdmin,
+  onlyPreparesCourses,
   ROLES,
   SITE_ROLES,
   siteIdsWithRole,

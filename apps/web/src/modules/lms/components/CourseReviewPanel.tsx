@@ -5,9 +5,11 @@ import {
   TextareaInput,
   toast,
   useConfig,
+  useDocumentEvents,
   useDocumentInfo,
   useFormFields,
   useFormModified,
+  useLocale,
 } from "@payloadcms/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -16,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import type { CourseReview } from "../../../payload-types";
 import {
+  type CourseGap,
   formatReviewDate,
   MAX_REVIEW_MESSAGE,
   REVIEW_STATES,
@@ -68,9 +71,15 @@ async function fetchLessons(api: string, course: number): Promise<LessonChoice[]
     draft: "true",
     depth: "0",
     pagination: "false",
+    sort: "position",
     "select[title]": "true",
   });
   return ((await callApi(`${api}/lessons?${query}`)) as { docs: LessonChoice[] }).docs;
+}
+
+async function fetchGaps(api: string, course: number, locale: string): Promise<CourseGap[]> {
+  const answer = await callApi(`${api}/courses/${course}/gaps?locale=${locale}`);
+  return (answer as { gaps: CourseGap[] }).gaps;
 }
 
 const NEXT_STEP: Readonly<Record<ReviewState, { trainer: string; manager: string }>> = {
@@ -127,6 +136,7 @@ export function CourseReviewPanel() {
           ? NEXT_STEP[state][side]
           : "Ce cours n’a pas de formateur ni de formatrice : il se publie sans relecture."}
       </p>
+      <Gaps course={id} round={round} isManager={isManager} />
       <Thread
         // A publication from this page adds a line.
         key={String(round)}
@@ -135,6 +145,71 @@ export function CourseReviewPanel() {
         state={hasTrainer ? state : null}
       />
     </section>
+  );
+}
+
+/** What the publication would refuse, under the eyes of whoever can complete it. Nothing when the course is complete. */
+function Gaps({
+  course,
+  round,
+  isManager,
+}: Readonly<{ course: number; round: unknown; isManager: boolean }>) {
+  const { config } = useConfig();
+  const { code } = useLocale();
+  const api = config.routes.api;
+  // Changes with each save, also of a module or a lesson in a drawer.
+  const { mostRecentUpdate } = useDocumentEvents();
+  const [gaps, setGaps] = useState<readonly CourseGap[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    fetchGaps(api, course, code)
+      .then((found) => current && setGaps(found))
+      .catch((error: unknown) => toast.error(messageOf(error)));
+    return () => {
+      current = false;
+    };
+  }, [api, course, code, round, mostRecentUpdate]);
+
+  const mine = gaps.filter(({ byAcademy }) => isManager || !byAcademy);
+  return (
+    <>
+      {mine.length > 0 && (
+        <>
+          <h4>À compléter avant la publication</h4>
+          <ul>
+            {mine.map((gap) => (
+              <li key={`${gap.kind}-${gap.id}-${gap.byAcademy}`}>
+                <GapPlace gap={gap} admin={config.routes.admin} />
+                <ul>
+                  {gap.problems.map((problem) => (
+                    <li key={problem}>{problem}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!isManager && gaps.some(({ byAcademy }) => byAcademy) && (
+        <p>
+          L’académie doit encore choisir la formation du catalogue. Vous pouvez envoyer le cours
+          sans l’attendre.
+        </p>
+      )}
+    </>
+  );
+}
+
+function GapPlace({ gap, admin }: Readonly<{ gap: CourseGap; admin: string }>) {
+  if (gap.kind === "course") {
+    return <>Le cours</>;
+  }
+  return (
+    <>
+      {gap.kind === "module" ? "Module " : "Leçon "}
+      <Link href={`${admin}/collections/${gap.kind}s/${gap.id}`}>{gap.title || "Sans titre"}</Link>
+    </>
   );
 }
 

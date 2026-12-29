@@ -10,7 +10,7 @@ import {
 import { partsSaveDrafts } from "../draft-saves";
 import { academyOnly, inWritableCourse, lastByDefault, refuseIfUsed } from "../hooks";
 import { trainerChangesPart, trainerDeletesPart } from "../review/hooks";
-import { ADMIN_GROUP, BY_POSITION, positionField, titleField } from "./fields";
+import { ADMIN_GROUP, partsList, positionField, titleField } from "./fields";
 
 /** A part of a course (Task 8.1). Always saved as a draft, published with its course. */
 export const Modules: CollectionConfig = {
@@ -24,7 +24,6 @@ export const Modules: CollectionConfig = {
     defaultColumns: ["title", "course", "position", "_status"],
     description: "Une partie d’un cours. Un module est publié avec son cours.",
   },
-  defaultSort: BY_POSITION,
   versions: { drafts: true, maxPerDoc: 50 },
   access: {
     read: readCoursePart,
@@ -60,7 +59,7 @@ export const Modules: CollectionConfig = {
       on: "module",
       defaultSort: "position",
       defaultLimit: 0,
-      admin: { defaultColumns: ["position", "title", "_status"] },
+      admin: { defaultColumns: ["position", "title", "_status"], components: partsList },
     },
     {
       name: "course",

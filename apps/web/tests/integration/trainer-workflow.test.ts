@@ -3,7 +3,7 @@ import { createLocalReq, getPayload, restoreVersionOperation, type Payload } fro
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { paragraphNode, richText } from "../../scripts/seed-blocks-page";
-import { SEED_COURSES } from "../../scripts/seed-courses";
+import { lessonBlock, SEED_COURSES } from "../../scripts/seed-courses";
 import {
   SEED_ADMIN,
   SEED_OTHER_TRAINER,
@@ -16,8 +16,9 @@ import {
 import { TRAINER_IN_TEAM_MESSAGE } from "../../src/modules/core/accounts/trainers";
 import { RESTORE_AS_DRAFT_MESSAGE } from "../../src/modules/lms/draft-saves";
 import { NOT_YOUR_COURSE_MESSAGE } from "../../src/modules/lms/hooks";
-import type { ReviewKind } from "../../src/modules/lms/review/definitions";
+import type { CourseGap, ReviewKind } from "../../src/modules/lms/review/definitions";
 import { REVIEW_MESSAGES } from "../../src/modules/lms/review/hooks";
+import { readCourseGaps } from "../../src/modules/lms/review/completeness";
 import { findCoursesAtWork } from "../../src/modules/lms/services/courses-at-work";
 import config from "../../src/payload.config";
 import { findActingUser, loadSiteIds, type ActingUser, type Site } from "./support";
@@ -408,6 +409,153 @@ describe("from the draft to the publication", () => {
   });
 });
 
+describe("an incomplete course", () => {
+  const VIDEO = "Collez l’adresse d’une vidéo YouTube ou Vimeo";
+  const image = () => lessonBlock("figure", { alt: "Un schéma" });
+
+  /** Every kind of gap: two lessons, an empty module, no training. Another lesson is held back. */
+  async function incompleteCourse(title: string) {
+    const made = await newCourse(title);
+    const shared = { module: made.module, tenant: tenantId.upwilling };
+    const add = (data: object) =>
+      payload.create({
+        collection: "lessons",
+        data: { ...shared, ...data },
+        draft: true,
+        ...system,
+      });
+    await payload.update({
+      collection: "lessons",
+      id: made.lesson,
+      data: { title: "Images", content: richText([image(), paragraphNode("x"), image()]) },
+      draft: true,
+      ...system,
+    });
+    const video = lessonBlock("video", { title: "V", url: "https://example.test/v" });
+    const other = await add({ title: "Vidéo", content: richText([video]) });
+    await add({ title: "Plus tard", heldBack: true });
+    const empty = await payload.create({
+      collection: "modules",
+      data: { title: "Vide", course: made.course, tenant: tenantId.upwilling },
+      draft: true,
+      ...system,
+    });
+    await payload.update({
+      collection: "courses",
+      id: made.course,
+      data: { training: null } as never,
+      draft: true,
+      ...system,
+    });
+    return { ...made, video: other.id, empty: empty.id };
+  }
+
+  const gapsFor = async (course: number, name: Who) => {
+    const req = await createLocalReq({ user: who[name] }, payload);
+    req.routeParams = { id: String(course) };
+    const response = await readCourseGaps(req);
+    return ((await response.json()) as { gaps: CourseGap[] }).gaps;
+  };
+  const complete = async ({
+    lesson,
+    video,
+    empty,
+  }: Awaited<ReturnType<typeof incompleteCourse>>) => {
+    const content = richText([paragraphNode("Complet")]);
+    for (const id of [lesson, video]) {
+      await payload.update({
+        collection: "lessons",
+        id,
+        data: { content },
+        draft: true,
+        ...as("trainer"),
+      });
+    }
+    await payload.delete({ collection: "modules", id: empty, ...as("trainer") });
+  };
+
+  it("is not sent to review: every lesson, block and empty module is named", async () => {
+    const made = await incompleteCourse("Tout à compléter");
+    await expect(review(made.course, "submitted", "trainer")).rejects.toThrow(
+      "Le cours est à compléter avant de l’envoyer : module « Vide » ; leçon « Images » ; leçon « Vidéo ». Le détail",
+    );
+    expect(await stateOf(made.course)).toBe("draft");
+
+    const gaps = await gapsFor(made.course, "trainer");
+    expect(gaps.map(({ kind, title, byAcademy }) => [kind, title, byAcademy])).toEqual([
+      ["course", "Tout à compléter", true],
+      ["module", "Vide", false],
+      ["lesson", "Images", false],
+      ["lesson", "Vidéo", false],
+    ]);
+    const [training, module, images, video] = gaps.map(({ problems }) => problems);
+    expect(training).toEqual([expect.stringMatching(/^Formation du catalogue : /)]);
+    expect(module).toEqual(["Aucune leçon."]);
+    expect(images).toEqual([
+      expect.stringMatching(/^« Image » n° 1 — Fichier : /),
+      expect.stringMatching(/^« Image » n° 2 — Fichier : /),
+    ]);
+    expect(video).toEqual([expect.stringContaining(`Adresse de la vidéo : ${VIDEO}`)]);
+  });
+
+  it("is sent without its training, which the trainer cannot choose, but not published without it", async () => {
+    const made = await incompleteCourse("Sans formation");
+    await complete(made);
+    await review(made.course, "submitted", "trainer");
+    expect(await stateOf(made.course)).toBe("submitted");
+    await expect(publish(made.course)).rejects.toThrow(
+      /^Le cours est à compléter avant de le publier : Formation du catalogue/,
+    );
+    // Chosen on the screen from which it is published.
+    const { reviewRound } = await read(made.course);
+    await payload.update({
+      collection: "courses",
+      id: made.course,
+      data: { _status: "published", training, reviewRound: reviewRound ?? null },
+      ...as("manager"),
+    });
+    expect(await stateOf(made.course)).toBe("published");
+    expect(await gapsFor(made.course, "manager")).toEqual([]);
+  });
+
+  it("is refused by the publication with everything at once, and nothing goes online", async () => {
+    const made = await incompleteCourse("Refusé en une fois");
+    // As if it had been submitted before this check existed.
+    await payload.db.create({
+      collection: "course-reviews",
+      data: {
+        course: made.course,
+        kind: "submitted",
+        side: "trainer",
+        tenant: tenantId.upwilling,
+      },
+    });
+    await expect(publish(made.course)).rejects.toThrow(
+      /publier : Formation du catalogue.* ; module « Vide » ; leçon « Images » ; leçon « Vidéo »\./,
+    );
+    expect(await stateOf(made.course)).toBe("submitted");
+    expect((await liveLesson(made.lesson))._status).toBe("draft");
+  });
+
+  it("tells what it lacks to the academy and its trainer only", async () => {
+    const { course } = await incompleteCourse("Privé");
+    for (const name of ["otherTrainer", "editor", "learner", "associationManager"] as const) {
+      await expect(gapsFor(course, name)).rejects.toThrow(NOT_YOUR_COURSE_MESSAGE);
+    }
+  });
+
+  it("shows the latest version of a lesson first in its history", async () => {
+    const { lesson } = await newCourse("Historique");
+    await saveLesson(lesson, "Version 2");
+    const { docs } = await payload.findVersions({
+      collection: "lessons",
+      where: { parent: { equals: lesson } },
+      ...as("trainer"),
+    });
+    expect(docs.map(({ version }) => version.title)).toEqual(["Version 2", "Version 1"]);
+  });
+});
+
 describe("a submitted course", () => {
   it("does not change under the reader's eyes, until its trainer takes it back", async () => {
     const { course, module, lesson } = await newCourse("Figé");
@@ -706,33 +854,25 @@ describe("emails", () => {
   });
 
   it("are dropped once out of date, and never leave with a refused action", async () => {
-    const { course } = await newCourse("Repris aussitôt");
+    const { course, lesson } = await newCourse("Repris aussitôt");
     await review(course, "submitted", "trainer");
     await review(course, "resumed", "trainer");
     expect(await sentEmails()).toEqual([]);
 
     // The publication is refused by its last check: neither its step nor its email stays.
-    await payload.create({
-      collection: "lessons",
-      data: { title: "Vide", module: (await firstModule(course)) ?? 0 },
-      draft: true,
-      ...as("trainer"),
-    });
     await review(course, "submitted", "trainer");
     await emptyQueue();
-    await expect(publish(course)).rejects.toThrow(/« Vide » est à compléter/);
+    await payload.update({
+      collection: "lessons",
+      id: lesson,
+      data: { title: "Vidée en relisant", content: richText([lessonBlock("figure", {})]) },
+      draft: true,
+      ...as("manager"),
+    });
+    await expect(publish(course)).rejects.toThrow("leçon « Vidée en relisant »");
     expect(await stateOf(course)).toBe("submitted");
     expect(await reviewJobs()).toEqual([]);
   });
-
-  const firstModule = async (course: number) =>
-    (
-      await payload.find({
-        collection: "modules",
-        where: { course: { equals: course } },
-        ...system,
-      })
-    ).docs[0]?.id;
 });
 
 describe("the first page of the admin", () => {
