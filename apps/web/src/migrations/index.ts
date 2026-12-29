@@ -25,6 +25,7 @@ import * as migration_20261228_202518_company_orders from "./20261228_202518_com
 import * as migration_20261228_211533_online_courses from "./20261228_211533_online_courses";
 import * as migration_20261228_215742_pricing_rules from "./20261228_215742_pricing_rules";
 import * as migration_20261229_000254_online_course_enrollments from "./20261229_000254_online_course_enrollments";
+import * as migration_20261229_013515_purchase_funnel from "./20261229_013515_purchase_funnel";
 
 export const migrations = [
   {
@@ -161,5 +162,10 @@ export const migrations = [
     up: migration_20261229_000254_online_course_enrollments.up,
     down: migration_20261229_000254_online_course_enrollments.down,
     name: "20261229_000254_online_course_enrollments",
+  },
+  {
+    up: migration_20261229_013515_purchase_funnel.up,
+    down: migration_20261229_013515_purchase_funnel.down,
+    name: "20261229_013515_purchase_funnel",
   },
 ];
