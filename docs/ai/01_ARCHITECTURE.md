@@ -133,7 +133,7 @@ Reserved for later, do NOT create now: `apps/vlab/`, `packages/auth/` (token ver
 | `web-careerboost` | app | `APP_ROLE=web`, `SITE=careerboost` | `careerboost.upwilling.fr` | Same |
 | `cms` | app | `APP_ROLE=cms` | `admin.upwilling.fr` (Payload admin + API), `hooks.upwilling.fr` (webhooks only) | Editors never slow down public sites |
 | `worker` | app | `APP_ROLE=worker` | Nothing (no HTTP except an internal health port if needed) | Runs the Payload Jobs Queue: emails, PDFs, webhook processing, exports, retention |
-| `postgres` | postgres (pinned major) | — | Database `app` (later `analytics`) | Not exposed publicly |
+| `postgres` | postgres (pinned major) | — | Database `app` (and `analytics` when switched on, ADR-044) | Not exposed publicly |
 
 Recette runs the same set as a separate compose project (`upwilling-recette`) with its own Postgres
 container, its own volumes, its own secrets and lower memory limits.
@@ -288,7 +288,7 @@ Rules:
 
 ## 9. Data and persistence
 
-- Production Postgres container with database `app` (later `analytics`). Pin the major version
+- Production Postgres container with database `app` (and `analytics` when switched on, ADR-044). Pin the major version
   after checking what Payload's Postgres adapter supports.
 - Every schema change is a committed Payload migration. Development may use schema push locally, but a task that
   changes the schema is not done until its migration exists and runs on a clean database. CI fails on pending schema changes.
@@ -389,7 +389,7 @@ Rules:
   (no free text, no PII, no identifier even hashed: ADR-028).
 - Event names are defined in `docs/analytics/events.md`, which the data analyst validates (Phase 0 §8.3 deliverable).
 - Retention and anonymisation per DA-09 are implemented as scheduled jobs.
-- The separate analytics database, nightly copy and Metabase dashboards come in Milestone 9.
+- A separate database `analytics` receives monthly totals once a day, for the data analyst (ADR-044). Metabase comes with Task 9.3.
 
 ---
 

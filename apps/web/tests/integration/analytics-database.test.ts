@@ -102,7 +102,7 @@ const events = (
 ) =>
   execute(sql`
     INSERT INTO "analytics_events" ("tenant_id", "event_name", "occurred_at", "properties")
-    SELECT ${tenantId.upwilling}, ${name}, ${day}::timestamptz, ${JSON.stringify(properties)}::jsonb
+    SELECT ${tenantId.upwilling}::integer, ${name}::"enum_analytics_events_event_name", ${day}::timestamptz, ${JSON.stringify(properties)}::jsonb
     FROM generate_series(1, ${count}::integer)`);
 
 beforeAll(async () => {
@@ -392,15 +392,15 @@ describe("the numbers", () => {
     await execute(sql`
       INSERT INTO "memberships" ("tenant_id", "status", "member_id", "plan_name", "amount_cents", "duration_months", "paid_at",
         "order_reference")
-      SELECT ${tenantId.careerboost}, 'active', "id", 'P', 2500, 12, '2027-05-03T10:00:00Z', 'secret-m-' || "id"
+      SELECT ${tenantId.careerboost}::integer, 'active', "id", 'P', 2500, 12, '2027-05-03T10:00:00Z', 'secret-m-' || "id"
       FROM "users" WHERE "email" LIKE 'secret-%'`);
     const gifts = (from: number, to: number, email: string) =>
       execute(sql`
         WITH "numbers" AS (SELECT generate_series(${from}::integer, ${to}::integer) AS n),
         "paid" AS (INSERT INTO "orders" ("tenant_id", "reference", "status", "total_cents", "customer_email")
-          SELECT ${tenantId.careerboost}, 'secret-d-' || n, 'paid', 2000, replace(${email}::text, '#', n::text) FROM "numbers")
+          SELECT ${tenantId.careerboost}::integer, 'secret-d-' || n, 'paid', 2000, replace(${email}::text, '#', n::text) FROM "numbers")
         INSERT INTO "donations" ("tenant_id", "status", "amount_cents", "paid_at", "order_reference")
-        SELECT ${tenantId.careerboost}, 'received', 2000, '2027-05-04T10:00:00Z', 'secret-d-' || n FROM "numbers"`);
+        SELECT ${tenantId.careerboost}::integer, 'received', 2000, '2027-05-04T10:00:00Z', 'secret-d-' || n FROM "numbers"`);
     await gifts(1, 12, "Secret-Donor@example.test");
     await copy();
     expect(await ask("memberships")).toEqual([
@@ -416,7 +416,7 @@ describe("the numbers", () => {
   it("gives the sessions and their capacity exactly, never the people in them", async () => {
     await execute(sql`
       INSERT INTO "seat_reservations" ("tenant_id", "status", "session_id")
-      SELECT ${tenantId.upwilling}, 'confirmed', ${session} FROM generate_series(1, 8)`);
+      SELECT ${tenantId.upwilling}::integer, 'confirmed', ${session}::integer FROM generate_series(1, 8)`);
     await copy();
     expect(await ask("session_seats")).toEqual([
       {
