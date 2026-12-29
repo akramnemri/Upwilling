@@ -167,6 +167,9 @@ services:
       # Links in the emails about reservations (Task 6.2) and in the membership receipts (Task 5.5).
       SITE_URL_UPWILLING: ${SITE_URL_UPWILLING:?set SITE_URL_UPWILLING in .env}
       SITE_URL_CAREERBOOST: ${SITE_URL_CAREERBOOST:?set SITE_URL_CAREERBOOST in .env}
+      # Nightly copy for the analyst (Task 9.2, ADR-044): both empty, so off, without ANALYTICS_WRITER_PASSWORD.
+      ANALYTICS_DATABASE_URL: ${ANALYTICS_WRITER_PASSWORD:+postgres://analytics_writer@postgres:5432/analytics}
+      ANALYTICS_DATABASE_PASSWORD: ${ANALYTICS_WRITER_PASSWORD:-}
       # Daily Markdown export of the published courses (Task 8.5, ADR-041).
       COURSE_EXPORTS_DIR: /data/course-exports
     depends_on:

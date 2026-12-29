@@ -153,6 +153,13 @@ export const CompanyOrders: CollectionConfig = {
       relationTo: "users",
       admin: { condition: (data) => Boolean(data.paymentRecordedBy) },
     },
+    {
+      // When they said so, which may be weeks after `paidAt`: the analytics database counts the order in that month (ADR-044).
+      name: "paymentRecordedAt",
+      label: "Virement enregistré le",
+      type: "date",
+      admin: { condition: (data) => Boolean(data.paymentRecordedAt) },
+    },
     // Not `required`, down to the participants: erased when nobody paid (services/company-order-data.ts).
     { name: "companyName", label: "Entreprise", type: "text" },
     { name: "siren", label: "SIREN", type: "text" },

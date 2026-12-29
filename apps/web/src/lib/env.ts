@@ -78,6 +78,13 @@ const envSchema = z
     DOCUMENTS_DIR: z.string().optional(),
     // Folder for the private files of the academy's online courses (ADR-033, Task 8.1).
     COURSE_FILES_DIR: z.string().optional(),
+    // Analytics database (ADR-044, Task 9.2), written by the worker only. Unset means no copy is made. The password is apart so that
+    // no address holds one on a server; it replaces the one of the address, if any.
+    ANALYTICS_DATABASE_URL: z
+      .string()
+      .regex(/^postgres(ql)?:\/\//, "must be a postgres:// connection URL")
+      .optional(),
+    ANALYTICS_DATABASE_PASSWORD: z.string().optional(),
     // Folder of the worker for the daily Markdown export of the published courses (ADR-041, Task 8.5).
     COURSE_EXPORTS_DIR: z.string().optional(),
     // Cloudflare R2 (ADR-008): all four or none. None means media stay in MEDIA_DIR.

@@ -92,7 +92,7 @@ export async function recordTransfer(
     await req.payload.update({
       collection: "company-orders",
       id: order.id,
-      data: { paymentRecordedBy: managerId },
+      data: { paymentRecordedBy: managerId, paymentRecordedAt: now.toISOString() },
       depth: 0,
       overrideAccess: true,
       req,

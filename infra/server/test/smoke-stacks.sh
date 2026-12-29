@@ -29,7 +29,10 @@ failures=0
 # Test project names, so `down --volumes` can never touch a real stack's database.
 edge() { docker compose -p upwilling-smoke-edge -f compose.edge.yaml --env-file "$WORK_DIR/edge.env" "$@"; }
 prod() { docker compose -p upwilling-smoke-prod -f compose.production.yaml --env-file "$WORK_DIR/stack.env" "$@"; }
-recette() { docker compose -p upwilling-smoke-recette -f compose.recette.yaml --env-file "$WORK_DIR/stack.env" "$@"; }
+# Recette has the analytics database (Task 9.2), production starts without it.
+ANALYTICS_WRITER=$(openssl rand -hex 32)
+ANALYTICS_READER=$(openssl rand -hex 32)
+recette() { ANALYTICS_WRITER_PASSWORD=$ANALYTICS_WRITER ANALYTICS_READER_PASSWORD=$ANALYTICS_READER docker compose -p upwilling-smoke-recette -f compose.recette.yaml --env-file "$WORK_DIR/stack.env" "$@"; }
 
 # Test edge networks, created beforehand as on a server (compose.edge.yaml), never the real ones.
 NETWORK_PROD="upwilling-smoke-edge-prod"
@@ -289,6 +292,31 @@ if [[ $app_is_superuser == "f" ]]; then pass "role app exists and is not a super
 foreign_tables=$(recette exec -T postgres psql -U postgres -d app -Atc \
   "select count(*) from pg_tables where schemaname = 'public' and tableowner <> 'app'" | tr -d '\r')
 if [[ $foreign_tables == "0" ]]; then pass "every table belongs to app"; else fail "$foreign_tables table(s) not owned by app"; fi
+# as_role <role> <password> <database> <sql>: over the network, as the worker or the analyst's tool would. Prints the answer or the error.
+as_role() {
+  local role=$1 password=$2 database=$3 query=$4
+  recette exec -T -e PGPASSWORD="$password" postgres psql -h postgres -U "$role" -d "$database" -Atc "$query" 2>&1 | tr -d '\r'
+}
+copied=0
+for _ in $(seq 1 30); do
+  copied=$(as_role analytics_reader "$ANALYTICS_READER" analytics "select count(*) from stats.copy_info" || true)
+  [[ $copied == "1" ]] && break
+  sleep 2
+done
+if [[ $copied == "1" ]]; then pass "the worker filled the analytics database, the reader reads it"; else fail "analytics copy: '$copied'"; fi
+# The refusal itself, not just an error: with pipefail, psql's own failure would hide what grep found, so capture first.
+for credentials in "analytics_reader $ANALYTICS_READER" "analytics_writer $ANALYTICS_WRITER"; do
+  read -r role password <<<"$credentials"
+  own=$(as_role "$role" "$password" analytics "select 1" || true)
+  refusal=$(as_role "$role" "$password" app "select 1" || true)
+  if [[ $own == "1" && $refusal == *'permission denied for database "app"'* ]]; then
+    pass "$role opens the analytics database, and is refused by the application's"
+  else
+    fail "$role: analytics answered '$own', app answered '$refusal'"
+  fi
+done
+no_analytics=$(prod exec -T postgres psql -U postgres -d app -Atc "select count(*) from pg_database where datname = 'analytics'" | tr -d '\r')
+if [[ $no_analytics == "0" ]]; then pass "production has no analytics database without its variable"; else fail "production: analytics databases = '$no_analytics'"; fi
 if recette run --rm -T db-setup >/dev/null 2>&1 && recette run --rm -T migrate >/dev/null 2>&1; then
   pass "db-setup and migrate run again without changes"
 else

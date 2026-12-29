@@ -1258,6 +1258,7 @@ export interface CompanyOrder {
   dueSoonReminderAt?: string | null;
   lateReminderAt?: string | null;
   paymentRecordedBy?: (number | null) | User;
+  paymentRecordedAt?: string | null;
   companyName?: string | null;
   siren?: string | null;
   billingAddress?: string | null;
@@ -2825,6 +2826,7 @@ export interface CompanyOrdersSelect<T extends boolean = true> {
   dueSoonReminderAt?: T;
   lateReminderAt?: T;
   paymentRecordedBy?: T;
+  paymentRecordedAt?: T;
   companyName?: T;
   siren?: T;
   billingAddress?: T;

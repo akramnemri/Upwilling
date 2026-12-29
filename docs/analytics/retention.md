@@ -68,6 +68,7 @@ The rows stay, without anybody's name.
 | Backups | 35 days ([ADR-026](../decisions/ADR-026-database-backups-restore.md)). What a step removes is still in them until then |
 | Containers' logs | By size, not by age: 3 files of 10 MB each. No name or address is logged |
 | Exports of the courses | The last 30. No personal data |
+| Analytics database ([ADR-044](../decisions/ADR-044-analytics-database.md)) | 13 months of totals, nobody in them. Replaced once a day: what a step deletes is gone from it at the next copy. Not backed up |
 | Stripe, Brevo, Cloudflare | Their own rules: to check in each contract (human) |
 
 ## When a person asks

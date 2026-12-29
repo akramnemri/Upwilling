@@ -31,6 +31,7 @@ import * as migration_20261229_043123_course_reviews from "./20261229_043123_cou
 import * as migration_20261229_054036_purchase_funnel from "./20261229_054036_purchase_funnel";
 import * as migration_20261229_060815_bank_transfers from "./20261229_060815_bank_transfers";
 import * as migration_20261229_064331_learning_events from "./20261229_064331_learning_events";
+import * as migration_20261229_132840_transfer_recorded_at from "./20261229_132840_transfer_recorded_at";
 
 export const migrations = [
   {
@@ -197,5 +198,10 @@ export const migrations = [
     up: migration_20261229_064331_learning_events.up,
     down: migration_20261229_064331_learning_events.down,
     name: "20261229_064331_learning_events",
+  },
+  {
+    up: migration_20261229_132840_transfer_recorded_at.up,
+    down: migration_20261229_132840_transfer_recorded_at.down,
+    name: "20261229_132840_transfer_recorded_at",
   },
 ];
