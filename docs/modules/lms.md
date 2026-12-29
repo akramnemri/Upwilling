@@ -1,9 +1,9 @@
-# Online courses (Tasks 8.1, 8.2 and 8.5, AC-13)
+# Online courses (Tasks 8.1 to 8.3 and 8.5, AC-04, AC-13)
 
 The `lms` module holds the academy's online courses: « Formation en ligne » in the admin. A course is linked to a training
-of the catalogue and contains modules, which contain lessons. Learners reach a lesson by its address only
-until their space exists (Task 8.3). Decisions: [ADR-033](../decisions/ADR-033-online-courses-structure.md) (courses),
-[ADR-035](../decisions/ADR-035-course-access.md) (access),
+of the catalogue and contains modules, which contain lessons. Learners follow
+them in « Mes formations ». Decisions: [ADR-033](../decisions/ADR-033-online-courses-structure.md) (courses),
+[ADR-035](../decisions/ADR-035-course-access.md) (access), [ADR-038](../decisions/ADR-038-learner-space.md) (learner space),
 [ADR-041](../decisions/ADR-041-course-markdown.md) (Markdown).
 
 ## Write a course
@@ -44,7 +44,7 @@ course. The level shown on that row gives a trainer no right on the site's pages
 invited and no learner reads anything. Accesses already open come back when it is on again.
 
 **Add somebody** (managers): « Accès aux cours » → « Créer »: an email address, a course, a start (empty: now) and an end (empty:
-none). The person receives a personal link, logs in or creates an account **with that address**, opens the link again and confirms.
+none). The person receives a personal link, opens it, logs in or creates an account **with that address**, comes back to the link by itself and confirms.
 
 | State              | Meaning                                                                                | Next                     |
 | ------------------ | -------------------------------------------------------------------------------------- | ------------------------ |
@@ -64,9 +64,26 @@ published after the payment, a payment received while the switch is off, a refun
 
 | Address, on the academy's site only |                                          |
 | ----------------------------------- | ---------------------------------------- |
-| `/compte/cours/acces?token=…`       | Opens the access of a personal link      |
+| `/compte/cours`                     | « Mes formations »                       |
+| `/compte/cours/<id>`                | A course. 404 without access             |
 | `/compte/cours/lecon/<id>`          | A lesson. 404 without access             |
+| `/compte/cours/lien?token=…`        | A personal link: kept in a cookie        |
+| `/compte/cours/acces`               | Opens the access of the link kept        |
 | `/compte/cours/fichier/<id>`        | A file. 404 without access, never cached |
+
+## The learner's space
+
+« Mon compte » → « Mes formations » (shown while the switch is on) lists every course the account opened: en cours, à venir,
+terminée, indisponible, accès terminé. A course page has the progress, « Reprendre », the lessons in order and « Documents du
+cours »: the files to download of its online lessons, once each. A lesson page has « Marquer comme terminée » and its undo, the lessons before and
+after, and the outline. All of it works without JavaScript.
+
+- **Progress** counts the lessons online now. Publishing a new lesson lowers the percentage of everybody; one marked as finished
+  stays finished when it is changed, moved or renamed.
+- **« Reprendre »** opens the lesson opened last or, when it is finished, the next one to do.
+- An access given again finds the progress where it was, for 12 months.
+- **The personal link** goes through the login and the sign-up in a cookie of 24 hours. Afterwards, or on another device, open it again.
+- Managers and trainers see nobody's progress.
 
 ### Personal data
 
@@ -74,9 +91,10 @@ published after the payment, a payment received while the switch is off, a refun
 | ----------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | Email address, course, dates, order | Know who may follow what | Never opened, or account deleted: erased 30 days after its end or withdrawal. Opened: no limit yet, for the PO |
 | Account                             | Gives the access         | Emptied when the account is deleted                                                                            |
+| Lessons opened and finished, dates  | Show and resume progress | 12 months after the last access to the course ended (worker, daily); at once with the account                  |
 
 Read by the academy's managers, and by trainers for their own courses. The link is stored as a fingerprint; jobs and logs hold numbers
-only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request. An invitation without an end that nobody opens stays
+only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request; for the progress, `exportLessonProgress` and `eraseLessonProgress`. An invitation without an end that nobody opens stays
 until a manager withdraws it.
 
 ## Markdown (Task 8.5)
@@ -111,7 +129,6 @@ No images or PDFs, and nothing about a person. To bring a lesson back, put its f
 
 | Task                | Place                                                                                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 8.3 learner pages   | `followedCourseIds` and the rules beside it, `lessonHref`, `courseFileHref`, `LessonContent`; after a claim, lead to the course; keep the link through the login; lists sorted by `position`, then `id` |
 | 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments                                                                                                    |
 
 ## Limits

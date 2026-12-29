@@ -8,7 +8,7 @@ import { onlineCoursesOpen } from "./course-access";
 import { lockEnrollment } from "./enrollment-lock";
 
 export type ClaimResult =
-  | { ok: true; course: string; startsAt: Date; endsAt: Date | null }
+  | { ok: true; courseId: number; startsAt: Date }
   | {
       ok: false;
       reason:
@@ -135,15 +135,14 @@ export async function claimEnrollment(
         tokenHash: null,
         linkExpiresAt: null,
       },
-      depth: 1, // the course's title
+      depth: 0,
       overrideAccess: true,
       req,
     });
     return {
       ok: true,
-      course: typeof claimed.course === "object" ? claimed.course.title : "",
+      courseId: typeof claimed.course === "object" ? claimed.course.id : claimed.course,
       startsAt: new Date(claimed.startsAt ?? now),
-      endsAt,
     };
   });
 }
