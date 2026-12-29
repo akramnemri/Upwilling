@@ -64,7 +64,8 @@ works. The worker container needs `SITE_URL_UPWILLING` for the links in its emai
 1. Are 24 h to pay, and 48 h for a seat freed from the waitlist, right?
 2. Until when can people reserve? Today, until the session starts.
 3. May a training « Sur devis » have public sessions? Today nothing prevents it.
-4. Should staff be able to add, cancel or confirm a reservation by hand (phone, bank transfer)? Today they only read.
+4. Should staff be able to add, cancel or confirm a reservation by hand (phone, bank transfer)? Today they only read, except the transfers of the companies
+   (`docs/modules/company-orders.md`).
 5. How long are reservations kept after a session?
 6. Are the texts of the five emails and of the « Paiement » notice right?
 7. Should participants be told when a session's dates or place change? Today they are not.

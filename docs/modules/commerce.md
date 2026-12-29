@@ -1,6 +1,7 @@
 # Module `commerce` — payment core and Stripe simulator (base of Task 5.5)
 
-Orders paid online through Stripe Checkout, for both sites. Code: `apps/web/src/modules/commerce`. Decisions: ADR-011
+Orders paid online through Stripe Checkout, for both sites, or by transfer for the companies (`recordReceivedPayment`,
+`docs/modules/company-orders.md`). Code: `apps/web/src/modules/commerce`. Decisions: ADR-011
 and its update of 2026-12-28 (everything is simulated until the real accounts and the legal answers exist). Used by the
 membership (`docs/modules/membership.md`, Task 5.5) and donations (`docs/modules/donations.md`, Task 5.6) and company orders
 (`docs/modules/company-orders.md`, Task 7.1). Invoices and credit notes: `docs/modules/invoices.md` (Task 7.4).
@@ -58,9 +59,9 @@ lists what remains to check with the real Stripe.
 ## Legal settings
 
 « Ventes » → « Réglages de vente », one document per site: VAT regime and wording, payment terms, withdrawal delay,
-first payment cap, online payment by individuals, and « Réglages validés par le comptable et le juriste ». Without a
+first payment cap, online payment by individuals, the account for the transfers, and « Réglages validés par le comptable et le juriste ». Without a
 document, provisional defaults apply (`services/legal-settings.ts`). Company orders and invoices use the VAT regime, its
-wording and the validation; the other values wait for the tasks that need them.
+wording, the payment terms, the account and the validation; the other values wait for the tasks that need them.
 
 **In production:** no simulator, no Stripe test key (the container does not start), no test event (refused), and no
 order for a site whose settings are not validated.

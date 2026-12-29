@@ -24,6 +24,14 @@ export const companyOrderHref = (orderId: number): string =>
 export const companyInvoiceHref = (invoiceId: number): string =>
   `${COMPANY_ORDERS_PATH}/facture/${String(invoiceId)}`;
 
+/** Chosen with the order, for good: to change, cancel it and order again. */
+export const PAYMENT_METHODS = ["card", "transfer"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export const PAYMENT_METHOD_LABELS: Readonly<Record<PaymentMethod, string>> = {
+  card: "Carte bancaire",
+  transfer: "Virement",
+};
+
 export const COMPANY_ORDER_STATUSES = [
   "pending_payment",
   "confirmed",
@@ -41,7 +49,7 @@ export const COMPANY_ORDER_STATUS_LABELS: Readonly<Record<CompanyOrderStatus, st
 
 /**
  * Money that arrives for an order without seats is always owed back, however late: hence `cancelled` to `to_refund`. A paid
- * order becomes `to_refund` when the academy cancels the session. Nothing leaves `to_refund`: refunds are made in Stripe.
+ * order becomes `to_refund` when the academy cancels the session. Nothing leaves `to_refund`: refunds are made by hand.
  */
 const TRANSITIONS: Readonly<Record<CompanyOrderStatus, readonly CompanyOrderStatus[]>> = {
   pending_payment: ["confirmed", "to_refund", "cancelled"],
@@ -88,11 +96,14 @@ export type AskedReductions = {
   /** They say they are a member of the association: only then is it checked. */
   member: boolean;
 };
+/** How the buyer pays (Task 7.3), as typed. The purchase order number counts for a transfer only. */
+export type AskedPayment = { method: PaymentMethod; purchaseOrderNumber: string };
 export type CompanyOrderInput = Omit<CompanyOrderValues, "onBehalfOfCompany">;
 
 export type CompanyOrderField =
   | Exclude<keyof CompanyOrderValues, "participants">
   | keyof AskedReductions
+  | "purchaseOrderNumber"
   | "participants"
   | `participants.${number}.name`
   | `participants.${number}.email`;

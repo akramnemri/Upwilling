@@ -8,6 +8,7 @@ const OFF_BY_DEFAULT = [
   "membership",
   "donations",
   "companyOrders",
+  "bankTransfers",
   "onlineCourses",
 ];
 

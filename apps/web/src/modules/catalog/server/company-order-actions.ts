@@ -25,11 +25,13 @@ import {
   MAX_SEATS_PER_ORDER,
   PAYMENT_PARAM,
   PRICE_INTENT,
+  type AskedPayment,
   type AskedReductions,
   type CompanyOrderErrors,
   type CompanyOrderValues,
 } from "../company-orders/definitions";
-import { parseCompanyOrder } from "../company-orders/validation";
+import { MAX_AWAITED_TRANSFERS } from "../company-orders/transfer";
+import { parseCompanyOrder, parsePurchaseOrderNumber } from "../company-orders/validation";
 import { quoteCompanyOrder } from "../services/company-order-views";
 import type { RefusedReductions } from "../services/company-pricing";
 import { requireCatalogSite } from "../services/catalog-site";
@@ -47,7 +49,12 @@ import { readId } from "./read-id";
  */
 
 /** What the form shows again. `pricing` is null when the server did not get that far: the page's first price stands. */
-type Sent = { values: CompanyOrderValues; asked: AskedReductions; pricing: CompanyPricing | null };
+type Sent = {
+  values: CompanyOrderValues;
+  asked: AskedReductions;
+  payment: AskedPayment;
+  pricing: CompanyPricing | null;
+};
 /** `errors` name the fields to correct; `message` is for a refusal no field explains. `priced`: nothing ordered yet. */
 export type CompanyOrderState =
   | { status: "idle" }
@@ -83,6 +90,11 @@ function readValues(formData: FormData): CompanyOrderValues {
 const readAsked = (formData: FormData): AskedReductions => ({
   promoCode: text(formData, "promoCode").trim(),
   member: formData.get("member") === "on",
+});
+
+const readPayment = (formData: FormData): AskedPayment => ({
+  method: formData.get("paymentMethod") === "transfer" ? "transfer" : "card",
+  purchaseOrderNumber: text(formData, "purchaseOrderNumber"),
 });
 
 const CODE_REFUSALS: Readonly<Record<NonNullable<RefusedReductions["code"]>, string>> = {
@@ -124,6 +136,10 @@ function refusal(
         : `Il ne reste que ${String(result.seatsLeft)} ${result.seatsLeft === 1 ? "place" : "places"} dans cette session. Réduisez le nombre de personnes ou choisissez une autre session.`;
     case "alreadyPending":
       return "Vous avez déjà une commande à payer pour cette session.";
+    case "noTransfer":
+      return "Cette commande ne peut pas être payée par virement : la session est trop proche. Payez par carte.";
+    case "tooManyTransfers":
+      return `Vous avez déjà ${String(MAX_AWAITED_TRANSFERS)} commandes en attente de virement. Payez-les ou annulez-en une, ou payez celle-ci par carte.`;
   }
 }
 
@@ -146,12 +162,14 @@ export async function startCompanyOrderAction(
 ): Promise<CompanyOrderState> {
   const values = readValues(formData);
   const asked = readAsked(formData);
+  const payment = readPayment(formData);
   const refuse = (message: string, pricing: CompanyPricing | null = null): CompanyOrderState => ({
     status: "error",
     errors: {},
     message,
     values,
     asked,
+    payment,
     pricing,
   });
   const { home, ...site } = await siteOf();
@@ -161,8 +179,12 @@ export async function startCompanyOrderAction(
     const user = await currentUser(payload);
     if (user !== null) {
       // Kill switch, read from the database: off means off at once.
-      if (!(await currentSiteFeatures(site.tenant)).companyOrders) {
+      const features = await currentSiteFeatures(site.tenant);
+      if (!features.companyOrders) {
         return refuse(FEATURE_COPY.companyOrders.offMessage);
+      }
+      if (payment.method === "transfer" && !features.bankTransfers) {
+        return refuse(FEATURE_COPY.bankTransfers.offMessage);
       }
       const sessionId = readId(formData, "session");
       if (sessionId === null) {
@@ -175,13 +197,18 @@ export async function startCompanyOrderAction(
       const quote = () => quoteCompanyOrder(payload, site, { user, sessionId, asked });
       const priceOnly = formData.get("intent") === PRICE_INTENT;
       const parsed = priceOnly ? null : parseCompanyOrder(values);
-      if (parsed?.ok !== true) {
+      const purchaseOrder = parsePurchaseOrderNumber(payment);
+      if (parsed?.ok !== true || !purchaseOrder.ok) {
         const quoted = await quote();
         if (quoted === null) {
           return refuse(CLOSED_MESSAGE);
         }
-        const errors = { ...parsed?.errors, ...reductionErrors(quoted.refused) };
-        const sent = { values, asked, pricing: quoted.pricing };
+        const errors = {
+          ...(parsed?.ok === false && parsed.errors),
+          ...(!priceOnly && !purchaseOrder.ok && { purchaseOrderNumber: purchaseOrder.error }),
+          ...reductionErrors(quoted.refused),
+        };
+        const sent = { values, asked, payment, pricing: quoted.pricing };
         return Object.keys(errors).length === 0
           ? { status: "priced", ...sent }
           : { status: "error", errors, ...sent };
@@ -193,14 +220,22 @@ export async function startCompanyOrderAction(
       if (await overLimit(RATE_LIMITS.companyOrder)) {
         return refuse(RATE_LIMITED_MESSAGE);
       }
-      const result = await startCompanyOrder(payload, stripeFor(site.tenant), site, {
-        user,
-        sessionId,
-        shownUnitPriceCents,
-        order: parsed.data,
-        asked,
-        home,
-      });
+      const result = await startCompanyOrder(
+        payload,
+        payment.method === "transfer" ? null : stripeFor(site.tenant),
+        site,
+        {
+          user,
+          sessionId,
+          shownUnitPriceCents,
+          order: parsed.data,
+          asked,
+          ...(payment.method === "transfer" && {
+            transfer: { purchaseOrderNumber: purchaseOrder.number },
+          }),
+          home,
+        },
+      );
       if (!result.ok && result.reason !== "alreadyPending") {
         const pricing = (await quote())?.pricing ?? null;
         return result.reason === "reductionRefused"
@@ -209,13 +244,15 @@ export async function startCompanyOrderAction(
               errors: reductionErrors(result.refused),
               values,
               asked,
+              payment,
               pricing,
             }
           : refuse(refusal(result), pricing);
       }
       const page = companyOrderHref(result.companyOrderId);
       destination = result.ok
-        ? (result.url ?? `${page}?${PAYMENT_PARAM}=indisponible`)
+        ? (result.url ??
+          (payment.method === "transfer" ? page : `${page}?${PAYMENT_PARAM}=indisponible`))
         : `${page}?${PAYMENT_PARAM}=deja`;
     }
   } catch (error) {
@@ -297,7 +334,7 @@ export async function cancelCompanyOrderAction(
 ): Promise<OrderButtonState> {
   return onOwnOrder("catalog.cancelCompanyOrder", formData, async (payload, site, order) => {
     const { user, companyOrderId } = order;
-    const stripe = stripeFor(site.tenant);
+    const stripe = () => stripeFor(site.tenant);
     const result = await cancelCompanyOrder(payload, stripe, site, user, companyOrderId);
     if (result.ok) {
       return { to: companyOrderHref(companyOrderId) };

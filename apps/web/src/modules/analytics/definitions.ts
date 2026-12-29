@@ -17,6 +17,8 @@ const ORDER = {
   training: CATALOG_ID,
   session: CATALOG_ID,
   seats: { integerUpTo: 1000 },
+  /** Missing in the events older than the transfers (Task 7.3): those orders were paid by card. */
+  payment: ["card", "transfer"],
 } as const;
 /**
  * An unpaid order only says whether its price was reduced: « Tarif membre » says something about the buyer, and that order

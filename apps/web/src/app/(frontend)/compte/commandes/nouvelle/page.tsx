@@ -17,6 +17,7 @@ import {
   companyOrdersOpen,
   countOrderFormOpened,
   findOrderableSession,
+  findTransferSchedule,
   requireCatalogSite,
 } from "../../../../../modules/catalog/server";
 import { FEATURE_COPY } from "../../../../../modules/core";
@@ -67,6 +68,10 @@ export default async function NewCompanyOrderPage({
   const { trainingTitle, trainingSlug, seatsLeft, pricing } = session;
   const quote = <Link href={inCompanyRequestHref(trainingSlug)}>Demander un devis</Link>;
   const isOpen = features.companyOrders && (await companyOrdersOpen(payload, site));
+  const transfer =
+    isOpen && features.bankTransfers
+      ? await findTransferSchedule(payload, site, session.startsAt)
+      : null;
   const showsForm = isOpen && pricing !== null && seatsLeft > 0;
   if (showsForm && features.audienceMeasurement) {
     // After the answer (Task 7.5): counting never makes the buyer wait. A link's prefetch does not run this page: no loading.tsx.
@@ -109,7 +114,12 @@ export default async function NewCompanyOrderPage({
             Cette commande est réservée aux entreprises. Vous financez vous-même votre formation ?{" "}
             <Link href="/contact">Contactez-nous</Link>.
           </Text>
-          <CompanyOrderForm sessionId={session.sessionId} pricing={pricing} seatsLeft={seatsLeft} />
+          <CompanyOrderForm
+            sessionId={session.sessionId}
+            pricing={pricing}
+            seatsLeft={seatsLeft}
+            transfer={transfer}
+          />
         </>
       )}
     </AccountShell>

@@ -3,13 +3,21 @@ import type { CollectionConfig } from "payload";
 import { hiddenFromNonStaff, nobody } from "../../core";
 import { ownCompanyOrdersOrCatalogManager } from "../access";
 import { REDUCTION_KINDS } from "../company-orders/amounts";
-import { COMPANY_ORDER_STATUS_LABELS, COMPANY_ORDER_STATUSES } from "../company-orders/definitions";
+import {
+  COMPANY_ORDER_STATUS_LABELS,
+  COMPANY_ORDER_STATUSES,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
+} from "../company-orders/definitions";
 
 const REDUCTION_KIND_LABELS: Readonly<Record<(typeof REDUCTION_KINDS)[number], string>> = {
   code: "Code promo",
   member: "Tarif membre",
   group: "Tarif groupe",
 };
+
+const day = { pickerAppearance: "dayOnly", displayFormat: "dd/MM/yyyy" } as const;
+const byTransfer = (data: Partial<Record<string, unknown>>) => data.paymentMethod === "transfer";
 
 /**
  * Seats a company ordered in a public session (Task 7.1; AC-03). Personal data: a contact and participants. Nobody writes here
@@ -27,7 +35,7 @@ export const CompanyOrders: CollectionConfig = {
     useAsTitle: "companyName",
     defaultColumns: ["companyName", "trainingTitle", "seats", "totalCents", "status", "createdAt"],
     description:
-      "En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.",
+      "En lecture seule. Par carte, les places sont confirmées quand Stripe confirme le paiement ; par virement, quand un responsable enregistre l’argent reçu, depuis la commande. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe ou par virement. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.",
   },
   access: {
     read: ownCompanyOrdersOrCatalogManager,
@@ -46,6 +54,22 @@ export const CompanyOrders: CollectionConfig = {
         value,
         label: COMPANY_ORDER_STATUS_LABELS[value],
       })),
+    },
+    {
+      name: "transferPanel",
+      type: "ui",
+      admin: {
+        condition: byTransfer,
+        components: { Field: "/modules/catalog/components/TransferPanel#TransferPanel" },
+      },
+    },
+    {
+      name: "paymentMethod",
+      label: "Moyen de paiement",
+      type: "select",
+      required: true,
+      defaultValue: "card",
+      options: PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_METHOD_LABELS[value] })),
     },
     {
       name: "session",
@@ -90,6 +114,45 @@ export const CompanyOrders: CollectionConfig = {
     { name: "totalCents", label: "Total (centimes)", type: "number", required: true },
     { name: "vatNote", label: "Mention de TVA", type: "text", required: true },
     { name: "paidAt", label: "Payée le", type: "date" },
+    // Transfers only (Task 7.3): calendar days, noon in UTC like the other dates of the admin.
+    {
+      name: "purchaseOrderNumber",
+      label: "Bon de commande du client",
+      type: "text",
+      admin: { condition: byTransfer },
+    },
+    {
+      name: "dueOn",
+      label: "À payer au plus tard le",
+      type: "date",
+      admin: { date: day, condition: byTransfer },
+    },
+    {
+      name: "heldUntil",
+      label: "Places gardées jusqu’au",
+      type: "date",
+      admin: { date: day, condition: byTransfer },
+    },
+    {
+      name: "dueSoonReminderAt",
+      label: "Rappel avant l’échéance, le",
+      type: "date",
+      admin: { condition: byTransfer },
+    },
+    {
+      name: "lateReminderAt",
+      label: "Rappel après l’échéance, le",
+      type: "date",
+      admin: { condition: byTransfer },
+    },
+    {
+      // Money: who said it arrived. Empty once their account is deleted.
+      name: "paymentRecordedBy",
+      label: "Virement enregistré par",
+      type: "relationship",
+      relationTo: "users",
+      admin: { condition: (data) => Boolean(data.paymentRecordedBy) },
+    },
     // Not `required`, down to the participants: erased when nobody paid (services/company-order-data.ts).
     { name: "companyName", label: "Entreprise", type: "text" },
     { name: "siren", label: "SIREN", type: "text" },

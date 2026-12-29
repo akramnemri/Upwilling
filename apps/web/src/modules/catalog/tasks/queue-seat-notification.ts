@@ -28,12 +28,18 @@ export async function queueSeatNotification(
   });
 }
 
-/** What the buyer of a company order is told (texts: `company-order-emails.ts`). */
+/**
+ * What the buyer of a company order is told (texts: `company-order-emails.ts`). `transferToCheck` goes to the academy instead: the
+ * money may be on its account.
+ */
 export const COMPANY_ORDER_MESSAGES = [
   "confirmed",
   "seatsLost",
   "sessionCancelled",
   "sessionCancelledToRefund",
+  "transferDueSoon",
+  "transferLate",
+  "transferToCheck",
 ] as const;
 export type CompanyOrderMessage = (typeof COMPANY_ORDER_MESSAGES)[number];
 

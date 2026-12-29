@@ -7,6 +7,7 @@ import {
   Field,
   Fieldset,
   Input,
+  RadioGroup,
   Stack,
   SubmitButton,
   Text,
@@ -14,17 +15,20 @@ import {
 } from "@upwilling/design-system/react";
 import { useActionState, useEffect, useRef, useState } from "react";
 
+import { formatDay } from "../../commerce";
 import { companyPrice, type CompanyPricing } from "../company-orders/amounts";
 import {
   MAX_SEATS_PER_ORDER,
   PAYMENT_PAGE_MINUTES,
   PRICE_INTENT,
   UNPAID_ORDER_RETENTION_DAYS,
+  type AskedPayment,
   type AskedReductions,
   type CompanyOrderErrors,
   type CompanyOrderField,
   type CompanyOrderValues,
 } from "../company-orders/definitions";
+import { MAX_PURCHASE_ORDER_NUMBER, type TransferSchedule } from "../company-orders/transfer";
 import { formatEuros } from "../price";
 import { startCompanyOrderAction, type CompanyOrderState } from "../server/company-order-actions";
 
@@ -37,6 +41,7 @@ const EMPTY: Omit<CompanyOrderValues, "participants"> = {
   onBehalfOfCompany: false,
 };
 const NOTHING_ASKED: AskedReductions = { promoCode: "", member: false };
+const BY_CARD: AskedPayment = { method: "card", purchaseOrderNumber: "" };
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   companyName: "Raison sociale",
   siren: "Numéro SIREN",
@@ -46,6 +51,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   onBehalfOfCompany: "Commande pour une entreprise",
   promoCode: "Code promo",
   member: "Tarif membre",
+  purchaseOrderNumber: "Votre numéro de bon de commande",
 };
 const fieldId = (name: CompanyOrderField): string => `commande-${name.replaceAll(".", "-")}`;
 
@@ -60,19 +66,28 @@ function labelOfField(name: CompanyOrderField): string {
 type Row = { key: number; name: string; email: string };
 
 /**
- * Company, participants, then Stripe's payment page (Task 7.1). The total shown here is information: the server computes its own,
- * and refuses the order if they differ. A code or the member rate counts once the server has accepted it (Task 7.2).
- * Every message comes from the server. After a refusal the focus moves to it.
+ * Company, participants, then Stripe's payment page (Task 7.1), or the order's page for a transfer (Task 7.3). The total
+ * shown here is information: the server computes its own, and refuses the order if they differ. A code or the member rate
+ * counts once the server has accepted it (Task 7.2). Every message comes from the server. After a refusal the focus moves to
+ * it.
  */
 export function CompanyOrderForm({
   sessionId,
   pricing: firstPricing,
   seatsLeft,
-}: Readonly<{ sessionId: number; pricing: CompanyPricing; seatsLeft: number }>) {
+  transfer,
+}: Readonly<{
+  sessionId: number;
+  pricing: CompanyPricing;
+  seatsLeft: number;
+  /** The days of a transfer ordered today; null when only a card is accepted. */
+  transfer: TransferSchedule | null;
+}>) {
   const [state, formAction] = useActionState<CompanyOrderState, FormData>(startCompanyOrderAction, {
     status: "idle",
   });
   const [rows, setRows] = useState<readonly Row[]>([{ key: 0, name: "", email: "" }]);
+  const [byTransfer, setByTransfer] = useState(false);
   /** The answer whose messages about participants no longer match the lines, once one was removed. */
   const [outdated, setOutdated] = useState<CompanyOrderState | null>(null);
   const answer = useRef<HTMLDivElement>(null);
@@ -94,6 +109,7 @@ export function CompanyOrderForm({
 
   const values = state.status === "idle" ? EMPTY : state.values;
   const asked = state.status === "idle" ? NOTHING_ASKED : state.asked;
+  const payment = state.status === "idle" ? BY_CARD : state.payment;
   const pricing = (state.status === "idle" ? null : state.pricing) ?? firstPricing;
   const price = companyPrice(pricing, rows.length);
   const errors: CompanyOrderErrors =
@@ -356,6 +372,53 @@ export function CompanyOrderForm({
             Appliquer la réduction
           </SubmitButton>
         </div>
+        {transfer !== null && (
+          <div
+            className="flex w-full flex-col gap-4"
+            onChange={(event) => {
+              if (event.target instanceof HTMLInputElement && event.target.type === "radio") {
+                setByTransfer(event.target.value === "transfer");
+              }
+            }}
+          >
+            <RadioGroup
+              legend="Moyen de paiement"
+              name="paymentMethod"
+              defaultValue={payment.method}
+              options={[
+                {
+                  value: "card",
+                  label: "Carte bancaire",
+                  description: `Tout de suite, dans les ${String(PAYMENT_PAGE_MINUTES)} minutes. Vos places sont confirmées aussitôt.`,
+                },
+                {
+                  value: "transfer",
+                  label: "Virement bancaire",
+                  description: `À payer au plus tard le ${formatDay(transfer.dueOn)}. Vos places sont gardées jusqu’au ${formatDay(transfer.heldUntil)}, et confirmées quand nous avons reçu le virement.`,
+                },
+              ]}
+            />
+            {byTransfer && (
+              <Field
+                id={fieldId("purchaseOrderNumber")}
+                label={FIELD_LABELS.purchaseOrderNumber}
+                help="Facultatif. Il figurera sur la facture."
+                error={errors.purchaseOrderNumber}
+                className="w-full"
+              >
+                {(control) => (
+                  <Input
+                    name="purchaseOrderNumber"
+                    autoComplete="off"
+                    maxLength={MAX_PURCHASE_ORDER_NUMBER}
+                    defaultValue={payment.purchaseOrderNumber}
+                    {...control}
+                  />
+                )}
+              </Field>
+            )}
+          </div>
+        )}
         <div className="w-full" aria-live="polite">
           {price.reduction !== null && (
             <Text>
@@ -380,11 +443,21 @@ export function CompanyOrderForm({
         <Text size="sm" tone="muted">
           [Texte provisoire, à valider par le PO] Ces informations servent à inscrire les personnes
           indiquées et à établir votre facture. Si vous ne payez pas, elles sont effacées après{" "}
-          {UNPAID_ORDER_RETENTION_DAYS} jours environ. Vos places sont gardées pendant le paiement,
-          à faire dans les {PAYMENT_PAGE_MINUTES} minutes, par carte, sur la page sécurisée de
-          Stripe : nous ne voyons jamais votre carte.
+          {UNPAID_ORDER_RETENTION_DAYS} jours environ
+          {transfer !== null &&
+            ", sauf la facture d’un virement, que la loi nous oblige à conserver"}
+          .{" "}
+          {byTransfer
+            ? "Par virement, vous recevez aussitôt une facture à payer, avec nos coordonnées bancaires."
+            : `Vos places sont gardées pendant le paiement, à faire dans les ${String(PAYMENT_PAGE_MINUTES)} minutes, par carte, sur la page sécurisée de Stripe : nous ne voyons jamais votre carte.`}
         </Text>
-        <SubmitButton pendingLabel="Ouverture du paiement">Commander et payer</SubmitButton>
+        {byTransfer ? (
+          <SubmitButton pendingLabel="Enregistrement de la commande">
+            Commander et payer par virement
+          </SubmitButton>
+        ) : (
+          <SubmitButton pendingLabel="Ouverture du paiement">Commander et payer</SubmitButton>
+        )}
       </Stack>
     </form>
   );

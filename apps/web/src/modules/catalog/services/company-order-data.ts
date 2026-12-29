@@ -24,6 +24,7 @@ const NOBODY = {
   reductionUnitCents: null,
   reductionCode: null,
   promoCode: null,
+  purchaseOrderNumber: null,
 } satisfies Partial<CompanyOrder>;
 
 /** `cancelled` only: anything else was paid, or may still be. Read again under the lock, as a late payment may arrive. */
@@ -77,7 +78,8 @@ async function eraseAll(payload: Payload, orders: readonly CompanyOrder[]): Prom
 }
 
 /**
- * Worker, daily: erases the company, the contact and the participants of the orders nobody paid, here and on commerce's order.
+ * Worker, daily: erases the company, the contact and the participants of the orders nobody paid, here and on commerce's order,
+ * thirty days after they ended: a transfer may be awaited longer than that. An invoice and its credit note keep what they say.
  * One still waiting for its payment is left alone: a warning says so, for a human to look at. Returns how many were erased.
  */
 export async function eraseUnpaidCompanyOrders(
@@ -88,10 +90,23 @@ export async function eraseUnpaidCompanyOrders(
   const { undecided } = await eraseUnpaidCustomers(payload, {
     referencePrefix: COMPANY_ORDER_PREFIX,
     before,
+    since: "updatedAt",
   });
-  if (undecided > 0) {
+  // By transfer, waiting this long is normal: they end by themselves.
+  const { totalDocs: awaited } = await payload.count({
+    collection: "company-orders",
+    where: {
+      and: [
+        { orderReference: { in: undecided } },
+        { paymentMethod: { equals: "transfer" } },
+        { status: { equals: "pending_payment" } },
+      ],
+    },
+    overrideAccess: true,
+  });
+  if (undecided.length > awaited) {
     getLogger().warn(
-      { operation: "catalog.eraseUnpaidCompanyOrders", undecided },
+      { operation: "catalog.eraseUnpaidCompanyOrders", undecided: undecided.length - awaited },
       "old company orders still wait for a payment: check them in Stripe",
     );
   }
@@ -100,7 +115,7 @@ export async function eraseUnpaidCompanyOrders(
     await find(payload, {
       and: [
         { status: { equals: "cancelled" } },
-        { createdAt: { less_than: before.toISOString() } },
+        { updatedAt: { less_than: before.toISOString() } },
         // Already erased otherwise.
         { contactName: { exists: true } },
       ],

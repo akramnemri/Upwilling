@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from "payload";
 import { getEnv, type DeployEnv } from "../../../lib/env";
 import { AppError } from "../../../lib/errors";
 import type { TenantSlug } from "../../core";
+import { toBankDetails, type BankDetails } from "../bank-details";
 
 export const VAT_REGIMES = [
   { value: "exempt_training", label: "Formation exonérée de TVA" },
@@ -23,6 +24,8 @@ export type LegalSettings = {
   /** Most that may be asked once that delay is over, in percent of the price. */
   firstPaymentMaxPercent: number;
   individualsPayOnline: boolean;
+  /** Where companies send their transfers (Task 7.3). Null until it is complete. */
+  bank: BankDetails | null;
 };
 
 /** Provisional, used until someone fills in « Réglages de vente ». Never confirmed, so never enough in production. */
@@ -32,6 +35,7 @@ const COMMON_DEFAULTS = {
   withdrawalDays: 14,
   firstPaymentMaxPercent: 30,
   individualsPayOnline: false,
+  bank: null,
 } as const;
 
 export const DEFAULT_LEGAL_SETTINGS: Readonly<Record<TenantSlug, LegalSettings>> = {
@@ -73,6 +77,7 @@ export async function findLegalSettings(
     withdrawalDays: stored.withdrawalDays,
     firstPaymentMaxPercent: stored.firstPaymentMaxPercent,
     individualsPayOnline: stored.individualsPayOnline === true,
+    bank: toBankDetails(stored),
   };
 }
 

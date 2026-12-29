@@ -26,6 +26,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { PricePreview as PricePreview_1c2180c926d367b14a294ac96068ade1 } from '../../../modules/catalog/components/PricePreview'
+import { TransferPanel as TransferPanel_1d1e009b855aed6509903ec388dd186e } from '../../../modules/catalog/components/TransferPanel'
 import { PartsList as PartsList_ec20988be5e75dadf462f84cbee6a830 } from '../../../modules/lms/components/PartsList'
 import { ExportCourseLink as ExportCourseLink_997304bc5168921cefe0a66ced95c202 } from '../../../modules/lms/components/ExportCourseLink'
 import { CourseReviewPanel as CourseReviewPanel_f5397d3e2a739a85d9fafd70433769fd } from '../../../modules/lms/components/CourseReviewPanel'
@@ -76,6 +77,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
   "/modules/catalog/components/PricePreview#PricePreview": PricePreview_1c2180c926d367b14a294ac96068ade1,
+  "/modules/catalog/components/TransferPanel#TransferPanel": TransferPanel_1d1e009b855aed6509903ec388dd186e,
   "/modules/lms/components/PartsList#PartsList": PartsList_ec20988be5e75dadf462f84cbee6a830,
   "/modules/lms/components/ExportCourseLink#ExportCourseLink": ExportCourseLink_997304bc5168921cefe0a66ced95c202,
   "/modules/lms/components/CourseReviewPanel#CourseReviewPanel": CourseReviewPanel_f5397d3e2a739a85d9fafd70433769fd,

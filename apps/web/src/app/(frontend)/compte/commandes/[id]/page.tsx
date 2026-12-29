@@ -11,6 +11,7 @@ import {
   formatEuros,
   formatMoment,
   formatSessionDates,
+  PAYMENT_METHOD_LABELS,
   PAYMENT_PARAM,
 } from "../../../../../modules/catalog";
 import {
@@ -19,10 +20,13 @@ import {
   requireCatalogSite,
   type OwnCompanyOrder,
 } from "../../../../../modules/catalog/server";
+import { formatDay, formatIban, parisDay } from "../../../../../modules/commerce";
 import {
   findInvoicesOfOrder,
+  findTransferInstructions,
   INVOICE_KIND_LABELS,
   type InvoiceLink,
+  type TransferInstructions,
 } from "../../../../../modules/commerce/server";
 import { ACCOUNT_PATHS, currentUser, findTenantId } from "../../../../../modules/core/server";
 import { ACCOUNT_ROBOTS, AccountShell } from "../../account-shell";
@@ -58,6 +62,10 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
     notFound();
   }
   const invoices = await findInvoicesOfOrder(payload, user, order.reference);
+  const isAwaitedTransfer = order.status === "pending_payment" && order.transfer !== null;
+  const instructions = isAwaitedTransfer
+    ? await findTransferInstructions(payload, user, order.reference)
+    : null;
   // Only the webhook confirms a payment: this address, which anybody can type, just chooses the wording.
   const cameBack = (await searchParams)[PAYMENT_PARAM];
 
@@ -66,7 +74,11 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
       <div>
         <Badge>{COMPANY_ORDER_STATUS_LABELS[order.status]}</Badge>
       </div>
-      <OrderState order={order} cameBack={typeof cameBack === "string" ? cameBack : ""} />
+      <OrderState
+        order={order}
+        cameBack={typeof cameBack === "string" ? cameBack : ""}
+        instructions={instructions}
+      />
       <Invoices order={order} invoices={invoices} />
       <Summary order={order} />
       <Text>
@@ -76,10 +88,27 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
   );
 }
 
-function OrderState({ order, cameBack }: Readonly<{ order: OwnCompanyOrder; cameBack: string }>) {
+function OrderState({
+  order,
+  cameBack,
+  instructions,
+}: Readonly<{
+  order: OwnCompanyOrder;
+  cameBack: string;
+  instructions: TransferInstructions | null;
+}>) {
   switch (order.status) {
     case "pending_payment":
-      return <PendingPayment order={order} cameBack={cameBack} />;
+      return order.transfer !== null ? (
+        <AwaitedTransfer
+          order={order}
+          days={order.transfer}
+          alreadyThere={cameBack === "deja"}
+          instructions={instructions}
+        />
+      ) : (
+        <PendingPayment order={order} cameBack={cameBack} />
+      );
     case "confirmed":
       return (
         <Alert tone="success" title="Vos places sont confirmées">
@@ -104,9 +133,63 @@ function OrderState({ order, cameBack }: Readonly<{ order: OwnCompanyOrder; came
           {order.session?.cancelled === true
             ? "La session est annulée par l’académie. Rien ne vous est demandé."
             : "Cette commande est annulée et ses places sont libérées. Rien ne vous est demandé."}
+          {order.transfer !== null &&
+            " Si votre virement est déjà parti, contactez l’académie en indiquant la référence ci-dessous."}
         </Alert>
       );
   }
+}
+
+/** An order by transfer (Task 7.3): how much, to which account, with which reference, and by when. */
+function AwaitedTransfer({
+  order,
+  days,
+  alreadyThere,
+  instructions,
+}: Readonly<{
+  order: OwnCompanyOrder;
+  days: NonNullable<OwnCompanyOrder["transfer"]>;
+  alreadyThere: boolean;
+  instructions: TransferInstructions | null;
+}>) {
+  const isLate = parisDay(new Date()) > days.dueOn;
+  return (
+    <Stack gap="4">
+      <Alert
+        tone={isLate ? "warning" : "info"}
+        title={
+          alreadyThere
+            ? "Vous avez déjà une commande à payer pour cette session"
+            : isLate
+              ? "Virement en retard"
+              : "Virement attendu"
+        }
+      >
+        {isLate ? "Votre virement était attendu" : "Faites votre virement"} au plus tard le{" "}
+        {formatDay(days.dueOn)}. Vos places sont gardées jusqu’au {formatDay(days.heldUntil)} : sans
+        paiement reçu à cette date, la commande est annulée. Si le virement est déjà parti, vous
+        n’avez rien à faire : nous confirmons les places quand il est arrivé.
+      </Alert>
+      <Stack as="section" gap="4">
+        <Heading level={2}>Où envoyer votre virement</Heading>
+        {instructions === null ? (
+          <Text>
+            Votre facture est en préparation. Elle arrive par e-mail d’ici quelques minutes, avec
+            nos coordonnées bancaires. Rechargez cette page pour les voir ici.
+          </Text>
+        ) : (
+          <dl className="flex flex-col gap-4">
+            <Fact term="Montant">{formatEuros(order.totalCents)}</Fact>
+            <Fact term="Titulaire du compte">{instructions.bank.holder}</Fact>
+            <Fact term="IBAN">{formatIban(instructions.bank.iban)}</Fact>
+            <Fact term="BIC">{instructions.bank.bic}</Fact>
+            <Fact term="Référence à indiquer">{instructions.invoiceNumber}</Fact>
+          </dl>
+        )}
+      </Stack>
+      <CompanyOrderButton kind="cancel" orderId={order.id} />
+    </Stack>
+  );
 }
 
 function PendingPayment({
@@ -202,7 +285,18 @@ function Summary({ order }: Readonly<{ order: OwnCompanyOrder }>) {
             {formatEuros(order.reduction.unitCents)} par personne, déjà déduits du total
           </Fact>
         )}
-        {order.paidAt !== null && <Fact term="Payée le">{formatMoment(order.paidAt)}</Fact>}
+        <Fact term="Moyen de paiement">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</Fact>
+        {order.purchaseOrderNumber !== null && (
+          <Fact term="Votre bon de commande">{order.purchaseOrderNumber}</Fact>
+        )}
+        {order.paidAt !== null && (
+          <Fact term="Payée le">
+            {/* A transfer has a day, not a time. */}
+            {order.transfer !== null
+              ? formatDay(parisDay(order.paidAt))
+              : formatMoment(order.paidAt)}
+          </Fact>
+        )}
         {order.companyName !== null && (
           <Fact term="Entreprise">
             {order.companyName}, SIREN {order.siren}

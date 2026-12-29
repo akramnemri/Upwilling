@@ -33,7 +33,12 @@ async function describe(req: PayloadRequest, order: CompanyOrder) {
     throw new Error("the session of the order is missing");
   }
   const reduction: PaidReduction = order.reductionKind ?? "none";
-  const about = { training: idOf(session.training), session: session.id, seats: order.seats };
+  const about = {
+    training: idOf(session.training),
+    session: session.id,
+    seats: order.seats,
+    payment: order.paymentMethod,
+  };
   return {
     unpaid: { ...about, reduced: Boolean(order.reductionKind) },
     paid: { ...about, reduction },

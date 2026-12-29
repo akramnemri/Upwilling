@@ -38,7 +38,7 @@ async function findCatalogSiteId(req: PayloadRequest): Promise<number> {
   return catalogSiteId;
 }
 
-async function worksOnCatalog(req: PayloadRequest, minimum: SiteRole): Promise<boolean> {
+export async function worksOnCatalog(req: PayloadRequest, minimum: SiteRole): Promise<boolean> {
   if (isSuperAdmin(req.user)) {
     return true;
   }

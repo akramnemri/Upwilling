@@ -67,7 +67,7 @@ export const Invoices: CollectionConfig = {
     {
       // Task 7.3: an invoice issued before its payment.
       name: "dueOn",
-      label: "À payer avant le",
+      label: "À payer au plus tard le",
       type: "date",
       admin: { date: day, condition: (data) => Boolean(data.dueOn) },
     },

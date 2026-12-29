@@ -16,6 +16,10 @@ import {
   resumeCompanyPayment,
   startCompanyOrder,
 } from "../../src/modules/catalog/services/company-orders";
+import {
+  cancelAwaitedTransfer,
+  recordTransfer,
+} from "../../src/modules/catalog/services/company-transfers";
 import { countOrderFormOpened } from "../../src/modules/catalog/services/order-form-opened";
 import {
   canReadPurchaseFunnel,
@@ -88,9 +92,15 @@ const measure = (audienceMeasurement: boolean) =>
     overrideAccess: true,
   });
 
-type Started = { seats?: number; user?: ActingUser; promoCode?: string; price?: number };
+type Started = {
+  isTransfer?: boolean;
+  seats?: number;
+  user?: ActingUser;
+  promoCode?: string;
+  price?: number;
+};
 const start = async (
-  { seats = 2, user = buyer, promoCode = "", price = PRICE }: Started = {},
+  { isTransfer = false, seats = 2, user = buyer, promoCode = "", price = PRICE }: Started = {},
   client = stripe,
   now?: Date,
 ) => {
@@ -113,6 +123,7 @@ const start = async (
         })),
       },
       asked: { promoCode, member: false },
+      ...(isTransfer && { transfer: { purchaseOrderNumber: null } }),
       home: HOME,
     },
     now,
@@ -274,9 +285,9 @@ describe("each step once", () => {
     const about = { training: trainingId, session: sessionId };
     expect((await events()).map(({ properties }) => properties)).toEqual([
       about,
-      { ...about, seats: 2, reduced: false },
-      { ...about, seats: 2, reduced: false },
-      { ...about, seats: 2, reduction: "none" },
+      { ...about, seats: 2, payment: "card", reduced: false },
+      { ...about, seats: 2, payment: "card", reduced: false },
+      { ...about, seats: 2, payment: "card", reduction: "none" },
     ]);
   });
 
@@ -382,6 +393,35 @@ describe("how an order ends", () => {
   });
 });
 
+describe("an order by transfer (Task 7.3)", () => {
+  const placeTransfer = (user = buyer) => start({ isTransfer: true, user });
+
+  it("has no payment page, and is paid once, when a manager records the money", async () => {
+    const id = await placeTransfer();
+    const { totalCents } = await readOrder(id);
+    const receivedOn = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+    const record = () =>
+      recordTransfer(payload, id, { amountCents: totalCents, receivedOn, managerId: manager.id }, [
+        applyOrderToCompanySeats([]),
+      ]);
+    await Promise.all([record(), record()]);
+    expect(await events()).toMatchObject([
+      { event_name: "order_placed", properties: { payment: "transfer" } },
+      { event_name: "order_paid", properties: { payment: "transfer", reduction: "none" } },
+    ]);
+  });
+
+  it("ends as given up by its buyer, or as not paid in time when a manager ends it", async () => {
+    await cancelCompanyOrder(payload, stripe, site(), buyer, await placeTransfer());
+    await cancelAwaitedTransfer(payload, await placeTransfer(otherBuyer), manager.id);
+    const ended = (await events()).filter(({ event_name }) => event_name === "order_cancelled");
+    expect(ended.map(({ properties }) => properties)).toMatchObject([
+      { payment: "transfer", reason: "given_up" },
+      { payment: "transfer", reason: "expired" },
+    ]);
+  });
+});
+
 describe("what is never stored", () => {
   it("nobody, no company, no code, no amount, no time; the kind of reduction only once paid", async () => {
     await payload.create({
@@ -423,7 +463,7 @@ describe("what is never stored", () => {
     ]) {
       expect(text).not.toContain(secret);
     }
-    const allowed = ["training", "session", "seats", "reduced", "reduction", "reason"];
+    const allowed = ["training", "session", "seats", "payment", "reduced", "reduction", "reason"];
     for (const { properties, occurred_at, event_name } of stored) {
       expect(allowed).toEqual(expect.arrayContaining(Object.keys(properties as object)));
       expect(new Date(String(occurred_at)).toISOString()).toBe(eventDay(new Date()).toISOString());

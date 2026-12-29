@@ -1,12 +1,13 @@
 # Invoices and credit notes (Task 7.4, AC-09)
 
-Each confirmed company order of the academy gets an invoice, and a credit note if the academy then cancels the session. Why it
+Each confirmed company order of the academy gets an invoice, and a credit note if the academy then cancels the session. An order by
+transfer (Task 7.3) gets its invoice first, to be paid. Why it
 works this way: [ADR-037](../decisions/ADR-037-invoices.md). Receipts of the association are something else
 ([membership.md](membership.md)).
 
 ## What happens
 
-1. The payment's job confirms the order and queues `companyInvoice`, in the same transaction.
+1. The payment's job confirms the order, or a transfer is ordered, and queues `companyInvoice`, in the same transaction.
 2. That job issues the document the order's state calls for, and queues `companyInvoiceEmail`.
 3. The buyer gets the PDF by email and finds it on their order's page. The academy's managers find it in « Ventes » → « Factures et
    avoirs »: « Aperçu » opens the PDF.
@@ -14,6 +15,8 @@ works this way: [ADR-037](../decisions/ADR-037-invoices.md). Receipts of the ass
 | Order                                        | Document    |
 | -------------------------------------------- | ----------- |
 | `confirmed`                                  | Invoice     |
+| By transfer, waiting for its payment         | Invoice to pay, with the account. Once paid, its payment is noted in the register |
+| By transfer, `cancelled`                     | Credit note that owes nothing, if the invoice was made |
 | `to_refund`, with an invoice                 | Credit note |
 | `to_refund`, without (paid without its seats) | None        |
 

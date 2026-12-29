@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { Payload, TypedUser } from "payload";
+import type { Payload, PayloadRequest, TypedUser } from "payload";
 import type Stripe from "stripe";
 
 import { getEnv, type DeployEnv } from "../../../lib/env";
@@ -17,6 +17,7 @@ import {
   placeOrder,
   type CommerceSite,
 } from "../../commerce/server";
+import { dayToDate } from "../../commerce";
 import { missingInvoiceDetails } from "../../core";
 import { companyPrice } from "../company-orders/amounts";
 import {
@@ -29,22 +30,24 @@ import {
   type AskedReductions,
   type CompanyOrderInput,
 } from "../company-orders/definitions";
-import { formatSessionDates } from "../sessions/session-dates";
-import { moveCompanyOrder, readCompanyOrder } from "./company-order-state";
-import { findPricing, lockPromoCode, type RefusedReductions } from "./company-pricing";
 import { countOrderStep } from "./purchase-events";
 import {
-  countTakenSeats,
-  holdCompanySeats,
-  lockOpenSession,
-  lockSession,
-  releaseCompanySeats,
-} from "./seats";
+  MAX_AWAITED_TRANSFERS,
+  releaseMoment,
+  transferSchedule,
+  type TransferSchedule,
+} from "../company-orders/transfer";
+import { formatSessionDates } from "../sessions/session-dates";
+import { queueCompanyInvoice } from "../tasks/queue-company-invoice";
+import { findPricing, lockPromoCode, type RefusedReductions } from "./company-pricing";
+import { releaseUnpaidOrder, type CancelledOrder } from "./release-unpaid-order";
+import { countTakenSeats, holdCompanySeats, lockOpenSession } from "./seats";
 
 /**
- * A company orders seats in a public session and pays by card (Task 7.1; AC-03, ADR-032). Runs as the system (nobody may write
- * these through the API) for the buyer given by the caller, who has checked their session. What follows a payment is in
- * company-order-payment.ts.
+ * A company orders seats in a public session and pays by card (Task 7.1; AC-03, ADR-032) or by transfer (Task 7.3; AC-08,
+ * ADR-042). Runs as the system (nobody may write these through the API) for the buyer given by the caller, who has checked
+ * their session. What follows a payment is in company-order-payment.ts; what a manager does with a transfer, in
+ * company-transfers.ts.
  */
 
 type Buyer = Pick<TypedUser, "id" | "email">;
@@ -86,6 +89,45 @@ export async function companyOrdersOpen(
   return true;
 }
 
+/**
+ * The days of a transfer for a session, as things are now. Null when it cannot be paid that way: the session is too near or, in
+ * production, nobody entered the academy's account. The switch « Paiement par virement » is the caller's to check.
+ */
+export async function findTransferSchedule(
+  payload: Payload,
+  site: CommerceSite,
+  startsAt: Date,
+  now: Date = new Date(),
+  deployEnv: DeployEnv = getEnv().DEPLOY_ENV,
+  req?: PayloadRequest,
+): Promise<TransferSchedule | null> {
+  const { bank, paymentTermsDays } = await findLegalSettings(payload, site, req);
+  if (deployEnv === "production" && bank === null) {
+    getLogger().warn(
+      { operation: "catalog.findTransferSchedule" },
+      "transfers closed: the academy's bank details are missing",
+    );
+    return null;
+  }
+  return transferSchedule(now, startsAt, paymentTermsDays);
+}
+
+async function countAwaitedTransfers(req: PayloadRequest, buyerId: number): Promise<number> {
+  const { totalDocs } = await req.payload.count({
+    collection: "company-orders",
+    where: {
+      and: [
+        { buyer: { equals: buyerId } },
+        { status: { equals: "pending_payment" } },
+        { paymentMethod: { equals: "transfer" } },
+      ],
+    },
+    overrideAccess: true,
+    req,
+  });
+  return totalDocs;
+}
+
 export type CompanyOrderRequest = {
   user: Buyer;
   sessionId: number;
@@ -93,12 +135,16 @@ export type CompanyOrderRequest = {
   shownUnitPriceCents: number;
   order: CompanyOrderInput;
   asked: AskedReductions;
+  /** By transfer, with the buyer's own purchase order number if any. By card without it. */
+  transfer?: { purchaseOrderNumber: string | null };
   /** Address of the site, for Stripe to send the buyer back. */
   home: string;
 };
 
 export type StartedOrder =
-  /** `url` is null when Stripe did not answer: the order and its seats are kept, and can be paid from its page. */
+  /**
+   * `url` is null for a transfer, and when Stripe did not answer: the order and its seats are kept, and can be paid from its page.
+   */
   | { ok: true; companyOrderId: number; url: string | null }
   /** The buyer has an unpaid order for this session already: pay it or cancel it first. */
   | { ok: false; reason: "alreadyPending"; companyOrderId: number }
@@ -116,7 +162,11 @@ export type StartedOrder =
         | "tooLate"
         /** « Sur devis », or a VAT regime not supported yet. */
         | "noOnlinePrice"
-        | "priceChanged";
+        | "priceChanged"
+        /** The session is too near for a transfer, or the academy's bank details are missing (production). */
+        | "noTransfer"
+        /** The buyer has too many orders waiting for a transfer. */
+        | "tooManyTransfers";
     };
 
 /** The same at every call: Stripe refuses to reopen a page that differs. */
@@ -147,7 +197,8 @@ const openPage = (
  */
 export async function startCompanyOrder(
   payload: Payload,
-  stripe: Stripe,
+  /** Null only for a transfer, which never needs it. */
+  stripe: Stripe | null,
   site: CommerceSite,
   request: CompanyOrderRequest,
   now: Date = new Date(),
@@ -156,7 +207,7 @@ export async function startCompanyOrder(
   if (!(await companyOrdersOpen(payload, site, deployEnv))) {
     return { ok: false, reason: "notReady" };
   }
-  const { user, sessionId, order, asked } = request;
+  const { user, sessionId, order, asked, transfer } = request;
   const seats = order.participants.length;
   const saved = await inTransaction(
     payload,
@@ -185,6 +236,19 @@ export async function startCompanyOrder(
       const startsAt = new Date(session.startsAt);
       if (startsAt.getTime() - now.getTime() < ORDER_LEAD_MINUTES * 60_000) {
         return { ok: false, reason: "tooLate" };
+      }
+      const schedule =
+        transfer === undefined
+          ? null
+          : await findTransferSchedule(payload, site, startsAt, now, deployEnv, req);
+      if (transfer !== undefined) {
+        if (schedule === null) {
+          return { ok: false, reason: "noTransfer" };
+        }
+        // Not locked: two orders at the same instant may exceed it by one, which harms nobody.
+        if ((await countAwaitedTransfers(req, user.id)) >= MAX_AWAITED_TRANSFERS) {
+          return { ok: false, reason: "tooManyTransfers" };
+        }
       }
       const training = await payload.findByID({
         collection: "trainings",
@@ -259,6 +323,12 @@ export async function startCompanyOrder(
           }),
           tenant: site.tenantId,
           status: "pending_payment",
+          paymentMethod: schedule === null ? "card" : "transfer",
+          ...(schedule !== null && {
+            purchaseOrderNumber: transfer?.purchaseOrderNumber ?? null,
+            dueOn: dayToDate(schedule.dueOn).toISOString(),
+            heldUntil: dayToDate(schedule.heldUntil).toISOString(),
+          }),
           session: sessionId,
           trainingTitle: training.title,
           seats,
@@ -269,7 +339,12 @@ export async function startCompanyOrder(
         overrideAccess: true,
         req,
       });
-      await holdCompanySeats(req, session, { companyOrderId: created.id, seats }, now);
+      const until = schedule === null ? {} : { until: releaseMoment(schedule) };
+      await holdCompanySeats(req, session, { companyOrderId: created.id, seats, ...until }, now);
+      if (schedule !== null) {
+        // The invoice says where to send the money, and by when.
+        await queueCompanyInvoice(req, created.id);
+      }
       await countOrderStep(req, created, "order_placed");
       return created;
     },
@@ -284,6 +359,9 @@ export async function startCompanyOrder(
     seats,
   });
   log.info("seats held for a company");
+  if (saved.paymentMethod === "transfer" || stripe === null) {
+    return { ok: true, companyOrderId: saved.id, url: null };
+  }
   // Outside the transaction: a call to Stripe may take seconds, and must not hold the session meanwhile.
   try {
     const url = await openPage(payload, stripe, site, saved, request.home);
@@ -336,7 +414,12 @@ export async function resumeCompanyPayment(
   if (!(await companyOrdersOpen(payload, site, deployEnv))) {
     return { ok: false, reason: "notReady" };
   }
-  if (found.status !== "pending_payment" || payableUntil(new Date(found.createdAt)) <= now) {
+  if (
+    // One order, one means of payment: a card on top of an awaited transfer could pay twice.
+    found.paymentMethod !== "card" ||
+    found.status !== "pending_payment" ||
+    payableUntil(new Date(found.createdAt)) <= now
+  ) {
     return { ok: false, reason: "notPayable" };
   }
   const open = await findOpenPaymentPage(payload, stripe, site, found.orderReference);
@@ -351,18 +434,14 @@ export async function resumeCompanyPayment(
   return { ok: true, url: await openPage(payload, stripe, site, found, request.home) };
 }
 
-export type CancelledOrder =
-  | { ok: true }
-  /** `paid`: too late, the money has arrived or is on its way. */
-  | { ok: false; reason: "notFound" | "paid" };
-
 /**
  * The buyer gives up an unpaid order: its page is closed at Stripe first, then its seats are freed. If Stripe does not answer we
  * go on: should the page be paid after all, the order becomes « à rembourser ».
  */
 export async function cancelCompanyOrder(
   payload: Payload,
-  stripe: Stripe,
+  /** Asked for only when there is a page to close: a transfer has none. */
+  stripe: Stripe | (() => Stripe),
   site: CommerceSite,
   user: Pick<Buyer, "id">,
   companyOrderId: number,
@@ -377,23 +456,15 @@ export async function cancelCompanyOrder(
   }
   if (
     found.status !== "pending_payment" ||
-    (await closePaymentPage(payload, stripe, site, found.orderReference)) === "used"
+    (found.paymentMethod === "card" &&
+      (await closePaymentPage(
+        payload,
+        typeof stripe === "function" ? stripe() : stripe,
+        site,
+        found.orderReference,
+      )) === "used")
   ) {
     return { ok: false, reason: "paid" };
   }
-  return inTransaction(payload, async (req) => {
-    const session = await lockSession(req, relationId(found.session));
-    const order = await readCompanyOrder(req, found.id);
-    if (session === null || order === null) {
-      return { ok: false, reason: "notFound" };
-    }
-    if (order.status === "pending_payment") {
-      await moveCompanyOrder(req, order, "cancelled", { cancelReason: "given_up" });
-      await releaseCompanySeats(req, session, order.id, now);
-    }
-    // Otherwise the webhook of the closed page, or a payment at the very last moment, came first.
-    return order.status === "confirmed" || order.status === "to_refund"
-      ? { ok: false, reason: "paid" }
-      : { ok: true };
-  });
+  return releaseUnpaidOrder(payload, found, "given_up", now);
 }
