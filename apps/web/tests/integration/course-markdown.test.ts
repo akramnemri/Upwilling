@@ -182,6 +182,10 @@ describe("import", () => {
     });
     expect((await importAs("manager", "a".repeat(MAX_MARKDOWN_BYTES + 1))).status).toBe(400);
     expect((await importAs("manager", new Uint8Array([0xff, 0xfe]))).status).toBe(400);
+    // The opening and the closing tag of one line: said once.
+    const twice = await importAs("manager", "Un <b>mot</b>.");
+    expect(twice.answer.remarks).toHaveLength(1);
+
     const many = await importAs("manager", "<b>\n\n".repeat(200));
     expect(many.answer.remarks).toHaveLength(50);
     expect(many.answer.more).toBe(150);

@@ -108,5 +108,5 @@ export const fileSafe = (title: string): string =>
     .replace(/^-|-$/g, "") || "sans-titre";
 
 /** Text in a line of our own Markdown. */
-const escaped = (text: string) => text.replace(/[\\`*_[\]<>#|]/g, "\\$&");
+const escaped = (text: string) => text.replace(/[\\`*_[\]<>#|]/g, String.raw`\$&`);
 const oneLine = (text: string) => escaped(text.replace(/\s+/g, " ").trim());

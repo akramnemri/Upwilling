@@ -95,7 +95,7 @@ export function ImportLessonPanel() {
           <div aria-live="polite">
             {state.step === "busy" ? <p>Lecture du fichier…</p> : null}
             {state.step === "failed" ? <p>{state.message}</p> : null}
-            {state.step === "answered" ? <Answer {...state.answer} /> : null}
+            {state.step === "answered" ? <Answer answer={state.answer} /> : null}
           </div>
           {state.step === "answered" && state.answer.accepted ? (
             <>
@@ -122,22 +122,26 @@ export function ImportLessonPanel() {
   );
 }
 
-function Answer({ accepted, title, remarks, more }: LessonImportAnswer) {
+function verdict({ accepted, remarks }: LessonImportAnswer): string {
+  if (!accepted) {
+    return "Fichier refusé, la leçon n’a pas changé :";
+  }
+  return remarks.length === 0
+    ? "Fichier prêt, rien à signaler."
+    : "Fichier prêt, avec des points à vérifier :";
+}
+
+function Answer({ answer }: { answer: LessonImportAnswer }) {
+  const { accepted, title, remarks, more } = answer;
   return (
     <>
       <p>
-        <strong>
-          {accepted
-            ? remarks.length === 0
-              ? "Fichier prêt, rien à signaler."
-              : "Fichier prêt, avec des points à vérifier :"
-            : "Fichier refusé, la leçon n’a pas changé :"}
-        </strong>
+        <strong>{verdict(answer)}</strong>
       </p>
       {remarks.length === 0 ? null : (
         <ul>
-          {remarks.map(({ line, message }, index) => (
-            <li key={index}>
+          {remarks.map(({ line, message }) => (
+            <li key={`${line} ${message}`}>
               {line > 0 ? `Ligne ${line} : ` : ""}
               {message}
             </li>

@@ -27,17 +27,22 @@ const answer = (
   accepted: boolean,
   remarks: readonly Remark[],
   { saved = false, title = null }: { saved?: boolean; title?: string | null } = {},
-) =>
-  Response.json(
+) => {
+  // `<b>` and `</b>` on one line are one thing to correct. The page also counts on it for its keys.
+  const different = [
+    ...new Map(remarks.map((remark) => [`${remark.line} ${remark.message}`, remark])).values(),
+  ];
+  return Response.json(
     {
       accepted,
       saved,
       title,
-      remarks: remarks.slice(0, MAX_REMARKS),
-      more: Math.max(0, remarks.length - MAX_REMARKS),
+      remarks: different.slice(0, MAX_REMARKS),
+      more: Math.max(0, different.length - MAX_REMARKS),
     } satisfies LessonImportAnswer,
     { status, headers: { "Cache-Control": "private, no-store" } },
   );
+};
 
 const refusal = (status: number, message: string) => answer(status, false, [{ line: 0, message }]);
 

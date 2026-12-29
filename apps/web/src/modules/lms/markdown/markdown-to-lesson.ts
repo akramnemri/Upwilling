@@ -97,7 +97,7 @@ function tooComplex(text: string): Remark | null {
   let items = 0;
   for (const [index, line] of lines.entries()) {
     const markers = LIST_OR_QUOTE.exec(line)?.[0] ?? "";
-    const levels = (markers.match(/>|[-+*]|\d+[.)]/g)?.length ?? 0) + indentOf(markers) / 4;
+    const levels = (markers.match(/>|[-+*]|\d{1,9}[.)]/g)?.length ?? 0) + indentOf(markers) / 4;
     if (levels > MAX_NESTING) {
       return {
         line: index + 1,
@@ -569,7 +569,7 @@ class LessonReader {
     const [first, ...rest] = node.children;
     // Looked for in the source: the export writes a quote that really starts with « [!NOTE] » as `\[!NOTE]`.
     const word =
-      first?.type === "paragraph" ? /^\[!([\p{L}]+)\]/u.exec(this.sourceOf(first))?.[1] : undefined;
+      first?.type === "paragraph" ? /^\[!(\p{L}+)\]/u.exec(this.sourceOf(first))?.[1] : undefined;
     if (first?.type !== "paragraph" || word === undefined) {
       return null;
     }

@@ -56,7 +56,7 @@ export async function exportPublishedCourses(
     if (files.length === 0) {
       return 0;
     }
-    const exports = (await storage.list()).filter((name) => EXPORT_NAME.test(name)).sort();
+    const exports = (await storage.list()).filter((name) => EXPORT_NAME.test(name)).sort(byName);
     const content = fingerprint(files);
     if (EXPORT_NAME.exec(exports.at(-1) ?? "")?.[1] === content) {
       return 0;
@@ -65,7 +65,7 @@ export async function exportPublishedCourses(
     const name = `cours-${stamp.slice(0, 8)}-${stamp.slice(8)}-${content}.zip`;
     await storage.put(name, archive(files));
     // Only after the new one is safe.
-    for (const old of [...exports, name].sort().slice(0, -MAX_EXPORTS)) {
+    for (const old of [...exports, name].sort(byName).slice(0, -MAX_EXPORTS)) {
       await storage.remove(old);
     }
     logger.info({ courses: docs.length, name }, "course export written");
@@ -75,6 +75,9 @@ export async function exportPublishedCourses(
     return 0;
   }
 }
+
+/** The names start with the date: the oldest first. */
+const byName = (a: string, b: string) => (a < b ? -1 : 1);
 
 function defaultStorage(): ExportStorage | null {
   const { courseExportsDir } = getPayloadSettings();
