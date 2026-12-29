@@ -167,9 +167,13 @@ services:
       # Links in the emails about reservations (Task 6.2) and in the membership receipts (Task 5.5).
       SITE_URL_UPWILLING: ${SITE_URL_UPWILLING:?set SITE_URL_UPWILLING in .env}
       SITE_URL_CAREERBOOST: ${SITE_URL_CAREERBOOST:?set SITE_URL_CAREERBOOST in .env}
+      # Daily Markdown export of the published courses (Task 8.5, ADR-041).
+      COURSE_EXPORTS_DIR: /data/course-exports
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - course-exports:/data/course-exports
     mem_limit: 256m
     # Serves no HTTP: not on the edge network.
     networks:
@@ -230,5 +234,7 @@ volumes:
   documents: {}
   # Private files of the online courses (synthetic only), same rules (ADR-033).
   course-files: {}
+  # Markdown exports of the courses, written by the worker only (ADR-041).
+  course-exports: {}
   # Recette's caught emails (Task 3.4a). Disposable.
   mailpit-data: {}
