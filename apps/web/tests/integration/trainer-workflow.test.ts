@@ -682,7 +682,7 @@ describe("emails", () => {
     // The publication is refused by its last check: neither its step nor its email stays.
     await payload.create({
       collection: "lessons",
-      data: { title: "Vide", module: (await firstModule(course)) ?? 0 } as never,
+      data: { title: "Vide", module: (await firstModule(course)) ?? 0 },
       draft: true,
       ...as("trainer"),
     });

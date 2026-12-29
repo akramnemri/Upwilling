@@ -42,6 +42,9 @@ academy manager, the account is always a trainer's. The academy is added to its 
 « Formateur » to an existing account; the level shown on that row gives a trainer no right on the site's pages. A member of the team who
 is also a trainer is the exception: there the level counts, so a super admin adds the site.
 
+**The address already has an account** (a learner, for instance): the creation is refused. A super admin opens that account and gives it the
+role « Formateur »; a manager cannot.
+
 Then choose the trainer in the course (« Formateur ou formatrice »), or let them create one: it is theirs.
 
 ## Review before publication

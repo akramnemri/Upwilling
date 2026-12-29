@@ -73,7 +73,7 @@ export async function recordStep(
   kind: Extract<ReviewKind, "resumed" | "published">,
   side: CourseReview["side"],
 ): Promise<number> {
-  const { id } = await req.payload.db.create({
+  const step = await req.payload.db.create({
     collection: "course-reviews",
     data: {
       tenant: await siteIdOf(req, LMS_SITE),
@@ -84,5 +84,5 @@ export async function recordStep(
     },
     req,
   });
-  return Number(id);
+  return Number(step.id);
 }
