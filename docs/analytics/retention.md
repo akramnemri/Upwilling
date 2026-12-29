@@ -47,14 +47,15 @@ The rows stay, without anybody's name.
 | Paid orders: name, address | `orders` | Accounting, 10 years to confirm |
 | Receipts and invoices, with their PDF | `receipts`, `invoices` | Accounting; the database itself refuses to delete an invoice |
 | Paid memberships, gifts | `memberships`, `donations` | They follow their order. A gift names nobody |
-| Paid company orders: company, contact, participants, who recorded a transfer | `company_orders`, `company_orders_participants` | Accounting, and the training file (question 3) |
+| Orders by transfer still awaited, and their invoice | `company_orders`, `orders`, `invoices` | They end by themselves when the seats are freed; the 30 days start then. The invoice stays |
+| Paid company orders: company, contact, participants, purchase order number, who recorded a transfer | `company_orders`, `company_orders_participants` | Accounting, and the training file (question 3) |
 | Confirmed seats | `seat_reservations` | The training file (question 3) |
 | Accesses to a course that were opened | `enrollments` | The training file (question 3) |
 | Confirmed accounts | `users` | Until the person asks (question 4) |
 | Open sessions of an account | `users_sessions` | Replaced at the next login. The only trace of a last visit (question 4) |
 | Comments on a course and their author | `course_reviews` | Staff and trainers. They go with the course |
 | Trainers' public pages, photos, news, pages and their former versions | `trainer_profiles`, `media`, `news`, `pages`, `_*_v` | Published by the staff, removed by the staff (question 5) |
-| Contact and legal details of each site | `site_settings` | Published on purpose |
+| Contact and legal details of each site, bank details of the academy | `site_settings`, `commerce_settings` | The organisation's own, changed by its managers |
 | Preferences and document locks of the staff | `payload_preferences`, `payload_locked_documents` | They go with the account |
 | Payment events of Stripe | `stripe_events` | Ids, type and amount; no name |
 

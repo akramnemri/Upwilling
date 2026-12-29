@@ -353,7 +353,7 @@ describe("all the daily steps together", () => {
       seats: 1,
       unit_price_cents: 2000,
       total_cents: 2000,
-      vat_note: "",
+      vat_note: "Exemple",
       paid_at: today,
       company_name: "Société Exemple",
       siren: "123456782",
@@ -402,6 +402,78 @@ describe("all the daily steps together", () => {
     // Nor the accounts of people who confirmed their address.
     expect((await findActingUser(payload, SEED_PUBLIC.email)).id).toBe(person.id);
     expect((await findActingUser(payload, SEED_ADMIN.email)).email).toBe(SEED_ADMIN.email);
+  });
+
+  it("leave a transfer still awaited as it is, with its invoice and its seats, however late", async () => {
+    const dueOn = ago(5);
+    const order = await newOrder("session-", "awaiting_payment", "upwilling", ago(60));
+    const session = await newSession(inDays(60).toISOString());
+    const company = await insert("company_orders", {
+      status: "pending_payment",
+      payment_method: "transfer",
+      purchase_order_number: "BC-EXEMPLE",
+      due_on: dueOn,
+      held_until: inDays(3).toISOString(),
+      tenant_id: tenantId.upwilling,
+      session_id: session,
+      training_title: "Formation",
+      seats: 1,
+      unit_price_cents: 2000,
+      total_cents: 2000,
+      vat_note: "Exemple",
+      company_name: "Société Exemple",
+      siren: "123456782",
+      billing_address: "1 rue de l’Exemple",
+      contact_name: "Personne Exemple",
+      buyer_id: person.id,
+      order_reference: order.reference,
+      created_at: ago(60),
+      updated_at: ago(60),
+    });
+    await execute(sql`
+      INSERT INTO "company_orders_participants" ("_order", "_parent_id", "id", "name", "email")
+      VALUES (1, ${company}, 'participant-2', 'Personne Exemple', 'personne@example.test')`);
+    await seat(session, "held", {
+      participant_id: null,
+      company_order_id: company,
+      expires_at: inDays(3).toISOString(),
+    });
+    await insert("invoices", {
+      number: "UW-EXEMPLE-2",
+      kind: "invoice",
+      customer_name: "Société Exemple",
+      total_cents: 2000,
+      issued_on: ago(60),
+      due_on: dueOn,
+      emailed_at: ago(60),
+      order_id: order.id,
+      order_reference: order.reference,
+      account_id: person.id,
+      tenant_id: tenantId.upwilling,
+      sequence: 2,
+      content: JSON.stringify({}),
+      pdf: "JVBERi0=",
+    });
+    const names = [
+      "orders",
+      "invoices",
+      "seat_reservations",
+      "company_orders",
+      "company_orders_participants",
+    ];
+    // A reminder is noted on the order while its seats are kept: the only change allowed.
+    const read = async () =>
+      (await Promise.all(names.map(table))).map((rows) =>
+        rows.map(({ updated_at: _changed, late_reminder_at: _late, ...row }) => row),
+      );
+    const before = await read();
+    expect(before.every((rows) => rows.length === 1)).toBe(true);
+    for (const now of [new Date(), inDays(40), inDays(20 * 365)]) {
+      await runAll(now);
+      expect(await read()).toEqual(before);
+    }
+    const [reminded] = await table("company_orders");
+    expect(reminded?.late_reminder_at).not.toBeNull();
   });
 
   it("leave alone, for now, what waits for the PO's decision", async () => {
