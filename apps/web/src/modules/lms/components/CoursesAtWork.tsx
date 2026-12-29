@@ -16,7 +16,7 @@ export async function CoursesAtWork({ payload, user }: ServerProps) {
   const isManager = work.for === "manager";
   const list = `${payload.config.routes.admin}/collections/courses`;
   return (
-    <section aria-labelledby="courses-at-work">
+    <section className="courses-at-work" aria-labelledby="courses-at-work">
       <h2 id="courses-at-work">{isManager ? "Cours à relire" : "Mes cours"}</h2>
       {work.courses.length === 0 ? (
         <p>

@@ -140,6 +140,8 @@ const config = buildConfig({
   i18n: {
     fallbackLanguage: "fr",
     supportedLanguages: { fr },
+    // Payload says « Projet actuel » for the current draft in the version history.
+    translations: { fr: { version: { currentDraft: "Brouillon actuel" } } },
   },
   // ADR-014: French by default, English declared for TR-10 but not used yet. Fields opt in with
   // `localized: true`; a read without a locale gets French.

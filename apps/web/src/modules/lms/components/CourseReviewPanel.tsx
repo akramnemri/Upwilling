@@ -116,7 +116,8 @@ export function CourseReviewPanel() {
   if (typeof id !== "number" || !isState(state)) {
     return null; // Not saved yet.
   }
-  const isManager = hasPublishPermission === true;
+  // Typed as a boolean, but an object for a person bound to a site.
+  const isManager = Boolean(hasPublishPermission);
   const hasTrainer = trainer !== null && trainer !== undefined;
   return (
     <section className="course-review" aria-labelledby="course-review">
