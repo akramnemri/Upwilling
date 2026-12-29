@@ -203,6 +203,7 @@ const KEPT_AS_TEXT = [
 class LessonReader {
   private readonly refusals: Remark[] = [];
   private readonly definitions = new Map<string, Definition>();
+  private readonly used = new Set<Definition>();
 
   constructor(
     private readonly source: string,
@@ -222,6 +223,15 @@ class LessonReader {
       this.refuse(first, `Titre trop long : ${MAX_TITLE_LENGTH} caractères au maximum.`);
     }
     const children = this.blocks(hasTitle ? rest : this.tree.children);
+    for (const definition of this.definitions.values()) {
+      if (!this.used.has(definition)) {
+        // « [Important]: relire » is one too: its author meant a text.
+        this.remark(
+          definition,
+          `Ligne retirée : « ${shorten(this.sourceOf(definition))} » définit un lien que rien n’utilise.`,
+        );
+      }
+    }
     if (children.length === 0 && this.refusals.length === 0) {
       this.refusals.push({ line: 0, message: "Ce fichier ne contient aucun texte de leçon." });
     }
@@ -394,9 +404,11 @@ class LessonReader {
       node.type === "linkReference" || node.type === "imageReference"
         ? this.definitions.get(node.identifier)
         : undefined;
-    return definition === undefined
-      ? null
-      : { url: definition.url, title: definition.title ?? null };
+    if (definition === undefined) {
+      return null;
+    }
+    this.used.add(definition);
+    return { url: definition.url, title: definition.title ?? null };
   }
 
   private image(node: PhrasingContent): LessonNode[] {

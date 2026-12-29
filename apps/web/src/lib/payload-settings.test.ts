@@ -12,6 +12,7 @@ async function settingsWith(
   mediaDir: string,
   documentsDir: string,
   courseFilesDir = "course-files",
+  { courseExportsDir = "", deployEnv = "local" } = {},
 ) {
   vi.resetModules();
   vi.stubEnv("DATABASE_URL", "postgres://app@127.0.0.1:1/none");
@@ -19,6 +20,12 @@ async function settingsWith(
   vi.stubEnv("MEDIA_DIR", mediaDir);
   vi.stubEnv("DOCUMENTS_DIR", documentsDir);
   vi.stubEnv("COURSE_FILES_DIR", courseFilesDir);
+  vi.stubEnv("COURSE_EXPORTS_DIR", courseExportsDir);
+  vi.stubEnv("DEPLOY_ENV", deployEnv);
+  if (deployEnv !== "local") {
+    // Of the deployed roles, the one that asks for nothing more.
+    vi.stubEnv("APP_ROLE", "migrate");
+  }
   const { getPayloadSettings } = await import("./payload-settings");
   return getPayloadSettings();
 }
@@ -62,4 +69,22 @@ describe("the course files folder", () => {
       );
     },
   );
+});
+
+describe("the course exports folder (ADR-041)", () => {
+  const exportsIn = (courseExportsDir: string, deployEnv = "local") =>
+    settingsWith("media", "documents", "course-files", { courseExportsDir, deployEnv });
+
+  it.each(["media/exports", "documents", "course-files/exports"])(
+    "may not be in a folder that others read (%s)",
+    async (folder) => {
+      await expect(exportsIn(folder)).rejects.toThrow("COURSE_EXPORTS_DIR");
+    },
+  );
+
+  it("has a default on a developer's machine only: a container's own disk does not last", async () => {
+    expect((await exportsIn("")).courseExportsDir).toBe(path.resolve("course-exports"));
+    expect((await exportsIn("", "recette")).courseExportsDir).toBeUndefined();
+    expect((await exportsIn("exports", "recette")).courseExportsDir).toBe(path.resolve("exports"));
+  });
 });

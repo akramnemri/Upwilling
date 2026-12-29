@@ -192,6 +192,10 @@ describe("what a lesson cannot hold is moved or kept in another form, and report
       "https://example.test",
     );
   });
+
+  it("a line taken for the address of a link is reported", () => {
+    expect(lines("Texte\n\n[Important]: relire")).toEqual([3]);
+  });
 });
 
 describe("refused files", () => {

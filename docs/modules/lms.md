@@ -1,9 +1,10 @@
-# Online courses (Tasks 8.1 and 8.2, AC-13)
+# Online courses (Tasks 8.1, 8.2 and 8.5, AC-13)
 
 The `lms` module holds the academy's online courses: « Formation en ligne » in the admin. A course is linked to a training
 of the catalogue and contains modules, which contain lessons. Learners reach a lesson by its address only
 until their space exists (Task 8.3). Decisions: [ADR-033](../decisions/ADR-033-online-courses-structure.md) (courses),
-[ADR-035](../decisions/ADR-035-course-access.md) (access).
+[ADR-035](../decisions/ADR-035-course-access.md) (access),
+[ADR-041](../decisions/ADR-041-course-markdown.md) (Markdown).
 
 ## Write a course
 
@@ -78,13 +79,40 @@ Read by the academy's managers, and by trainers for their own courses. The link 
 only. `exportEnrollments` and `anonymizeEnrollments` answer a person's request. An invitation without an end that nobody opens stays
 until a manager withdraws it.
 
+## Markdown (Task 8.5)
+
+**Import a lesson:** in the lesson, right column, « Importer du Markdown ». The file is checked and every remark shown with its line;
+« Remplacer le contenu » then saves a draft. Open to whoever may write that lesson. The forms, the limits and an example are in
+the trainers' guide: [markdown-lecons.md](../guides/markdown-lecons.md).
+
+**Download a course:** in a published course, right column, « Télécharger la version en ligne (ZIP) ». Managers only.
+
+**Daily export:** the worker writes all the published courses to `COURSE_EXPORTS_DIR` (volume `course-exports`) when it starts, then every
+24 hours, only if something changed. The last 30 are kept. Get them on the server with
+`docker compose -f compose.<name>.yaml cp worker:/data/course-exports ./course-exports`. Without that variable outside local, nothing is
+exported and the worker logs a warning.
+
+| In the archive                 | Content                                                         |
+| ------------------------------ | --------------------------------------------------------------- |
+| `<course>/cours.md`            | Summary, contents, list of files, and what could not be written |
+| `<course>/fichiers.json`       | The same list for programs: name, type, size, lessons           |
+| `<course>/01-<module>/01-….md` | One lesson, ready to be imported again                          |
+
+No images or PDFs, and nothing about a person. To bring a lesson back, put its files in the course, then import it.
+
+| Code                                                    | Role                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------- |
+| `markdown/format.ts`                                    | The Markdown form of each block, shared by both ways    |
+| `markdown/markdown-to-lesson.ts`, `lesson-to-markdown.ts` | The two conversions, without Payload                    |
+| `services/import-lesson.ts`, `services/export-courses.ts` | Rights, saving, download, daily export                  |
+| `exports/storage.ts`                                    | Where exports are kept: the place for R2                |
+
 ## Where the next tasks plug in
 
 | Task                | Place                                                                                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 8.3 learner pages   | `followedCourseIds` and the rules beside it, `lessonHref`, `courseFileHref`, `LessonContent`; after a claim, lead to the course; keep the link through the login; lists sorted by `position`, then `id` |
 | 8.4 review workflow | `updateCourse` and `trainersSaveDrafts`; assigning trainers by managers; review buttons and comments                                                                                                    |
-| 8.5 Markdown        | the blocks in `lesson-editor.ts` (add their `jsx` converters); code languages are Markdown names                                                                                                        |
 
 ## Limits
 
