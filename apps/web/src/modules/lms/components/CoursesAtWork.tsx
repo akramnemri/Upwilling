@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ServerProps } from "payload";
 
+/* eslint-disable better-tailwindcss/no-unknown-classes -- Styled by the admin's own sheet: app/(payload)/custom.scss. */
+
 import { formatReviewDate, reviewStateLabel } from "../review/definitions";
 import { findCoursesAtWork } from "../services/courses-at-work";
 

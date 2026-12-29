@@ -118,13 +118,14 @@ export function CourseReviewPanel() {
   }
   // Typed as a boolean, but an object for a person bound to a site.
   const isManager = Boolean(hasPublishPermission);
+  const side = isManager ? "manager" : "trainer";
   const hasTrainer = trainer !== null && trainer !== undefined;
   return (
     <section className="course-review" aria-labelledby="course-review">
       <h3 id="course-review">Relecture</h3>
       <p>
         {hasTrainer
-          ? NEXT_STEP[state][isManager ? "manager" : "trainer"]
+          ? NEXT_STEP[state][side]
           : "Ce cours n’a pas de formateur ni de formatrice : il se publie sans relecture."}
       </p>
       <Thread
