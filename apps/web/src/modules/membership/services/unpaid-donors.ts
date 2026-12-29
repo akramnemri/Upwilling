@@ -17,9 +17,9 @@ export async function eraseUnpaidDonors(payload: Payload, now: Date = new Date()
     referencePrefix: DONATION_REFERENCE_PREFIX,
     before: new Date(now.getTime() - UNPAID_DONOR_RETENTION_DAYS * DAY_MS),
   });
-  if (undecided > 0) {
+  if (undecided.length > 0) {
     getLogger().warn(
-      { operation: "donation.eraseUnpaidDonors", undecided },
+      { operation: "donation.eraseUnpaidDonors", undecided: undecided.length },
       "old donations still wait for a payment: their donors are not erased, check them in Stripe",
     );
   }

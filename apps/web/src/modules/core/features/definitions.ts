@@ -16,6 +16,7 @@ export const SITE_FEATURES = [
   "membership",
   "donations",
   "companyOrders",
+  "bankTransfers",
   "onlineCourses",
 ] as const;
 
@@ -42,6 +43,7 @@ export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   membership: false,
   donations: false,
   companyOrders: false,
+  bankTransfers: false,
   onlineCourses: false,
 });
 
@@ -100,6 +102,14 @@ export const FEATURE_COPY = {
     offMessage:
       "Les commandes en ligne sont momentanément fermées. Merci de réessayer plus tard, ou de nous demander un devis.",
   },
+  bankTransfers: {
+    label: "Paiement des commandes d’entreprises par virement (académie)",
+    help:
+      "Désactivé par défaut, et sans effet si les commandes d’entreprises sont fermées. À activer seulement quand les délais de " +
+      "paiement et la facture à payer sont validés par la direction et le comptable. Saisissez d’abord les coordonnées bancaires " +
+      "dans « Réglages de vente ». Couper cette fonction ne touche pas aux virements déjà attendus.",
+    offMessage: "Le paiement par virement est momentanément fermé. Payez par carte.",
+  },
   onlineCourses: {
     label: "Cours en ligne ouverts aux apprenants (académie)",
     help:
@@ -128,6 +138,7 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     membership: isOn("membership", stored),
     donations: isOn("donations", stored),
     companyOrders: isOn("companyOrders", stored),
+    bankTransfers: isOn("bankTransfers", stored),
     onlineCourses: isOn("onlineCourses", stored),
   };
 }

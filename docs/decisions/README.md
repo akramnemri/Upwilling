@@ -43,3 +43,4 @@ and setting the old one's status to "Superseded by ADR-YYY".
 | [035](ADR-035-course-access.md) | Access to the online courses: an address, a personal link, one decision | Accepted provisionally (PO to confirm) |
 | [036](ADR-036-pricing-rules.md) | Pricing rules: one reduction, off the price of a person, uses counted from the orders | Accepted provisionally (PO to confirm) |
 | [037](ADR-037-invoices.md) | Invoices: a register the database protects, a tool that can be replaced | Accepted provisionally (PO and accountant to confirm; completes 011) |
+| [042](ADR-042-bank-transfers.md) | Bank transfers: an invoice to pay, seats kept for a while, money recorded by hand | Accepted provisionally (PO and accountant to confirm; completes 032 and 037) |

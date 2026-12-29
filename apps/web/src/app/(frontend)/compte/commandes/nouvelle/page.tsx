@@ -14,6 +14,7 @@ import {
   CompanyOrderForm,
   companyOrdersOpen,
   findOrderableSession,
+  findTransferSchedule,
   requireCatalogSite,
 } from "../../../../../modules/catalog/server";
 import { FEATURE_COPY } from "../../../../../modules/core";
@@ -63,6 +64,10 @@ export default async function NewCompanyOrderPage({
   const { trainingTitle, trainingSlug, seatsLeft, pricing } = session;
   const quote = <Link href={inCompanyRequestHref(trainingSlug)}>Demander un devis</Link>;
   const isOpen = features.companyOrders && (await companyOrdersOpen(payload, site));
+  const transfer =
+    isOpen && features.bankTransfers
+      ? await findTransferSchedule(payload, site, session.startsAt)
+      : null;
 
   return (
     <AccountShell tenant={tenant} title={TITLE}>
@@ -92,7 +97,12 @@ export default async function NewCompanyOrderPage({
             Cette commande est réservée aux entreprises. Vous financez vous-même votre formation ?{" "}
             <Link href="/contact">Contactez-nous</Link>.
           </Text>
-          <CompanyOrderForm sessionId={session.sessionId} pricing={pricing} seatsLeft={seatsLeft} />
+          <CompanyOrderForm
+            sessionId={session.sessionId}
+            pricing={pricing}
+            seatsLeft={seatsLeft}
+            transfer={transfer}
+          />
         </>
       )}
     </AccountShell>

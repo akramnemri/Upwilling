@@ -1,12 +1,14 @@
 import { createLocalReq, type Payload, type TypedUser } from "payload";
 
 import type { CompanyOrder, PublicSession, Training } from "../../../payload-types";
+import { parisDay, type Day } from "../../commerce";
 import type { CommerceSite } from "../../commerce/server";
 import type { AppliedReduction, CompanyPricing } from "../company-orders/amounts";
 import {
   payableUntil,
   type AskedReductions,
   type CompanyOrderStatus,
+  type PaymentMethod,
   type Participant,
 } from "../company-orders/definitions";
 import { findPricing, type RefusedReductions } from "./company-pricing";
@@ -118,7 +120,14 @@ export async function quoteCompanyOrder(
 export type OwnCompanyOrder = {
   readonly id: number;
   readonly status: CompanyOrderStatus;
-  /** Until when it can be paid: null unless it waits for a payment. May be past, until the webhook or the deadline closes it. */
+  readonly paymentMethod: PaymentMethod;
+  /** The days of an order by transfer; null for a card. */
+  readonly transfer: { readonly dueOn: Day; readonly heldUntil: Day } | null;
+  readonly purchaseOrderNumber: string | null;
+  /**
+   * Until when it can be paid by card: null unless it waits for that. May be past, until the webhook or the deadline closes
+   * it.
+   */
   readonly payableUntil: Date | null;
   readonly trainingTitle: string;
   readonly session: {
@@ -190,8 +199,19 @@ function toView(order: CompanyOrder, session: PublicSession | undefined): OwnCom
   return {
     id: order.id,
     status: order.status,
+    paymentMethod: order.paymentMethod,
+    transfer:
+      order.dueOn && order.heldUntil
+        ? {
+            dueOn: parisDay(new Date(order.dueOn)),
+            heldUntil: parisDay(new Date(order.heldUntil)),
+          }
+        : null,
+    purchaseOrderNumber: order.purchaseOrderNumber ?? null,
     payableUntil:
-      order.status === "pending_payment" ? payableUntil(new Date(order.createdAt)) : null,
+      order.status === "pending_payment" && order.paymentMethod === "card"
+        ? payableUntil(new Date(order.createdAt))
+        : null,
     trainingTitle: order.trainingTitle,
     session:
       session === undefined

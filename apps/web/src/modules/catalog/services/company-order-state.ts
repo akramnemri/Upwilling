@@ -48,8 +48,8 @@ export async function moveCompanyOrder(
   if (message !== undefined) {
     await queueCompanyOrderNotice(req, order.id, message);
   }
-  // An invoice, or a credit note for the invoice already made. An order that was never confirmed has none to cancel.
-  if (to === "confirmed" || order.status === "confirmed") {
+  // An invoice, its payment, or a credit note for the invoice already made. An order by card that was never confirmed has none.
+  if (to === "confirmed" || order.status === "confirmed" || order.paymentMethod === "transfer") {
     await queueCompanyInvoice(req, order.id);
   }
 }

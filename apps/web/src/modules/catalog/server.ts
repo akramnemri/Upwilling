@@ -38,4 +38,4 @@ export {
   type OrderableSession,
   type OwnCompanyOrder,
 } from "./services/company-order-views";
-export { companyOrdersOpen } from "./services/company-orders";
+export { companyOrdersOpen, findTransferSchedule } from "./services/company-orders";

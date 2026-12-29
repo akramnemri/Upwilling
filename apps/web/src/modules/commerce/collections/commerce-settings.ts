@@ -1,6 +1,7 @@
 import type { CollectionConfig, TextFieldSingleValidation } from "payload";
 
 import { hiddenFromNonStaff, nobody, siteRole, superAdminOnly } from "../../core";
+import { isBic, isIban } from "../bank-details";
 import { VAT_REGIMES } from "../services/legal-settings";
 import { COMMERCE_GROUP } from "./access";
 
@@ -8,6 +9,11 @@ const requiredOnceConfirmed: TextFieldSingleValidation = (value, { siblingData }
   (siblingData as { confirmed?: unknown }).confirmed !== true ||
   (typeof value === "string" && value.trim() !== "") ||
   "Indiquez qui a validé ces réglages, et quand.";
+
+const emptyOr =
+  (isValid: (value: string) => boolean, message: string): TextFieldSingleValidation =>
+  (value) =>
+    typeof value !== "string" || value.trim() === "" || isValid(value) || message;
 
 /**
  * Legal and tax settings of one legal entity (ADR-011 update, D4), one document per site. Without a document the
@@ -92,6 +98,33 @@ export const CommerceSettings: CollectionConfig = {
       label: "Les particuliers peuvent payer une formation en ligne",
       type: "checkbox",
       defaultValue: false,
+    },
+    // Task 7.3. Outside production, what is missing shows as « [À compléter] ».
+    {
+      name: "bankHolder",
+      label: "Virements : titulaire du compte",
+      type: "text",
+      maxLength: 100,
+      admin: {
+        description:
+          "Site de l’académie uniquement. Les trois cases des virements sont recopiées sur chaque facture à payer. Sur le site public, le virement n’est proposé que si elles sont toutes remplies.",
+      },
+    },
+    {
+      name: "iban",
+      label: "Virements : IBAN",
+      type: "text",
+      validate: emptyOr(isIban, "Cet IBAN n’est pas valable : vérifiez chaque caractère."),
+      admin: {
+        description:
+          "Recopiez-le depuis le relevé d’identité bancaire, jamais depuis un e-mail. Les factures déjà émises gardent l’ancien.",
+      },
+    },
+    {
+      name: "bic",
+      label: "Virements : BIC",
+      type: "text",
+      validate: emptyOr(isBic, "Un BIC a 8 ou 11 caractères, par exemple ABCDFRPP."),
     },
   ],
 };

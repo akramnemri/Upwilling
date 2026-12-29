@@ -19,6 +19,7 @@ export {
   companyInvoiceHref,
   companyOrderHref,
   newCompanyOrderHref,
+  PAYMENT_METHOD_LABELS,
   PAYMENT_PARAM,
   SESSION_PARAM,
 } from "./company-orders/definitions";

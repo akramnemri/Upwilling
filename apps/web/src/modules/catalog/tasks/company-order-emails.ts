@@ -1,7 +1,11 @@
+import { formatDay, type Day } from "../../commerce";
 import type { EmailContent } from "../../notifications";
 import { formatEuros } from "../price";
 import { formatSessionDates } from "../sessions/session-dates";
 import type { CompanyOrderMessage } from "./queue-seat-notification";
+
+/** Everything but the message to the academy itself. */
+export type BuyerMessage = Exclude<CompanyOrderMessage, "transferToCheck">;
 
 /** What the emails say about an order: no name, of the buyer or of the participants. */
 export type CompanyOrderEmailFacts = {
@@ -14,13 +18,15 @@ export type CompanyOrderEmailFacts = {
   totalCents: number;
   vatNote: string;
   orderReference: string;
+  /** The days of an order paid by transfer, whose invoice is there from the start; null for a card. */
+  transfer: { dueOn: Day; heldUntil: Day } | null;
   /** The order's page on the academy site. */
   url: string;
 };
 
 /** French copy of the emails to a company that ordered seats (Task 7.1), to be validated by the PO. */
 export function companyOrderEmail(
-  message: CompanyOrderMessage,
+  message: BuyerMessage,
   facts: CompanyOrderEmailFacts,
 ): EmailContent {
   const { siteName, seats, orderReference } = facts;
@@ -46,9 +52,34 @@ export function companyOrderEmail(
         link,
         outro: [
           "Nous n’avons rien envoyé aux personnes inscrites : prévenez-les vous-même.",
-          "Ce message n’est pas une facture : elle vous parvient dans un autre e-mail.",
+          facts.transfer === null
+            ? "Ce message n’est pas une facture : elle vous parvient dans un autre e-mail."
+            : "La facture vous a été envoyée dans un autre e-mail, dès la commande.",
         ],
       };
+    case "transferDueSoon":
+    case "transferLate": {
+      const { transfer } = facts;
+      if (transfer === null) {
+        throw new Error("a reminder is about a transfer");
+      }
+      const isLate = message === "transferLate";
+      return {
+        subject: `${isLate ? "Votre paiement est en retard" : "Votre facture est bientôt à payer"} — ${siteName}`,
+        intro: [
+          isLate
+            ? `Nous n’avons pas encore enregistré votre virement de ${total}, attendu au plus tard le ${formatDay(transfer.dueOn)}.`
+            : `Votre virement de ${total} est attendu au plus tard le ${formatDay(transfer.dueOn)}.`,
+          session,
+          `${seats === 1 ? "Votre place est gardée" : `Vos ${places} sont gardées`} jusqu’au ${formatDay(transfer.heldUntil)}. Sans paiement reçu à cette date, votre commande est annulée.`,
+          "Les coordonnées bancaires de l’académie sont sur votre facture, avec le numéro à indiquer dans le virement.",
+        ],
+        link,
+        outro: [
+          `Si votre virement est déjà parti, vous n’avez rien à faire. Référence : ${orderReference}.`,
+        ],
+      };
+    }
     case "seatsLost":
       return {
         subject: `Votre paiement est à rembourser — ${siteName}`,
@@ -82,4 +113,22 @@ export function companyOrderEmail(
         outro: ["Prévenez les personnes inscrites : nous ne leur avons rien envoyé.", noNews],
       };
   }
+}
+
+/** To the academy, the day after the due day: its bank account may already have the money, and only a person can look. */
+export function transferToCheckEmail(facts: {
+  siteName: string;
+  companyOrderId: number;
+  totalCents: number;
+  heldUntil: Day;
+}): EmailContent {
+  return {
+    subject: `Virement à vérifier, commande n° ${String(facts.companyOrderId)} — ${facts.siteName}`,
+    intro: [
+      `Le virement de ${formatEuros(facts.totalCents)} de la commande d’entreprise n° ${String(facts.companyOrderId)} est en retard.`,
+      `Vérifiez le compte bancaire. Si l’argent est arrivé, enregistrez-le depuis cette commande, dans l’administration (« Catalogue » → « Commandes d’entreprises »), au plus tard le ${formatDay(facts.heldUntil)}.`,
+      "Après cette date, la commande est annulée et ses places sont libérées.",
+    ],
+    outro: ["Cet e-mail ne contient aucune donnée du client."],
+  };
 }

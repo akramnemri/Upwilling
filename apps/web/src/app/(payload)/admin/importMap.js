@@ -26,6 +26,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AssignTenantFieldTrigger as AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a } from '@payloadcms/plugin-multi-tenant/client'
 import { PricePreview as PricePreview_1c2180c926d367b14a294ac96068ade1 } from '../../../modules/catalog/components/PricePreview'
+import { TransferPanel as TransferPanel_1d1e009b855aed6509903ec388dd186e } from '../../../modules/catalog/components/TransferPanel'
 import { PublishCourseButton as PublishCourseButton_ab279b611bda44aa78e7d4ad653c249f } from '../../../modules/lms/components/PublishCourseButton'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { MissingSiteNotice as MissingSiteNotice_f7c4f88beeae716ceef428e64535fb11 } from '../../../modules/core/components/MissingSiteNotice'
@@ -67,6 +68,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger": AssignTenantFieldTrigger_1d0591e3cf4f332c83a86da13a0de59a,
   "/modules/catalog/components/PricePreview#PricePreview": PricePreview_1c2180c926d367b14a294ac96068ade1,
+  "/modules/catalog/components/TransferPanel#TransferPanel": TransferPanel_1d1e009b855aed6509903ec388dd186e,
   "/modules/lms/components/PublishCourseButton#PublishCourseButton": PublishCourseButton_ab279b611bda44aa78e7d4ad653c249f,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/modules/core/components/MissingSiteNotice#MissingSiteNotice": MissingSiteNotice_f7c4f88beeae716ceef428e64535fb11,

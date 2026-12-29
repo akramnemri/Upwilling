@@ -339,6 +339,10 @@ export interface SiteSetting {
      */
     companyOrders?: boolean | null;
     /**
+     * Désactivé par défaut, et sans effet si les commandes d’entreprises sont fermées. À activer seulement quand les délais de paiement et la facture à payer sont validés par la direction et le comptable. Saisissez d’abord les coordonnées bancaires dans « Réglages de vente ». Couper cette fonction ne touche pas aux virements déjà attendus.
+     */
+    bankTransfers?: boolean | null;
+    /**
      * Désactivée par défaut. À activer quand la durée des accès est validée par la direction. Tant qu’elle est coupée, personne n’est invité et aucun apprenant ne lit de cours ; les accès déjà ouverts reviennent quand elle est rétablie.
      */
     onlineCourses?: boolean | null;
@@ -1223,7 +1227,7 @@ export interface SeatReservation {
   createdAt: string;
 }
 /**
- * En lecture seule : les places sont confirmées quand Stripe confirme le paiement. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.
+ * En lecture seule. Par carte, les places sont confirmées quand Stripe confirme le paiement ; par virement, quand un responsable enregistre l’argent reçu, depuis la commande. Filtrez sur « À rembourser » pour voir les paiements à rendre, à faire dans Stripe ou par virement. Les factures et les avoirs sont dans « Ventes » → « Factures et avoirs ». L’e-mail de l’acheteur est dans « Ventes » → « Commandes », sous la même référence.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "company-orders".
@@ -1232,6 +1236,7 @@ export interface CompanyOrder {
   id: number;
   tenant?: (number | null) | Tenant;
   status: 'pending_payment' | 'confirmed' | 'to_refund' | 'cancelled';
+  paymentMethod: 'card' | 'transfer';
   session: number | PublicSession;
   trainingTitle: string;
   seats: number;
@@ -1244,6 +1249,12 @@ export interface CompanyOrder {
   totalCents: number;
   vatNote: string;
   paidAt?: string | null;
+  purchaseOrderNumber?: string | null;
+  dueOn?: string | null;
+  heldUntil?: string | null;
+  dueSoonReminderAt?: string | null;
+  lateReminderAt?: string | null;
+  paymentRecordedBy?: (number | null) | User;
   companyName?: string | null;
   siren?: string | null;
   billingAddress?: string | null;
@@ -1475,7 +1486,7 @@ export interface News {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * L’état d’une commande change seulement quand Stripe confirme le paiement.
+ * L’état d’une commande change seulement quand Stripe confirme le paiement, ou quand un responsable enregistre un virement (« Catalogue » → « Commandes d’entreprises »).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -1567,6 +1578,9 @@ export interface Invoice {
 export interface CommerceSetting {
   id: number;
   tenant?: (number | null) | Tenant;
+  /**
+   * En production, ouvre les ventes et rend les factures définitives. Avant de cocher, faites relire une facture et un avoir « SPÉCIMEN » par le comptable.
+   */
   confirmed?: boolean | null;
   confirmedBy?: string | null;
   vatRegime: 'exempt_training' | 'not_applicable' | 'standard';
@@ -1575,6 +1589,15 @@ export interface CommerceSetting {
   withdrawalDays: number;
   firstPaymentMaxPercent: number;
   individualsPayOnline?: boolean | null;
+  /**
+   * Site de l’académie uniquement. Les trois cases des virements sont recopiées sur chaque facture à payer. Sur le site public, le virement n’est proposé que si elles sont toutes remplies.
+   */
+  bankHolder?: string | null;
+  /**
+   * Recopiez-le depuis le relevé d’identité bancaire, jamais depuis un e-mail. Les factures déjà émises gardent l’ancien.
+   */
+  iban?: string | null;
+  bic?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2294,6 +2317,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         membership?: T;
         donations?: T;
         companyOrders?: T;
+        bankTransfers?: T;
         onlineCourses?: T;
       };
   updatedAt?: T;
@@ -2740,6 +2764,7 @@ export interface SeatReservationsSelect<T extends boolean = true> {
 export interface CompanyOrdersSelect<T extends boolean = true> {
   tenant?: T;
   status?: T;
+  paymentMethod?: T;
   session?: T;
   trainingTitle?: T;
   seats?: T;
@@ -2752,6 +2777,12 @@ export interface CompanyOrdersSelect<T extends boolean = true> {
   totalCents?: T;
   vatNote?: T;
   paidAt?: T;
+  purchaseOrderNumber?: T;
+  dueOn?: T;
+  heldUntil?: T;
+  dueSoonReminderAt?: T;
+  lateReminderAt?: T;
+  paymentRecordedBy?: T;
   companyName?: T;
   siren?: T;
   billingAddress?: T;
@@ -2958,6 +2989,9 @@ export interface CommerceSettingsSelect<T extends boolean = true> {
   withdrawalDays?: T;
   firstPaymentMaxPercent?: T;
   individualsPayOnline?: T;
+  bankHolder?: T;
+  iban?: T;
+  bic?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3291,7 +3325,14 @@ export interface TaskProcessStripeEvent {
 export interface TaskCompanyOrderNotice {
   input: {
     companyOrderId: number;
-    message: 'confirmed' | 'seatsLost' | 'sessionCancelled' | 'sessionCancelledToRefund';
+    message:
+      | 'confirmed'
+      | 'seatsLost'
+      | 'sessionCancelled'
+      | 'sessionCancelledToRefund'
+      | 'transferDueSoon'
+      | 'transferLate'
+      | 'transferToCheck';
   };
   output: {
     sent: boolean;

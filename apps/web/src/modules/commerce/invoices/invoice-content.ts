@@ -1,3 +1,5 @@
+import { formatIban, type BankDetails } from "../bank-details";
+
 /**
  * What an invoice or a credit note says (Task 7.4, ADR-037). These facts are saved with the document when it is issued:
  * nothing here is read again later. No Payload or Next.js import.
@@ -36,6 +38,8 @@ export type InvoiceFacts = {
   readonly orderReference: string;
   /** The buyer's own number (Task 7.3). */
   readonly purchaseOrderNumber?: string;
+  /** Where to send the money, on an invoice to pay by transfer. */
+  readonly bank?: BankDetails;
 };
 
 /** The invoice a credit note cancels, and why. */
@@ -43,6 +47,8 @@ export type Correction = {
   readonly number: string;
   readonly issuedOn: Day;
   readonly reason: string;
+  /** Nothing was received for the invoice: nothing to give back. */
+  readonly unpaid?: boolean;
 };
 
 /** Everything a document is drawn from, saved as it is. */
@@ -81,7 +87,8 @@ export const parisDay = (moment: Date): Day => PARIS_DAY.format(moment);
 export const dayToDate = (day: Day): Date => new Date(`${day}T12:00:00.000Z`);
 
 const FRENCH_DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", dateStyle: "long" });
-const formatDay = (day: Day): string => FRENCH_DAY.format(dayToDate(day));
+/** « 28 janvier 2027 » */
+export const formatDay = (day: Day): string => FRENCH_DAY.format(dayToDate(day));
 
 const EUROS = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 /** « 1 350,00 € »: always with cents on an invoice. The PDF font has no narrow space, so an ordinary no-break one is used. */
@@ -110,7 +117,7 @@ export type InvoiceText = {
 function settlementFact(settlement: Settlement): Fact {
   return settlement.status === "paid"
     ? { label: "Paiement", value: `Reçu le ${formatDay(settlement.paidOn)}, ${settlement.means}` }
-    : { label: "À payer avant le", value: formatDay(settlement.dueOn) };
+    : { label: "À payer au plus tard le", value: formatDay(settlement.dueOn) };
 }
 
 /**
@@ -123,6 +130,16 @@ export function invoiceText(content: InvoiceContent): InvoiceText {
   const facts: Fact[] = [{ label: "Émis le", value: formatDay(content.issuedOn) }];
   if (corrects === null) {
     facts.push(settlementFact(settlement));
+    if (settlement.status === "due" && content.bank !== undefined) {
+      const { holder, iban, bic } = content.bank;
+      facts.push(
+        { label: "Paiement", value: "par virement bancaire" },
+        { label: "Titulaire du compte", value: holder },
+        { label: "IBAN", value: formatIban(iban) },
+        { label: "BIC", value: bic },
+        { label: "Référence à indiquer", value: number },
+      );
+    }
   } else {
     facts.push(
       {
@@ -138,11 +155,11 @@ export function invoiceText(content: InvoiceContent): InvoiceText {
   facts.push({ label: "Commande", value: content.orderReference });
 
   const balance: Fact =
-    corrects !== null
+    corrects !== null && corrects.unpaid !== true
       ? { label: "À vous rembourser", value: formatAmount(total) }
       : {
           label: "Reste à payer",
-          value: formatAmount(settlement.status === "paid" ? 0 : total),
+          value: formatAmount(corrects !== null || settlement.status === "paid" ? 0 : total),
         };
   return {
     title: `${INVOICE_KIND_LABELS[kind]} n° ${number}`,

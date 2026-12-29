@@ -170,6 +170,9 @@ export const SiteSettings: CollectionConfig = {
           ...(feature === "companyOrders"
             ? { validate: paymentSwitch("les commandes d’entreprises") }
             : {}),
+          ...(feature === "bankTransfers"
+            ? { validate: paymentSwitch("les paiements par virement") }
+            : {}),
           ...("help" in copy ? { admin: { description: copy.help } } : {}),
         };
       }),
