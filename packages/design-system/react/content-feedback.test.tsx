@@ -155,6 +155,17 @@ describe("Alert and EmptyState", () => {
     },
   );
 
+  it("Alert keeps a link inside its sentence, not in a flex item of its own", () => {
+    render(
+      <Alert title="Titre">
+        <a href="/connexion">Connectez-vous</a> avec votre adresse.
+      </Alert>,
+    );
+    const sentence = screen.getByRole("link").parentElement;
+    expect(sentence?.textContent).toBe("Connectez-vous avec votre adresse.");
+    expect(sentence?.className).not.toContain("flex");
+  });
+
   it("Alert takes a heading for its title and a live role only when asked", () => {
     render(
       <Alert tone="danger" title="Le formulaire contient 2 erreurs" titleLevel={2} role="alert">

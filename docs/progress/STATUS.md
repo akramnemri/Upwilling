@@ -91,7 +91,7 @@ sample content.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `2975fa1` (2026-12-29, PR #114), plus this update.
+- `develop` = `d7f19d8` (2026-12-29, PR #116), plus this update.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -105,8 +105,12 @@ sample content.)
   9.3 (Metabase) needs the server; ADR-044 has four questions for the PO.
 - **Recette runs again since 2026-12-29, 14:24 UTC**, at the supervisor's request, on the latest `develop`. The supervisor added the sample
   content (45 items). Checked in the supervisor's browser: every page linked from both sites (24 and 17) answers, images load, the catalogue
-  filters, the 32 screens of the admin open. **Not checked there yet:** sign-up, forms, reservations, orders, memberships, donations, courses
-  (switches off; Career Boost has no « Réglages du site » document yet, and recette has no Stripe key). To stop and start it: database first,
+  filters, the 32 screens of the admin open. Then with a synthetic account (`test-recette-1@example.test`): sign-up and its email, contact and
+  volunteer forms, one login for both sites and logout from both, seat held then cancelled (seats counted back), invitation to the course by
+  email, its 9 lessons, progress and file, and no staff list readable by that account. Company order, membership and donation refuse
+  politely: recette has **no Stripe key**, so no payment was tried. Transfers stay off until someone types bank details in « Réglages de
+  vente ». Switched on for the demonstration: company orders, online courses (academy), memberships, donations (Career Boost, whose
+  « Réglages du site » document was created). To stop and start it: database first,
   then backup and sites, funnel, and the deploy agent last.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
@@ -367,6 +371,9 @@ sample content.)
   by the agent passed. Runbook: `docs/runbooks/sample-content.md`.
 - (tests) — Browser tests: exact message of a recorded transfer (PR #112), an address of its own for each test, because the suite logs in
   more often than the limit allows one address (PR #114, `tests/e2e/test.ts`).
+- (recette check) — « 1er » in French dates, sample content command for the deploy agent (PR #115); a link stays inside its sentence in alerts.
+- (PO video) — Script of 18 chapters, about 40 minutes (`docs/guides/video-po.md`, PR #116), and a trial of 29 seconds kept outside the
+  repository. **Waiting for the supervisor:** style and voice.
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
@@ -778,8 +785,8 @@ sample content.)
 - Large `docker`/Windows disk checks are slow here (antivirus): scan targeted folders, not the whole drive.
 
 ## Next step (exact)
-1. No build task is left that needs neither the PO, the server nor a lawyer. The agent finishes the exit checks of M6 to M8 on recette
-   (see "Current position"), and prepares the tutorial video for the PO (script and a trial first, branch `docs/po-video-script`).
+1. No build task is left that needs neither the PO, the server nor a lawyer. Left of the exit checks of M6 to M8 on recette:
+   payments (Stripe test key, by the supervisor) and transfers (bank details). Then the recording of the PO video, once its style is chosen.
 2. The launch (5.9): supervisor and PO, with the runbook and the review.
 3. Decision session with the PO when available. The server move (`docs/runbooks/dev-server.md`) resumes when the machine
    is available.
