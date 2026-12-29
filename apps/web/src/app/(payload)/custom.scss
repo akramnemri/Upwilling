@@ -3,13 +3,27 @@
   font-family: var(--font-mono);
 }
 
-// Review of a course (Task 8.4), with Payload's own spacing and colours.
+// Review of a course (Task 8.4), with the spacing and colours of Payload.
 .course-review {
   display: flex;
   flex-direction: column;
   gap: var(--base);
   padding-top: var(--base);
   border-top: 1px solid var(--theme-elevation-150);
+
+  // The default grey is too light to be read easily (WCAG AA).
+  .field-description {
+    color: var(--theme-elevation-650);
+  }
+
+  select {
+    width: 100%;
+    padding: calc(var(--base) / 2);
+    border: 1px solid var(--theme-elevation-150);
+    background: var(--theme-input-bg);
+    color: var(--theme-elevation-800);
+    font: inherit;
+  }
 
   &__actions {
     display: flex;
@@ -38,7 +52,7 @@
   }
 }
 
-// Same edges as the cards below it on the admin's first page.
+// Same edges as the cards below it on the first page of the admin.
 .courses-at-work {
   margin: 0 6px var(--base);
 }

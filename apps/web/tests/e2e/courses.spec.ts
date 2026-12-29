@@ -192,12 +192,18 @@ test("a trainer submits a course, which is then frozen; the academy finds it and
   const review = manager.getByRole("region", { name: "Relecture" });
   const ask = review.getByRole("button", { name: "Demander des modifications" });
   await expect(ask).toBeDisabled();
+  for (const colorScheme of ["dark", "light"] as const) {
+    await manager.emulateMedia({ colorScheme });
+    await manager.reload();
+    await expect(manager.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await expect(review.getByLabel("Au sujet d’une leçon")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page: manager })
+      .include(".course-review")
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(violations, colorScheme).toEqual([]);
+  }
   await review.getByLabel("Message").fill("Ajoutez un schéma de câblage.");
-  const { violations } = await new AxeBuilder({ page: manager })
-    .include(".course-review")
-    .withTags(WCAG_TAGS)
-    .analyze();
-  expect(violations).toEqual([]);
   await ask.click();
   await expect(review.getByText("Ajoutez un schéma de câblage.").first()).toBeVisible();
   await context.close();

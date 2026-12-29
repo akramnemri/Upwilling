@@ -2,7 +2,6 @@
 
 import {
   Button,
-  SelectInput,
   TextareaInput,
   toast,
   useConfig,
@@ -247,20 +246,26 @@ function Thread({
         rows={3}
       />
       {lesson === undefined && lessons.length > 0 && (
-        <SelectInput
-          path="course-review-lesson"
-          name="course-review-lesson"
-          label="Au sujet d’une leçon (facultatif)"
-          options={lessons.map(({ id, title }) => ({
-            value: String(id),
-            label: title ?? "Sans titre",
-          }))}
-          value={about === undefined ? "" : String(about)}
-          onChange={(option) => {
-            const value = Array.isArray(option) ? undefined : option?.value;
-            setAbout(value === undefined || value === "" ? undefined : Number(value));
-          }}
-        />
+        // Not Payload's SelectInput: its box has no name for a screen reader.
+        <div className="field-type">
+          <label className="field-label" htmlFor="course-review-lesson">
+            Au sujet d’une leçon (facultatif)
+          </label>
+          <select
+            id="course-review-lesson"
+            value={about ?? ""}
+            onChange={({ target }) =>
+              setAbout(target.value === "" ? undefined : Number(target.value))
+            }
+          >
+            <option value="">Tout le cours</option>
+            {lessons.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {title ?? "Sans titre"}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
       {unsaved && state !== null && (
         <p>Enregistrez d’abord vos changements : les autres boutons s’activeront ensuite.</p>
