@@ -142,6 +142,8 @@ const config = buildConfig({
     meta: { titleSuffix: " — UpWilling" },
     // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
     avatar: "default",
+    // Payload's default is in American order, with AM and PM. A field that has its own format keeps it.
+    dateFormat: "d MMMM yyyy, HH:mm",
     components: {
       afterNavLinks: [
         ...audienceReportAdmin.afterNavLinks,
