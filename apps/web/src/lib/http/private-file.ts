@@ -9,9 +9,37 @@ import { getLogger } from "../logger";
 export const privateFileNotFound = (): Response =>
   new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
 
+/** Nothing keeps a copy: no browser or CDN cache, no copy at a search engine. */
+const NO_COPY = {
+  "Cache-Control": "private, no-store",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex, noarchive",
+} as const;
+
+/** A PDF kept in the database, base64 (receipts, invoices), that the caller just checked the access to. */
+export function sendStoredPdf(base64: string, filename: string): Response {
+  const file = Buffer.from(base64, "base64");
+  return new Response(new Uint8Array(file), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Length": String(file.length),
+      "Content-Disposition": `inline; filename="${filename}"`,
+      ...NO_COPY,
+    },
+  });
+}
+
+const MAX_ID = 2_147_483_647;
+
+/** A record's number as written in an address, or null. */
+export function readRecordId(raw: string): number | null {
+  const id = Number(raw);
+  return /^[1-9]\d{0,9}$/.test(raw) && id <= MAX_ID ? id : null;
+}
+
 /**
- * Sends a file the caller just checked the access to (ADR-029, ADR-035). Nothing keeps a copy: no browser or CDN cache
- * (Cloudflare caches `.pdf` files unless told not to), no copy at a search engine.
+ * Sends a file the caller just checked the access to (ADR-029, ADR-035). Cloudflare caches
+ * `.pdf` files unless told not to: hence `NO_COPY`.
  */
 export async function sendPrivateFile({
   directory,
@@ -46,9 +74,7 @@ export async function sendPrivateFile({
       "Content-Type": contentType,
       "Content-Length": String(size),
       "Content-Disposition": `${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-      "X-Robots-Tag": "noindex, noarchive",
+      ...NO_COPY,
     },
   });
 }

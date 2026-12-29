@@ -2,6 +2,7 @@ import type { PayloadRequest } from "payload";
 
 import type { CompanyOrder } from "../../../payload-types";
 import { canMoveCompanyOrder, type CompanyOrderStatus } from "../company-orders/definitions";
+import { queueCompanyInvoice } from "../tasks/queue-company-invoice";
 import {
   queueCompanyOrderNotice,
   type CompanyOrderMessage,
@@ -46,6 +47,10 @@ export async function moveCompanyOrder(
   });
   if (message !== undefined) {
     await queueCompanyOrderNotice(req, order.id, message);
+  }
+  // An invoice, or a credit note for the invoice already made. An order that was never confirmed has none to cancel.
+  if (to === "confirmed" || order.status === "confirmed") {
+    await queueCompanyInvoice(req, order.id);
   }
 }
 

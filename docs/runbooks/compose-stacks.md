@@ -11,9 +11,9 @@
 
 | Project | Folder on the server | Containers | Published ports |
 |---|---|---|---|
-| `upwilling-edge` | `/srv/upwilling-edge` | `caddy` | **443 only** |
-| `upwilling-recette` | `/srv/upwilling-recette` | `web-upwilling`, `web-careerboost`, `cms`, `worker`, `postgres` | none |
-| `upwilling-prod` | `/srv/upwilling-prod` | same | none |
+| `upwilling-edge` | `/srv/upwilling/edge` | `caddy` | **443 only** |
+| `upwilling-recette` | `/srv/upwilling/recette` | `web-upwilling`, `web-careerboost`, `cms`, `worker`, `postgres` | none |
+| `upwilling-prod` | `/srv/upwilling/production` | same | none |
 
 Cloudflare → Caddy (origin certificate, Cloudflare's client certificate checked) → the web/cms containers over the
 internal networks `upwilling-edge-prod` / `upwilling-edge-recette`. Those networks are created once, beforehand
@@ -64,20 +64,31 @@ scp infra/server/compose.edge.yaml infra/server/compose.base.yaml infra/server/c
 Then on the server, as `<admin>`:
 
 ```bash
-sudo install -d -m 0750 -o deploy -g deploy /srv/upwilling-edge/caddy /srv/upwilling-edge/certs
-sudo install -m 0644 -o deploy -g deploy /tmp/compose.edge.yaml /srv/upwilling-edge/
-sudo install -m 0644 -o deploy -g deploy /tmp/Caddyfile /srv/upwilling-edge/caddy/
-sudo install -m 0600 -o deploy -g deploy /tmp/origin.pem /tmp/origin.key /tmp/origin-pull-ca.pem /srv/upwilling-edge/certs/
-sudo install -m 0644 -o deploy -g deploy /tmp/compose.base.yaml /tmp/compose.recette.yaml /srv/upwilling-recette/
-sudo install -m 0644 -o deploy -g deploy /tmp/compose.base.yaml /tmp/compose.production.yaml /srv/upwilling-prod/
+sudo install -d -m 0750 -o deploy -g deploy /srv/upwilling/edge/caddy /srv/upwilling/edge/certs
+sudo install -m 0644 -o deploy -g deploy /tmp/compose.edge.yaml /srv/upwilling/edge/
+sudo install -m 0644 -o deploy -g deploy /tmp/Caddyfile /srv/upwilling/edge/caddy/
+sudo install -m 0600 -o deploy -g deploy /tmp/origin.pem /tmp/origin.key /tmp/origin-pull-ca.pem /srv/upwilling/edge/certs/
+sudo install -m 0644 -o deploy -g deploy /tmp/compose.base.yaml /tmp/compose.recette.yaml /srv/upwilling/recette/
+sudo install -m 0644 -o deploy -g deploy /tmp/compose.base.yaml /tmp/compose.production.yaml /srv/upwilling/production/
 sudo rm /tmp/compose.*.yaml /tmp/Caddyfile /tmp/origin.pem /tmp/origin.key /tmp/origin-pull-ca.pem
+```
+
+The deploy agent and the backups live in the same server folder. As `deploy` (`sudo -iu deploy`):
+
+```bash
+git clone https://github.com/akramnemri/Upwilling.git ~/upwilling-src && cd ~/upwilling-src/infra/server
+S=/srv/upwilling
+cp compose.deploy-agent.yaml $S/agent/
+cp deploy-agent/agent.sh $S/agent/deploy-agent/
+cp compose.backup.yaml compose.restore-production.yaml $S/backup/
+cp backup/* $S/backup/backup/
 ```
 
 ## 3. The `.env` files
 
 Each folder gets a `.env` from the matching template (`infra/server/.env.edge.example`, `.env.recette.example`,
-`.env.production.example`), mode 600, owner `deploy`. Create them with `sudo -u deploy nano /srv/<folder>/.env`, then
-`sudo chmod 600 /srv/<folder>/.env`.
+`.env.production.example`), mode 600, owner `deploy`. Create them with `sudo -u deploy nano /srv/upwilling/<folder>/.env`, then
+`sudo chmod 600 /srv/upwilling/<folder>/.env`. The names matter: the agent and the backups look for `recette` and `production`.
 
 - Edge: `CADDY_UID` / `CADDY_GID` = output of `id -u deploy` / `id -g deploy`. Recette basic auth: choose a user name
   and a long password (password manager), then get its hash with
@@ -99,10 +110,10 @@ Task 1.5 pushes an image per commit to GitHub's registry and sets `APP_IMAGE`. U
 
 ```bash
 sudo -iu deploy
-git clone https://github.com/akramnemri/Upwilling.git ~/upwilling-src && cd ~/upwilling-src
+cd ~/upwilling-src && git pull --ff-only   # cloned in §2
 git switch develop && sha=$(git rev-parse --short HEAD)
 docker build -f apps/web/Dockerfile -t "upwilling-web:$sha" .
-echo "APP_IMAGE=upwilling-web:$sha"   # put this line in /srv/upwilling-recette/.env
+echo "APP_IMAGE=upwilling-web:$sha"   # put this line in /srv/upwilling/recette/.env
 ```
 
 ## 5. Start
@@ -113,8 +124,8 @@ As `deploy` (`sudo -iu deploy`):
 # The internal edge networks, once (the deploy agent also creates them when missing, Task 1.5b):
 docker network create --internal upwilling-edge-prod
 docker network create --internal upwilling-edge-recette
-cd /srv/upwilling-edge && docker compose -f compose.edge.yaml up -d --wait
-cd /srv/upwilling-recette && docker compose -f compose.recette.yaml up -d --wait
+cd /srv/upwilling/edge && docker compose -f compose.edge.yaml up -d --wait
+cd /srv/upwilling/recette && docker compose -f compose.recette.yaml up -d --wait
 docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
 ```
 

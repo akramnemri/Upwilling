@@ -7,6 +7,7 @@ import { getPayloadClient } from "../../../../../lib/payload-client";
 import {
   COMPANY_ORDER_STATUS_LABELS,
   COMPANY_ORDERS_PATH,
+  companyInvoiceHref,
   formatEuros,
   formatMoment,
   formatSessionDates,
@@ -18,6 +19,11 @@ import {
   requireCatalogSite,
   type OwnCompanyOrder,
 } from "../../../../../modules/catalog/server";
+import {
+  findInvoicesOfOrder,
+  INVOICE_KIND_LABELS,
+  type InvoiceLink,
+} from "../../../../../modules/commerce/server";
 import { ACCOUNT_PATHS, currentUser, findTenantId } from "../../../../../modules/core/server";
 import { ACCOUNT_ROBOTS, AccountShell } from "../../account-shell";
 
@@ -51,6 +57,7 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
   if (order === undefined) {
     notFound();
   }
+  const invoices = await findInvoicesOfOrder(payload, user, order.reference);
   // Only the webhook confirms a payment: this address, which anybody can type, just chooses the wording.
   const cameBack = (await searchParams)[PAYMENT_PARAM];
 
@@ -60,6 +67,7 @@ export default async function CompanyOrderPage({ params, searchParams }: Props) 
         <Badge>{COMPANY_ORDER_STATUS_LABELS[order.status]}</Badge>
       </div>
       <OrderState order={order} cameBack={typeof cameBack === "string" ? cameBack : ""} />
+      <Invoices order={order} invoices={invoices} />
       <Summary order={order} />
       <Text>
         <Link href={COMPANY_ORDERS_PATH}>Voir toutes mes commandes</Link>
@@ -76,7 +84,7 @@ function OrderState({ order, cameBack }: Readonly<{ order: OwnCompanyOrder; came
       return (
         <Alert tone="success" title="Vos places sont confirmées">
           Nous avons bien reçu votre paiement. Prévenez les personnes inscrites de la date et du
-          lieu : nous ne le faisons pas. Votre facture vous sera envoyée séparément.
+          lieu : nous ne le faisons pas.
         </Alert>
       );
     case "to_refund":
@@ -142,6 +150,31 @@ function PendingPayment({
         <CompanyOrderButton kind="pay" orderId={order.id} />
         <CompanyOrderButton kind="cancel" orderId={order.id} />
       </Stack>
+    </Stack>
+  );
+}
+
+function Invoices({
+  order,
+  invoices,
+}: Readonly<{ order: OwnCompanyOrder; invoices: readonly InvoiceLink[] }>) {
+  if (invoices.length === 0) {
+    return order.status === "confirmed" ? (
+      <Text>Votre facture arrive par e-mail d’ici quelques minutes. Elle sera aussi ici.</Text>
+    ) : null;
+  }
+  return (
+    <Stack as="section" gap="4">
+      <Heading level={2}>{invoices.length === 1 ? "Facture" : "Facture et avoir"}</Heading>
+      <ul className="flex flex-col gap-2">
+        {invoices.map(({ id, kind, number }) => (
+          <li key={id}>
+            <Link href={companyInvoiceHref(id)}>
+              {INVOICE_KIND_LABELS[kind]} n° {number} (PDF)
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Stack>
   );
 }

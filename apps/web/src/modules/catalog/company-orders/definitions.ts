@@ -20,6 +20,10 @@ export const newCompanyOrderHref = (sessionId: number): string =>
 export const companyOrderHref = (orderId: number): string =>
   `${COMPANY_ORDERS_PATH}/${String(orderId)}`;
 
+/** The PDF of an invoice or a credit note (Task 7.4). */
+export const companyInvoiceHref = (invoiceId: number): string =>
+  `${COMPANY_ORDERS_PATH}/facture/${String(invoiceId)}`;
+
 export const COMPANY_ORDER_STATUSES = [
   "pending_payment",
   "confirmed",

@@ -1,7 +1,7 @@
 # Encrypted database backups and restores (Task 1.6a, ADR-026). Compose project `upwilling-backup`, apart from the
 # stacks: the deploy agent's `up --remove-orphans` never touches it, and a failing backup cannot block a deploy.
 #
-# On the server folder (C:\upwilling-server on the local machine, /srv later):
+# On the server folder (C:\upwilling-server on the local machine, /srv/upwilling on a server):
 #   backup/compose.backup.yaml + backup/backup/   (copies of the repository files)
 #   backup/.env                                   (from .env.backup.example, created by a human)
 #   <stack>/.env                                  (already there: the database password is read from it)

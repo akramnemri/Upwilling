@@ -10,6 +10,7 @@ import { deleteOldJobs } from "../modules/core/collections/payload-jobs";
 import { deleteOldPageCounters } from "../modules/analytics/services/page-counters";
 import { deleteOldEvents } from "../modules/analytics/services/retention";
 import { deleteExpiredRateLimits } from "../modules/core/rate-limit";
+import { queueMissingCompanyInvoices } from "../modules/catalog/services/company-invoices";
 import { eraseUnpaidCompanyOrders } from "../modules/catalog/services/company-order-data";
 import { expireOverdueReservations } from "../modules/catalog/services/seats";
 import { deleteOldSubmissions } from "../modules/forms/services/retention";
@@ -122,6 +123,7 @@ async function main(): Promise<void> {
       { name: "ended-enrollments", run: closeEndedEnrollments },
       { name: "unused-enrollments", run: eraseUnusedEnrollments },
       { name: "missing-receipts", run: queueMissingReceipts },
+      { name: "missing-company-invoices", run: queueMissingCompanyInvoices },
       { name: "course-export", run: (payload) => exportPublishedCourses(payload) },
     ],
     everyMs: MAINTENANCE_EVERY_MS,

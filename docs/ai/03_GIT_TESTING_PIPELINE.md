@@ -215,8 +215,8 @@ Do not promote to `main` because only the latest feature passes.
 | Environment | Branch | Deploy | Secrets live in |
 |---|---|---|---|
 | Local | any | `pnpm dev` | `.env.local` (git-ignored) |
-| Recette | `develop` | automatic after CI on merge | GitHub environment `recette` + `/srv/upwilling-recette/.env` on the server (created by the human) |
-| Production | `main` | manual approval in GitHub environment `production` | GitHub environment `production` + `/srv/upwilling-prod/.env` on the server |
+| Recette | `develop` | automatic after CI on merge | GitHub environment `recette` + `/srv/upwilling/recette/.env` on the server (created by the human) |
+| Production | `main` | manual approval in GitHub environment `production` | GitHub environment `production` + `/srv/upwilling/production/.env` on the server |
 
 Never commit: `.env*` files with values (only `.env.example`), Stripe keys, webhook secrets, Payload secret,
 database passwords, Brevo/R2/Cloudflare/Sentry credentials, SSH keys, backup encryption keys.
