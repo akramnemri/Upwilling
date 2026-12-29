@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
 import { SEED_COURSES, SEED_OUTLINE } from "../../scripts/seed-courses";
 import { SEED_PUBLIC, SEED_STAFF, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // Access to the online courses (Task 8.2) and learner space (Task 8.3) on the seeded database, where the public account follows the published course. Who, when,
 // the personal link and the orders are covered by tests/integration/enrollments.test.ts.

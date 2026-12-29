@@ -1,7 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { SEED_PUBLIC, SEED_STAFF_PASSWORD } from "../../scripts/seed-data";
 import { localUrl } from "./hosts";
+import { test } from "./test";
 
 // Account pages (Task 3.4b) on the seeded test database. The verification link itself is covered by the
 // integration tests (tests/integration/accounts.test.ts): no worker sends emails here. Locally the session cookie
@@ -129,11 +130,7 @@ test("a wrong reset link refuses a short password first, then says the link is i
 test("too many login attempts from one address are refused with a French message", async ({
   page,
 }) => {
-  // Caddy sets X-Real-IP in front of the app (Task 3.4d); here the test plays Caddy with an address of its own,
-  // so the other tests' attempts are not counted with these.
-  await page.setExtraHTTPHeaders({
-    "x-real-ip": `198.51.100.${Math.floor(Math.random() * 250) + 1}`,
-  });
+  // From an address of its own (test.ts), so the other tests' attempts are not counted with these.
   await page.goto(localUrl("careerboost.localhost", "/compte/connexion"));
   const alert = page.getByRole("region", { name: "Connexion" }).getByRole("alert");
   for (let attempt = 1; attempt <= 11; attempt += 1) {
