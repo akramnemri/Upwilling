@@ -18,7 +18,12 @@ export function CourseProgress({ progress }: Readonly<{ progress: Progress }>) {
         {total} ({percent} %)
       </Text>
       {/* The sentence above says it all: the bar is for the eyes only. */}
-      <progress value={done} max={total} aria-hidden="true" className="w-full accent-primary" />
+      <progress
+        value={done}
+        max={total}
+        aria-hidden="true"
+        className="h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-border [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary"
+      />
     </Stack>
   );
 }
