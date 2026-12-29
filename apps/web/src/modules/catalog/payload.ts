@@ -11,6 +11,7 @@ export {
   applyOrderToCompanySeats,
   type ConfirmedSeatsHandler,
 } from "./services/company-order-payment";
+export { purchaseFunnelAdmin } from "./funnel/admin";
 export { findConfirmedAttendance } from "./services/confirmed-attendance";
 export { companyOrderNoticeTask } from "./tasks/company-order-notice";
 export { seatNotificationTask } from "./tasks/seat-notification";

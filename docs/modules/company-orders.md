@@ -51,6 +51,10 @@ code in `company-orders/promo-codes.ts`, what is read from the database in `serv
 the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again. Today: the `lms` module
 invites the participants to the training's online courses, and takes that back when the order becomes `to_refund` ([lms.md](lms.md)).
 
+## Statistics
+
+`moveCompanyOrder` and `startCompanyOrder` count each step, without saying whose ([purchase-funnel.md](purchase-funnel.md)).
+
 ## Who reads the orders
 
 The buyer (their own), the managers of the academy (not its editors) and super admins. Nobody writes them.

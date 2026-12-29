@@ -46,6 +46,8 @@ export const RATE_LIMITS = {
   courseAccess: { name: "course-access:ip", limit: 20, windowMs: 10 * MINUTE },
   // Task 7.2: against guessing codes. Counts every submission that carries one, so buyers need some room.
   promoCode: { name: "promo-code:ip", limit: 30, windowMs: HOUR },
+  // Task 7.5: not a limit. Counts one opening of the order form per buyer, session and day, without keeping who (ADR-040).
+  orderFormOpened: { name: "order-form-opened:buyer-session", limit: 1, windowMs: 24 * HOUR },
   resetRequestPerMinute: { name: "reset-request:address:minute", limit: 1, windowMs: MINUTE },
   resetRequestPerHour: { name: "reset-request:address:hour", limit: 5, windowMs: HOUR },
 } as const satisfies Record<string, RateLimitRule>;

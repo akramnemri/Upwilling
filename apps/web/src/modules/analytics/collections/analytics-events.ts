@@ -25,7 +25,7 @@ export const AnalyticsEvents: CollectionConfig = {
     useAsTitle: "eventName",
     defaultColumns: ["eventName", "occurredAt"],
     description:
-      "Messages, candidatures, adhésions et dons comptés par le site quand l’interrupteur « Mesure d’audience » est activé. " +
+      "Messages, candidatures, adhésions, dons et étapes des commandes d’entreprises comptés par le site quand l’interrupteur « Mesure d’audience » est activé. " +
       "Aucune donnée personnelle. " +
       `Chaque ligne est supprimée automatiquement après ${EVENT_RETENTION_MONTHS} mois.`,
   },

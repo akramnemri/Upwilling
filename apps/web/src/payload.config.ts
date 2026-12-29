@@ -21,6 +21,7 @@ import {
   ownReservationsOnAnySite,
   PromoCodes,
   PublicSessions,
+  purchaseFunnelAdmin,
   ReducedRates,
   seatNotificationTask,
   SeatReservations,
@@ -129,7 +130,10 @@ const config = buildConfig({
     meta: { titleSuffix: " — UpWilling" },
     // Payload's default asks gravatar.com for a picture, sending a hash of the user's email to a third party.
     avatar: "default",
-    components: audienceReportAdmin,
+    components: {
+      afterNavLinks: [...audienceReportAdmin.afterNavLinks, ...purchaseFunnelAdmin.afterNavLinks],
+      views: { ...audienceReportAdmin.views, ...purchaseFunnelAdmin.views },
+    },
   },
   // Admin interface in French only.
   i18n: {

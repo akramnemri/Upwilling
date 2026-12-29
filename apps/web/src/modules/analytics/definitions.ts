@@ -5,7 +5,25 @@
  * Kept free of Payload and Next.js imports.
  */
 
-type AllowedValue = string | boolean;
+type AllowedValue = string | boolean | number;
+/** What a property may hold: one of a few values, or a whole number from 1 to a limit. */
+type PropertyRule = readonly AllowedValue[] | { readonly integerUpTo: number };
+type PropertyRules = Readonly<Record<string, PropertyRule>>;
+
+/** A training or a session: public pages of the catalogue, never a person or an order. */
+const CATALOG_ID = { integerUpTo: 2_147_483_647 } as const;
+/** What every step of a company's order says (Task 7.5, ADR-040). */
+const ORDER = {
+  training: CATALOG_ID,
+  session: CATALOG_ID,
+  seats: { integerUpTo: 1000 },
+} as const;
+/**
+ * An unpaid order only says whether its price was reduced: « Tarif membre » says something about the buyer, and that order
+ * forgets it after 30 days (ADR-036), long before its events go.
+ */
+const UNPAID_ORDER = { ...ORDER, reduced: [true, false] } as const;
+const PAID_ORDER = { ...ORDER, reduction: ["none", "code", "member", "group"] } as const;
 
 /** For each event, its French label in the admin and the only properties, with their only values, it may carry. */
 export const ANALYTICS_EVENTS = {
@@ -15,10 +33,25 @@ export const ANALYTICS_EVENTS = {
   membership_activated: { label: "Adhésion payée", properties: {} },
   donation_checkout_started: { label: "Don commencé", properties: { kind: ["one_off"] } },
   donation_received: { label: "Don reçu", properties: { kind: ["one_off"] } },
-} as const satisfies Record<
-  string,
-  { label: string; properties: Readonly<Record<string, readonly AllowedValue[]>> }
->;
+  order_form_opened: {
+    label: "Commande : formulaire ouvert",
+    properties: { training: CATALOG_ID, session: CATALOG_ID },
+  },
+  order_placed: { label: "Commande passée", properties: UNPAID_ORDER },
+  order_payment_opened: { label: "Commande : page de paiement ouverte", properties: UNPAID_ORDER },
+  order_paid: { label: "Commande payée, places confirmées", properties: PAID_ORDER },
+  order_cancelled: {
+    label: "Commande annulée sans paiement",
+    properties: { ...UNPAID_ORDER, reason: ["given_up", "expired", "session_cancelled"] },
+  },
+  order_to_refund: {
+    label: "Commande à rembourser",
+    properties: {
+      ...PAID_ORDER,
+      reason: ["seats_lost", "paid_after_cancellation", "session_cancelled"],
+    },
+  },
+} as const satisfies Record<string, { label: string; properties: PropertyRules }>;
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_EVENTS;
 
@@ -29,7 +62,7 @@ type PropertiesOf<Name extends AnalyticsEventName> = {
     Key in keyof (typeof ANALYTICS_EVENTS)[Name]["properties"]
   ]: (typeof ANALYTICS_EVENTS)[Name]["properties"][Key] extends readonly (infer Value)[]
     ? Value
-    : never;
+    : number;
 };
 
 /** One event to record. `properties` exists only for the events that have some. */
@@ -40,22 +73,31 @@ export type AnalyticsEvent = {
 }[AnalyticsEventName];
 
 /**
- * Second barrier behind the types: keeps a property only if it is listed with that very value, so personal data passed
- * by mistake never reaches the table.
+ * Second barrier behind the types: keeps a property only if it is listed with that very value, or is a number within its
+ * limit, so personal data passed by mistake never reaches the table.
  */
 export function keepAllowedProperties(
-  allowed: Readonly<Record<string, readonly AllowedValue[]>>,
+  allowed: PropertyRules,
   properties: Readonly<Record<string, unknown>>,
 ): Record<string, AllowedValue> {
   const kept: Record<string, AllowedValue> = {};
-  for (const [name, values] of Object.entries(allowed)) {
-    const value = values.find((candidate) => candidate === properties[name]);
+  for (const [name, rule] of Object.entries(allowed)) {
+    const given = properties[name];
+    const value =
+      "integerUpTo" in rule
+        ? wholeNumber(given, rule.integerUpTo)
+        : rule.find((candidate) => candidate === given);
     if (value !== undefined) {
       kept[name] = value;
     }
   }
   return kept;
 }
+
+const wholeNumber = (value: unknown, limit: number): number | undefined =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= limit
+    ? value
+    : undefined;
 
 /** Provisional (PO to confirm): enough to compare a month with the same month a year earlier. */
 export const EVENT_RETENTION_MONTHS = 13;

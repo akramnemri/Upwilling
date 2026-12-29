@@ -6,6 +6,7 @@ import {
   queueCompanyOrderNotice,
   type CompanyOrderMessage,
 } from "../tasks/queue-seat-notification";
+import { countOrderChange, type CancelReason } from "./purchase-events";
 
 /**
  * Changes of a company order (Task 7.1). Same rule as for the seats: only with its session locked (`seats.ts`), then read
@@ -31,7 +32,11 @@ export async function moveCompanyOrder(
   req: PayloadRequest,
   order: CompanyOrder,
   to: CompanyOrderStatus,
-  { paidAt, message }: { paidAt?: Date; message?: CompanyOrderMessage } = {},
+  {
+    paidAt,
+    message,
+    cancelReason = "expired",
+  }: { paidAt?: Date; message?: CompanyOrderMessage; cancelReason?: CancelReason } = {},
 ): Promise<void> {
   if (!canMoveCompanyOrder(order.status, to)) {
     throw new Error(`company order ${order.id} cannot go from ${order.status} to ${to}`);
@@ -47,6 +52,7 @@ export async function moveCompanyOrder(
   if (message !== undefined) {
     await queueCompanyOrderNotice(req, order.id, message);
   }
+  await countOrderChange(req, order, to, cancelReason);
 }
 
 /** Their seats were kept until the deadline and nobody paid: the orders are over too. */
@@ -81,6 +87,9 @@ export async function cancelOrdersOfSession(req: PayloadRequest, sessionId: numb
   for (const order of docs) {
     await (order.status === "confirmed"
       ? moveCompanyOrder(req, order, "to_refund", { message: "sessionCancelledToRefund" })
-      : moveCompanyOrder(req, order, "cancelled", { message: "sessionCancelled" }));
+      : moveCompanyOrder(req, order, "cancelled", {
+          message: "sessionCancelled",
+          cancelReason: "session_cancelled",
+        }));
   }
 }

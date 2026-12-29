@@ -2,6 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 
 import { isSuperAdmin, siteIdsWithRole, type TenantSlug } from "../../core";
+import { countedPath } from "../page-views";
 import { type Counted, type ReportTable, toReportTable } from "../report";
 import { sqlClient } from "./sql-client";
 
@@ -61,4 +62,37 @@ export async function findAudienceReport(
       GROUP BY "domain"`),
   ]);
   return { pages, referrers };
+}
+
+/**
+ * How often these pages of one site were seen in a month, rounded as in the report: 0 for never, `null` for « moins de 10 ».
+ * Several pages: the sum of their rounded numbers, without the small ones, so none can be worked out. The caller has checked
+ * that the reader may see this site.
+ */
+export async function findViewsOf(
+  payload: Payload,
+  tenantId: number,
+  month: string,
+  paths: readonly string[],
+): Promise<number | null> {
+  if (paths.length === 0) {
+    return 0;
+  }
+  const first = `${month}-01`;
+  const names = sql.join(
+    paths.map((path) => sql`${countedPath(path)}`),
+    sql`, `,
+  );
+  const { rows } = await sqlClient(payload).execute(sql`
+    SELECT "path" AS "name", sum("views") AS "views" FROM "analytics_page_views"
+    WHERE "tenant_id" = ${tenantId} AND "day" >= ${first}::date
+      AND "day" < ${first}::date + interval '1 month' AND "path" IN (${names})
+    GROUP BY "path"`);
+  const { lines, total } = toReportTable(
+    (rows as { name: string; views: string }[]).map(({ name, views }) => ({
+      name,
+      views: Number(views),
+    })),
+  );
+  return lines.length > 0 && total === 0 ? null : total;
 }
