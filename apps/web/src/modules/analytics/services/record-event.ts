@@ -15,6 +15,12 @@ import {
   keepAllowedProperties,
 } from "../definitions";
 
+/**
+ * The event, or how to work it out when that needs the database: done only if the site measures, and inside the savepoint, so
+ * that a failure there costs the event alone. Use the database adapter (`req.payload.db`) in it: see `insertIfMeasured`.
+ */
+export type EventSource = AnalyticsEvent | (() => Promise<AnalyticsEvent>);
+
 type Transaction = { execute: (query: ReturnType<typeof sql>) => Promise<unknown> };
 
 /** The open transaction of `req`, or undefined when the caller has none. */
@@ -37,18 +43,23 @@ async function transactionOf(req: PayloadRequest): Promise<Transaction | undefin
 export async function recordEvent(
   req: PayloadRequest,
   tenant: TenantSlug,
-  event: AnalyticsEvent,
+  source: EventSource,
   now: Date = new Date(),
 ): Promise<void> {
   const transaction = await transactionOf(req);
   await transaction?.execute(sql`SAVEPOINT "analytics_event"`);
   try {
-    await insertIfMeasured(req, tenant, event, now);
+    await insertIfMeasured(req, tenant, source, now);
   } catch (error) {
     // Not caught when it fails: the transaction is then lost, and the caller must not believe its change was saved.
     await transaction?.execute(sql`ROLLBACK TO SAVEPOINT "analytics_event"`);
     getLogger().warn(
-      { operation: "analytics.record", tenant, event: event.name, err: normalizeError(error) },
+      {
+        operation: "analytics.record",
+        tenant,
+        event: typeof source === "function" ? "not worked out" : source.name,
+        err: normalizeError(error),
+      },
       "analytics event not recorded",
     );
   }
@@ -61,7 +72,7 @@ export async function recordEvent(
 async function insertIfMeasured(
   req: PayloadRequest,
   tenant: TenantSlug,
-  event: AnalyticsEvent,
+  source: EventSource,
   now: Date,
 ): Promise<void> {
   const { db } = req.payload;
@@ -76,6 +87,7 @@ async function insertIfMeasured(
   if (!featuresFromSettings(settings?.features).audienceMeasurement) {
     return;
   }
+  const event = typeof source === "function" ? await source() : source;
   await db.create({
     collection: "analytics-events",
     data: {

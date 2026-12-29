@@ -72,6 +72,12 @@ no row is proven.
 The academy and the association are treated as separate data controllers, as in the [forms module](../modules/forms.md):
 each needs its own notice and register entry.
 
+## Page views next to the academy's orders (Task 7.5)
+
+The « Parcours d’achat » screen of the academy's managers shows how often the trainings' pages were seen: the same rounded number as
+in the audience report, apart from the orders. Nothing is joined, and no rate is worked out from it, because of M1 and M4. **The PO
+validates this reading.** If they refuse, remove the « Avant la commande » part of that screen; nothing else depends on it.
+
 ## Why not Umami
 
 Compared with version 3.5.1 (documentation and source code): it shows a profile and history for each visitor, uses the
@@ -87,7 +93,7 @@ option. Its settings alone cannot change that. Details and alternatives:
 
 ## Business events are outside this checklist
 
-The events recorded by our server (volunteer application, membership, donation) read nothing from the visitor's
+The events recorded by our server (volunteer application, membership, donation, steps of a company's order) read nothing from the visitor's
 browser for measurement. That is why we do not count them as trackers; **the PO should confirm this reading**. The GDPR
 may still apply to them, so [events.md](events.md) keeps them free of identifiers.
 
