@@ -14,12 +14,14 @@ import { academyOnly, assignTrainerAtOnce, ownCourse, refuseIfUsed } from "../ho
 import { publishParts } from "../publish-course";
 import { ADMIN_GROUP, titleField } from "./fields";
 
+const FOLLOWED_MESSAGE =
+  "Des personnes ont ou ont eu accès à ce cours : il ne peut pas être supprimé. Dépubliez-le plutôt.";
 const NOT_EMPTY_MESSAGE =
   "Ce cours contient encore des modules ou des fichiers : supprimez-les d’abord, ou dépubliez le cours.";
 
 /**
  * An online course of the academy (Task 8.1, AC-13): modules, which hold lessons. It is published as a whole
- * (publish-course.ts). Nothing here is on the public site: learners arrive with Task 8.2.
+ * (publish-course.ts). Nothing here is public: see enrollments.ts for who follows it.
  */
 export const Courses: CollectionConfig = {
   slug: "courses",
@@ -51,6 +53,7 @@ export const Courses: CollectionConfig = {
     beforeDelete: [
       refuseIfUsed("modules", "course", NOT_EMPTY_MESSAGE),
       refuseIfUsed("course-files", "course", NOT_EMPTY_MESSAGE),
+      refuseIfUsed("enrollments", "course", FOLLOWED_MESSAGE),
     ],
   },
   fields: [

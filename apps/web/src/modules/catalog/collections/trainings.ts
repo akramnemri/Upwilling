@@ -17,7 +17,7 @@ const options = (choices: readonly Choice[]) =>
 
 const SUMMARY_MAX_LENGTH = 300;
 
-/** A session cannot exist without its training (Task 6.2). */
+/** A session cannot exist without its training (Task 6.2), nor a promo code kept for it (Task 7.2). */
 const keepPlannedTrainings: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const { totalDocs } = await req.payload.count({
     collection: "public-sessions",
@@ -28,6 +28,21 @@ const keepPlannedTrainings: CollectionBeforeDeleteHook = async ({ id, req }) => 
   if (totalDocs > 0) {
     throw new APIError(
       "Cette formation a des sessions : elle ne peut pas être supprimée. Dépubliez-la plutôt.",
+      400,
+      undefined,
+      true,
+    );
+  }
+  // Without it, a code kept for this training would become valid for all of them.
+  const codes = await req.payload.count({
+    collection: "promo-codes",
+    where: { training: { equals: id } },
+    overrideAccess: true,
+    req,
+  });
+  if (codes.totalDocs > 0) {
+    throw new APIError(
+      "Des codes promo sont réservés à cette formation : supprimez-les ou changez leur formation d’abord.",
       400,
       undefined,
       true,

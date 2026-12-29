@@ -19,7 +19,9 @@ import {
   CompanyOrders,
   ownCompanyOrdersOnAnySite,
   ownReservationsOnAnySite,
+  PromoCodes,
   PublicSessions,
+  ReducedRates,
   seatNotificationTask,
   SeatReservations,
   TrainerProfiles,
@@ -62,7 +64,20 @@ import { requireSite } from "./modules/core/tenancy/missing-site";
 import { frenchSiteListLabels } from "./modules/core/tenancy/site-list-labels";
 import { OfficialDocuments, PUBLIC_DOCUMENTS } from "./modules/documents/payload";
 import { FormSubmissions } from "./modules/forms/payload";
-import { CourseFiles, Courses, Lessons, Modules } from "./modules/lms/payload";
+import {
+  CourseFiles,
+  courseInvitationTask,
+  Courses,
+  Enrollments,
+  followedCourseFiles,
+  followedCourseParts,
+  followedCourses,
+  inviteParticipants,
+  Lessons,
+  Modules,
+  orFollowed,
+  withdrawWithOrder,
+} from "./modules/lms/payload";
 import {
   ACTIVE_PLANS,
   applyOrderToDonation,
@@ -161,7 +176,16 @@ const config = buildConfig({
     FormSubmissions,
     PublicSessions,
     SeatReservations,
-    CompanyOrders,
+    // The catalogue does not know the online courses: what an undone order gave is taken back here (Task 8.2).
+    {
+      ...CompanyOrders,
+      hooks: {
+        ...CompanyOrders.hooks,
+        afterChange: [...(CompanyOrders.hooks?.afterChange ?? []), withdrawWithOrder],
+      },
+    },
+    PromoCodes,
+    ReducedRates,
     NavigationMenus,
     Redirects,
     News,
@@ -180,6 +204,7 @@ const config = buildConfig({
     Lessons,
     // Private too, and apart from the association's documents (ADR-033).
     { ...CourseFiles, upload: { ...courseFilesUpload, staticDir: settings.courseFilesDir } },
+    Enrollments,
   ],
   // Payload's usual tools, with the links checked as everywhere else (introduction text of the pages).
   editor: lexicalEditor({
@@ -224,10 +249,11 @@ const config = buildConfig({
       processStripeEventTask([
         applyOrderToMembership,
         applyOrderToDonation,
-        // M8 adds here what opens the online course of a paid training.
-        applyOrderToCompanySeats([]),
+        // The paid seats, then the online courses of the training (Task 8.2).
+        applyOrderToCompanySeats([inviteParticipants]),
       ]),
       companyOrderNoticeTask,
+      courseInvitationTask,
       issueReceiptTask,
       receiptEmailTask,
       refundNoticeTask,
@@ -273,6 +299,9 @@ const config = buildConfig({
         [PublicSessions.slug]: { accessResultOverride: visitorAccessForNonStaff(VISIBLE_SESSIONS) },
         [SeatReservations.slug]: { accessResultOverride: ownReservationsOnAnySite },
         [CompanyOrders.slug]: { accessResultOverride: ownCompanyOrdersOnAnySite },
+        // Prices (Task 7.2): for the academy's managers, by the collections' own access.
+        [PromoCodes.slug]: {},
+        [ReducedRates.slug]: { isGlobal: true },
         // Old addresses of each site, and one header and footer per site (Task 5.2).
         [Redirects.slug]: { accessResultOverride: visitorAccessForNonStaff(true) },
         [NavigationMenus.slug]: {
@@ -304,11 +333,12 @@ const config = buildConfig({
           accessResultOverride: visitorAccessForNonStaff(PUBLIC_DOCUMENTS),
         },
         // Academy only (Task 8.1), nothing public: managers, and trainers for their own courses. A trainer's account
-        // lists the academy as its site. Learners, who have no site, get their rule here with Task 8.2.
-        [Courses.slug]: {},
-        [Modules.slug]: {},
-        [Lessons.slug]: {},
-        [CourseFiles.slug]: {},
+        // lists the academy as its site. Learners have no site: what they follow is added here (Task 8.2).
+        [Courses.slug]: { accessResultOverride: orFollowed(followedCourses) },
+        [Modules.slug]: { accessResultOverride: orFollowed(followedCourseParts) },
+        [Lessons.slug]: { accessResultOverride: orFollowed(followedCourseParts) },
+        [CourseFiles.slug]: { accessResultOverride: orFollowed(followedCourseFiles) },
+        [Enrollments.slug]: {},
       },
       // Deleting a site never deletes its content (tenants cannot be deleted anyway).
       cleanupAfterTenantDelete: false,

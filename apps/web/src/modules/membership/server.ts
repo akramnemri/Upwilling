@@ -2,6 +2,7 @@
 export { DonationForm } from "./components/donation-form";
 export { JoinForm } from "./components/join-form";
 export { anonymizeMemberships, exportMemberships } from "./services/data-requests";
+export { isActiveMember } from "./services/is-member";
 export { mayOpenPayments } from "./services/legal-readiness";
 export { serveReceipt } from "./services/receipt-file";
 export { requireMembershipSite } from "./services/membership-site";

@@ -27,10 +27,29 @@ The payment's job is the only thing that confirms (`applyOrderToCompanySeats`). 
 attempts an hour per IP address. The price comes from the database. The price the buyer saw is only compared with it: if it
 changed, the order stops.
 
-## For M8
+## Reductions (Task 7.2, AC-10, ADR-036)
 
-`applyOrderToCompanySeats([...])` in `payload.config.ts` takes handlers, none today. Each is called once when the seats are
-confirmed, inside the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again.
+One reduction per order: the best of the three. It is taken off the price of each person, and the order keeps a copy of it.
+
+| Reduction | Set in the admin, « Catalogue »                                               | Applies when                                                                       |
+| --------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Code      | « Codes promo »: percentage or amount per person, dates, limits, one training | The buyer types it, and it is valid when the order is placed                       |
+| Member    | « Tarifs réduits »: one percentage                                            | The buyer ticks the box and has an active membership of Career Boost, same account |
+| Group     | « Tarifs réduits »: percentages from a number of seats                        | The order has that many seats                                                      |
+
+Both are empty at first: no reduction. Managers of the academy only. The calculation is in `company-orders/amounts.ts`, the rules of a
+code in `company-orders/promo-codes.ts`, what is read from the database in `services/company-pricing.ts`.
+
+- A use of a code is an order « En attente de paiement » or « Payée ». Cancelled, expired or to refund: given back.
+- « Appliquer la réduction » only works out the price. If the total shown is not today's, nothing is ordered and the new total appears.
+- 30 submissions with a code an hour per IP address, against guessing.
+- Lock order: the session, then the code (`lockPromoCode`). Lock nothing after a code.
+
+## Online courses
+
+`applyOrderToCompanySeats([...])` in `payload.config.ts` takes handlers. Each is called once when the seats are confirmed, inside
+the payment's transaction: pass its `req` everywhere. If it fails, the payment's job is tried again. Today: the `lms` module
+invites the participants to the training's online courses, and takes that back when the order becomes `to_refund` ([lms.md](lms.md)).
 
 ## Who reads the orders
 
@@ -42,7 +61,8 @@ The buyer (their own), the managers of the academy (not its editors) and super a
 | --------------------------------------------- | -------------------- | ----------------------------------------------------- |
 | Company, SIREN, billing address, contact      | Order, invoice (7.4) | Paid: accounting record. Unpaid: erased after 30 days |
 | Names and email addresses of the participants | Know who comes       | Same                                                  |
+| « Tarif membre » (the buyer is a member)      | Justify the price    | Same                                                  |
 
-The worker erases the unpaid ones daily (`eraseUnpaidCompanyOrders`). Participants receive no email from us. Jobs and logs hold
+The worker erases the unpaid ones daily (`eraseUnpaidCompanyOrders`). Participants receive no email about the session; only, when the training has an online course and the academy opened them, a link to it. Jobs and logs hold
 the order's number only. `exportCompanyOrders` gives the orders a person made or takes part in: show them their own line only.
 `anonymizeCompanyOrders` empties the unpaid ones and says how many were kept.

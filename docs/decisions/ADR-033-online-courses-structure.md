@@ -57,4 +57,4 @@ read the list of accounts: a personal-data decision, Task 8.4); no tables in les
 
 ## Revisit when
 
-The private bucket exists (8.2); the PO asks for embedded videos (consent needed) or per-lesson publication.
+The private bucket exists; the PO asks for embedded videos (consent needed) or per-lesson publication.

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { FEATURE_COPY, FEATURE_DEFAULTS, featuresFromSettings, SITE_FEATURES } from "./definitions";
 
 /** Off unless explicitly on. A new switch of that kind joins this list; every other one is on by default. */
-const OFF_BY_DEFAULT = ["audienceMeasurement", "membership", "donations", "companyOrders"];
+const OFF_BY_DEFAULT = [
+  "audienceMeasurement",
+  "membership",
+  "donations",
+  "companyOrders",
+  "onlineCourses",
+];
 
 describe("featuresFromSettings (Tasks 3.5c, 5.8a)", () => {
   it("declares which switches are off by default", () => {

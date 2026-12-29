@@ -103,3 +103,6 @@ name needs a migration, and their `plan` property needs a fixed list of keys, wh
 
 The declaration of age is required, not stored. `exportMemberships` and `anonymizeMemberships` answer a person's request,
 together with commerce's functions.
+
+The academy may ask whether an account is a member, for its member rate (`isActiveMember`, Task 7.2): only when the person ticks the
+box that says so, and it gets a yes or a no.

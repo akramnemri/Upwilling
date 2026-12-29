@@ -16,6 +16,7 @@ export const SITE_FEATURES = [
   "membership",
   "donations",
   "companyOrders",
+  "onlineCourses",
 ] as const;
 
 export type SiteFeature = (typeof SITE_FEATURES)[number];
@@ -41,6 +42,7 @@ export const FEATURE_DEFAULTS: SiteFeatures = Object.freeze({
   membership: false,
   donations: false,
   companyOrders: false,
+  onlineCourses: false,
 });
 
 type FeatureCopy = {
@@ -98,6 +100,13 @@ export const FEATURE_COPY = {
     offMessage:
       "Les commandes en ligne sont momentanément fermées. Merci de réessayer plus tard, ou de nous demander un devis.",
   },
+  onlineCourses: {
+    label: "Cours en ligne ouverts aux apprenants (académie)",
+    help:
+      "Désactivée par défaut. À activer quand la durée des accès est validée par la direction. Tant qu’elle est coupée, " +
+      "personne n’est invité et aucun apprenant ne lit de cours ; les accès déjà ouverts reviennent quand elle est rétablie.",
+    offMessage: "Les cours en ligne sont momentanément fermés. Merci de réessayer plus tard.",
+  },
 } as const satisfies Readonly<Record<SiteFeature, FeatureCopy>>;
 
 /** The `features` group of a site-settings document, as Payload returns it (values may be null or absent). */
@@ -119,5 +128,6 @@ export function featuresFromSettings(stored: StoredFeatures): SiteFeatures {
     membership: isOn("membership", stored),
     donations: isOn("donations", stored),
     companyOrders: isOn("companyOrders", stored),
+    onlineCourses: isOn("onlineCourses", stored),
   };
 }

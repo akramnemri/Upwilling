@@ -251,7 +251,11 @@ export async function seed(payload: Payload): Promise<SeedResult> {
     published: await findUserId(payload, SEED_TRAINER.email),
     draft: await findUserId(payload, SEED_OTHER_TRAINER.email),
   };
-  if (await seedCourses(payload, tenantIds.upwilling, trainers)) {
+  const learner = {
+    id: await findUserId(payload, SEED_PUBLIC.email),
+    email: SEED_PUBLIC.email,
+  };
+  if (await seedCourses(payload, tenantIds.upwilling, trainers, learner)) {
     created.push("courses");
   }
 

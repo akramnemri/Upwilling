@@ -26,11 +26,12 @@ import {
   PAYMENT_PAGE_MINUTES,
   PAYMENT_PARAM,
   payableUntil,
+  type AskedReductions,
   type CompanyOrderInput,
 } from "../company-orders/definitions";
-import { toTrainingPrice } from "../price";
 import { formatSessionDates } from "../sessions/session-dates";
 import { moveCompanyOrder, readCompanyOrder } from "./company-order-state";
+import { findPricing, lockPromoCode, type RefusedReductions } from "./company-pricing";
 import {
   countTakenSeats,
   holdCompanySeats,
@@ -87,9 +88,10 @@ export async function companyOrdersOpen(
 export type CompanyOrderRequest = {
   user: Buyer;
   sessionId: number;
-  /** The price per person the buyer saw. Never used as the price: a different one stops the order. */
+  /** The price per person the buyer saw, reduction deducted. Never used as the price: a different one stops the order. */
   shownUnitPriceCents: number;
   order: CompanyOrderInput;
+  asked: AskedReductions;
   /** Address of the site, for Stripe to send the buyer back. */
   home: string;
 };
@@ -100,6 +102,8 @@ export type StartedOrder =
   /** The buyer has an unpaid order for this session already: pay it or cancel it first. */
   | { ok: false; reason: "alreadyPending"; companyOrderId: number }
   | { ok: false; reason: "notEnoughSeats"; seatsLeft: number }
+  /** A reduction they asked for is not theirs: they choose again, rather than pay more than they expect. */
+  | { ok: false; reason: "reductionRefused"; refused: RefusedReductions }
   | {
       ok: false;
       reason:
@@ -150,7 +154,7 @@ export async function startCompanyOrder(
   if (!(await companyOrdersOpen(payload, site, deployEnv))) {
     return { ok: false, reason: "notReady" };
   }
-  const { user, sessionId, order } = request;
+  const { user, sessionId, order, asked } = request;
   const seats = order.participants.length;
   const saved = await inTransaction(
     payload,
@@ -189,14 +193,23 @@ export async function startCompanyOrder(
         overrideAccess: true,
         req,
       });
-      const price = companyPrice(
-        toTrainingPrice(training),
-        seats,
-        await findLegalSettings(payload, site, req),
+      if (asked.promoCode !== "") {
+        await lockPromoCode(req, site.tenantId, asked.promoCode);
+      }
+      const { pricing, promoCodeId, refused } = await findPricing(
+        req,
+        site,
+        training,
+        { id: user.id, asked },
+        now,
       );
-      if (price === null) {
+      if (pricing === null) {
         return { ok: false, reason: "noOnlinePrice" };
       }
+      if (Object.keys(refused).length > 0) {
+        return { ok: false, reason: "reductionRefused", refused };
+      }
+      const price = companyPrice(pricing, seats);
       if (price.unitPriceCents !== request.shownUnitPriceCents) {
         return { ok: false, reason: "priceChanged" };
       }
@@ -205,6 +218,7 @@ export async function startCompanyOrder(
         return { ok: false, reason: "notEnoughSeats", seatsLeft };
       }
 
+      const { unitPriceCents, totalCents, reduction } = price;
       const reference = `${COMPANY_ORDER_PREFIX}${randomUUID()}`;
       const dates = formatSessionDates(startsAt, new Date(session.endsAt));
       await placeOrder(
@@ -215,10 +229,10 @@ export async function startCompanyOrder(
           customer: { name: order.companyName, email: user.email },
           items: [
             {
-              // Commerce accepts 250 characters; a title has no limit.
-              label: `Formation « ${training.title.slice(0, 120)} », ${dates}`,
+              // Commerce accepts 250 characters; a title has no limit. The price is the reduced one: Stripe has no other line.
+              label: `Formation « ${training.title.slice(0, 100)} », ${dates}${reduction === null ? "" : ` (${reduction.label})`}`,
               quantity: seats,
-              unitPriceCents: price.unitPriceCents,
+              unitPriceCents,
             },
           ],
         },
@@ -228,7 +242,19 @@ export async function startCompanyOrder(
         collection: "company-orders",
         data: {
           ...order,
-          ...price,
+          unitPriceCents,
+          totalCents,
+          vatNote: pricing.vatNote,
+          ...(reduction !== null && {
+            reductionKind: reduction.kind,
+            reductionLabel: reduction.label,
+            reductionUnitCents: reduction.unitCents,
+          }),
+          // Only when it is the one that applies: otherwise the buyer keeps their code.
+          ...(reduction?.kind === "code" && {
+            reductionCode: pricing.code?.code ?? null,
+            promoCode: promoCodeId,
+          }),
           tenant: site.tenantId,
           status: "pending_payment",
           session: sessionId,
