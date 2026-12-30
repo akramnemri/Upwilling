@@ -88,7 +88,7 @@ with the sample content, and the PO video is recorded.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = PR #123 (2026-12-30), plus this update (PR #124). No other PR is open.
+- `develop` = PR #124 (2026-12-30), plus the PR that carries this update (« Session » shows its date when an order is opened by its address).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -115,9 +115,9 @@ with the sample content, and the PO video is recorded.)
   which is sent without credentials), and the course and purchase figures only cover what is created after the switch.
 - An update of recette can fail when the laptop is very busy (2026-12-30, 12:11 UTC: a site not healthy in time): the agent restored the
   previous version by itself, and the next one installed normally.
-- **Known, not fixed:** in the admin, « Session » stays on « Chargement en cours… » when an order or a reservation is opened by its address
-  (Payload; right when opened from the list); « Réglages de vente » answers « Non autorisé » to a site manager until it is
-  filled in; « Créer » in « Pages » saves an empty draft at once.
+- **Known, kept as they are:** « Créer » in « Pages » saves an empty draft at once: it comes with the autosave that feeds the live preview, and
+  the only setting that stops it would also refuse to save an unfinished page. « Réglages de vente » answers « Non autorisé » to a site
+  manager until a super admin has filled it in, once per site: do it when a site is set up.
 - **Video for the PO:** recorded and reviewed, 18 chapters in French with subtitles, 29 min 36 (`docs/guides/video-po.md`). The files and the
   recording tools are on the supervisor's laptop, not in the repository. The supervisor sends it to the PO.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`

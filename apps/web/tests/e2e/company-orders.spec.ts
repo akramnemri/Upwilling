@@ -120,6 +120,10 @@ test("a company orders by transfer, and a manager records the money in the admin
     );
 
     await adminPage.goto(localUrl(ADMIN, `/admin/collections/company-orders/${orderId}`));
+    // Opened by its address: the session shows its date, not « Chargement en cours… » for ever (SessionField.tsx).
+    await expect(adminPage.locator("#field-session")).toContainText(
+      /\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/,
+    );
     const amount = adminPage.getByLabel("Montant reçu, en euros");
     const record = adminPage.getByRole("button", { name: "Enregistrer le virement reçu" });
     await expect(record).toBeDisabled();
