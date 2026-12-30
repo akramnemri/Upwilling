@@ -113,6 +113,21 @@ test("a company orders by transfer, and a manager records the money in the admin
     await expect(page.getByText("BC-TEST-1")).toBeVisible();
     await expect(page.getByRole("button", { name: "Payer cette commande" })).toHaveCount(0);
     await expectNoAxeViolations(page);
+    // Loaded again, so that the server draws it: the browser must find the same page (React errors 418, 423 and 425).
+    const mismatches: string[] = [];
+    const keepMismatch = (text: string) => {
+      if (/hydrat|Minified React error #4(18|23|25)/i.test(text)) mismatches.push(text);
+    };
+    page.on("pageerror", (error) => {
+      keepMismatch(error.message);
+    });
+    page.on("console", (message) => {
+      keepMismatch(message.text());
+    });
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Annuler cette commande" })).toBeEnabled();
+    await page.waitForLoadState("networkidle");
+    expect(mismatches).toEqual([]);
     const orderUrl = page.url();
     const orderId = orderUrl.split("/").at(-1) ?? "";
     const [{ totalCents } = { totalCents: 0 }] = await find<{ totalCents: number }>(

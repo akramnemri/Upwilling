@@ -122,7 +122,7 @@ with the sample content, and the PO video is recorded.)
   (`docs/integrations/stripe.md`). A company order (1 500 €), a membership and a donation (10 € each) were paid by the supervisor with the
   test card: order confirmed, membership active, course access, SPECIMEN invoice and two receipts sent. The last two events were missed while the
   listeners were cut off, then sent again by hand. Memberships and donations also offer the other methods enabled in the Stripe account
-  (Bancontact, EPS): the PO chooses them in Stripe's Dashboard. Still to try: a refused card, 3-D Secure.
+  (Bancontact, EPS): the PO chooses them in Stripe's Dashboard. A refused card and 3-D Secure work too. Still to try: a delayed method, a refund.
 - **Video for the PO:** recorded and reviewed, 18 chapters in French with subtitles, 29 min 36 (`docs/guides/video-po.md`). The files and the
   recording tools are on the supervisor's laptop, not in the repository. The supervisor sends it to the PO.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
