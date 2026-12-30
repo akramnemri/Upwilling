@@ -48,7 +48,10 @@ const forManagers =
   ): Endpoint["handler"] =>
   async (req) => {
     const id = readRecordId(String(req.routeParams?.id));
-    if (req.user === null || !(await worksOnCatalog(req, "manager"))) {
+    if (req.user === null) {
+      return answer(401, "Votre connexion a expiré : rien n’est enregistré. Reconnectez-vous.");
+    }
+    if (!(await worksOnCatalog(req, "manager"))) {
       return answer(403, "Seul un responsable de l’académie peut faire cela.");
     }
     if (id === null) {
