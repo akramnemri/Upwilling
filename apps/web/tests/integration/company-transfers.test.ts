@@ -607,8 +607,10 @@ describe("a manager records the money", () => {
       return response.status;
     };
     const good = { amount: "900,00", receivedOn: today() };
+    // The login ended while the page was open: asked to log in again, not told that the person has no right.
+    expect(await post("transfer-received", null, good)).toBe(401);
+    expect(await post("cancel-transfer", null, {})).toBe(401);
     for (const user of [
-      null,
       buyer(),
       buyer(1),
       await findActingUser(payload, editor.email),

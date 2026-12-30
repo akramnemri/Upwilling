@@ -26,6 +26,7 @@ describe("frenchDateFields", () => {
         timeIntervals: 15,
         displayFormat: "dd/MM/yyyy HH:mm",
         timeFormat: "HH:mm",
+        overrides: { timeCaption: "Heure" },
       },
     });
   });
