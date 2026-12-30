@@ -92,6 +92,8 @@ export const Enrollments: CollectionConfig = {
       label: "Envoyer un nouveau lien à l’enregistrement",
       type: "checkbox",
       virtual: true,
+      // Always answered as not ticked: the page kept the tick after saving, and the next save replaced the link just sent.
+      hooks: { afterRead: [() => false] },
       admin: {
         // Payload greys out a virtual field unless told otherwise, and this one is there to be ticked.
         readOnly: false,
