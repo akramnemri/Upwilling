@@ -78,6 +78,9 @@ export const CompanyOrders: CollectionConfig = {
       relationTo: "public-sessions",
       required: true,
       index: true,
+      admin: {
+        components: { Field: "/modules/catalog/components/SessionField#SessionField" },
+      },
     },
     // As they were when ordered: the training may change afterwards.
     { name: "trainingTitle", label: "Formation", type: "text", required: true },

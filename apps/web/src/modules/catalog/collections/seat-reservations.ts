@@ -76,6 +76,9 @@ export const SeatReservations: CollectionConfig = {
       relationTo: "public-sessions",
       required: true,
       index: true,
+      admin: {
+        components: { Field: "/modules/catalog/components/SessionField#SessionField" },
+      },
     },
     {
       // Not required in the database: deleting an account empties it and leaves an anonymous reservation.
