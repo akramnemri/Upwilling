@@ -88,7 +88,7 @@ with the sample content, and the PO video is recorded.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = PR #124 (2026-12-30), plus the PR that carries this update (« Session » shows its date when an order is opened by its address).
+- `develop` = PR #125 (2026-12-30), plus the PR that carries this update (recette and Stripe).
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -118,6 +118,11 @@ with the sample content, and the PO video is recorded.)
 - **Known, kept as they are:** « Créer » in « Pages » saves an empty draft at once: it comes with the autosave that feeds the live preview, and
   the only setting that stops it would also refuse to save an unfinished page. « Réglages de vente » answers « Non autorisé » to a site
   manager until a super admin has filled it in, once per site: do it when a site is set up.
+- **Recette is connected to Stripe in test mode (2026-12-30)**: one test account for both sites, through two `stripe listen` containers
+  (`docs/integrations/stripe.md`). A company order (1 500 €), a membership and a donation (10 € each) were paid by the supervisor with the
+  test card: order confirmed, membership active, course access, SPECIMEN invoice and two receipts sent. The last two events were missed while the
+  listeners were cut off, then sent again by hand. Memberships and donations also offer the other methods enabled in the Stripe account
+  (Bancontact, EPS): the PO chooses them in Stripe's Dashboard. Still to try: a refused card, 3-D Secure.
 - **Video for the PO:** recorded and reviewed, 18 chapters in French with subtitles, 29 min 36 (`docs/guides/video-po.md`). The files and the
   recording tools are on the supervisor's laptop, not in the repository. The supervisor sends it to the PO.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`

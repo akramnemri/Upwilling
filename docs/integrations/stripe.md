@@ -1,8 +1,9 @@
 # Stripe — verified requirements
 
 Checked 2026-12-28 against Stripe's docs (sources: `docs/phase0/essai-6.md`). Two separate accounts, one per legal entity
-(ADR-011). **Nothing here has run against the real Stripe yet**: there is no account; see `docs/modules/commerce.md` for
-the simulator.
+(ADR-011). **First run against the real Stripe: 2026-12-30**, on recette, in a sandbox, with one test account for both sites: a company
+order, a membership and a donation, paid with Stripe's test card. Not tried yet: a refused card, 3-D Secure, a delayed method. The simulator
+is described in `docs/modules/commerce.md`.
 
 | Topic             | Verified                                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -51,5 +52,10 @@ containers `upwilling-recette-stripe-upwilling` and `-careerboost`. They fetch t
 may serve both sites here: each event names its site and the other one ignores it. Production keeps two accounts (ADR-011).
 
 - **Change the key:** run the script again.
+- **Paid, but still waiting on recette:** a listener that loses its connection (laptop asleep, network cut) misses the events of that time, and
+  Stripe does not send them again to a listener. Seen on 2026-12-30: 20 minutes, two payments. Send them again:
+  `docker exec upwilling-recette-stripe-careerboost stripe events list --limit 10`, then
+  `docker exec upwilling-recette-stripe-careerboost stripe events resend <evt_…>`. An event received twice changes nothing. Production has a real
+  webhook endpoint, which Stripe retries for three days.
 - **Undo:** `docker rm -f` the two listeners, empty the four variables in `.env`, start recette again.
 - The previous settings stay in `.env.before-stripe`, which holds secrets too: delete it once recette works.
