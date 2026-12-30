@@ -2,35 +2,34 @@
 
 Pour la direction de l’académie et de l’association. Dix-huit chapitres courts : on peut n’en regarder qu’un.
 
-**Version à relire.** Rien n’est encore enregistré, sauf un essai de quelques secondes. Les écrans cités ont été ouverts dans l’application le
-29 décembre 2026, avec le contenu d’exemple. Ceux de la relecture d’un cours (chapitres 15 et 16) viennent du guide des formateurs. Les noms entre « » sont ceux affichés à l’écran.
+**Enregistré les 29 et 30 décembre 2026**, avec des sous-titres et sans voix. Tout a été filmé dans l’application, avec le contenu d’exemple et des comptes inventés. Les noms entre « » sont ceux affichés à l’écran.
 
 |     | Chapitre                                                                                                          | Pour qui             | Durée    |
 | --- | ----------------------------------------------------------------------------------------------------------------- | -------------------- | -------- |
-| 1   | [Ce qui a été construit](#1-ce-qui-a-été-construit)                                                               | Tous                 | 2 min 10 |
-| 2   | [Visiter le site de l’académie](#2-visiter-le-site-de-lacadémie)                                                  | Tous                 | 2 min 20 |
-| 3   | [Visiter le site de l’association](#3-visiter-le-site-de-lassociation)                                            | Tous                 | 2 min 10 |
-| 4   | [Se connecter et se repérer dans l’administration](#4-se-connecter-et-se-repérer-dans-ladministration)            | Toute l’équipe       | 2 min 30 |
-| 5   | [Les comptes et les rôles](#5-les-comptes-et-les-rôles)                                                           | Direction            | 2 min 00 |
-| 6   | [Écrire une page et choisir ses images](#6-écrire-une-page-et-choisir-ses-images)                                 | Rédaction            | 2 min 10 |
-| 7   | [Le menu, le pied de page et les réglages](#7-le-menu-le-pied-de-page-et-les-réglages)                            | Responsables         | 2 min 20 |
-| 8   | [Publier une actualité](#8-publier-une-actualité)                                                                 | Rédaction            | 2 min 20 |
-| 9   | [Les formations et leurs sessions](#9-les-formations-et-leurs-sessions)                                           | Académie             | 2 min 10 |
-| 10  | [Les messages, les demandes et les réservations](#10-les-messages-les-demandes-et-les-réservations)               | Académie             | 2 min 10 |
-| 11  | [Une commande d’entreprise, de bout en bout](#11-une-commande-dentreprise-de-bout-en-bout)                        | Académie             | 2 min 10 |
-| 12  | [Les réductions, les factures et les réglages de vente](#12-les-réductions-les-factures-et-les-réglages-de-vente) | Académie, comptable  | 2 min 20 |
-| 13  | [Les adhésions et les dons](#13-les-adhésions-et-les-dons)                                                        | Association          | 2 min 00 |
-| 14  | [Les bénévoles, le bureau et les documents](#14-les-bénévoles-le-bureau-et-les-documents)                         | Association          | 2 min 00 |
-| 15  | [Préparer un cours en ligne](#15-préparer-un-cours-en-ligne)                                                      | Formateurs           | 2 min 00 |
-| 16  | [Publier un cours et inviter des apprenants](#16-publier-un-cours-et-inviter-des-apprenants)                      | Académie, apprenants | 2 min 10 |
-| 17  | [Lire les statistiques](#17-lire-les-statistiques)                                                                | Direction            | 2 min 00 |
-| 18  | [Ce qui manque, et ce que vous avez à décider](#18-ce-qui-manque-et-ce-que-vous-avez-à-décider)                   | Direction            | 2 min 50 |
+| 1   | [Ce qui a été construit](#1-ce-qui-a-été-construit)                                                               | Tous                 | 1 min 34 |
+| 2   | [Visiter le site de l’académie](#2-visiter-le-site-de-lacadémie)                                                  | Tous                 | 1 min 29 |
+| 3   | [Visiter le site de l’association](#3-visiter-le-site-de-lassociation)                                            | Tous                 | 1 min 33 |
+| 4   | [Se connecter et se repérer dans l’administration](#4-se-connecter-et-se-repérer-dans-ladministration)            | Toute l’équipe       | 1 min 42 |
+| 5   | [Les comptes et les rôles](#5-les-comptes-et-les-rôles)                                                           | Direction            | 1 min 43 |
+| 6   | [Écrire une page et choisir ses images](#6-écrire-une-page-et-choisir-ses-images)                                 | Rédaction            | 1 min 31 |
+| 7   | [Le menu, le pied de page et les réglages](#7-le-menu-le-pied-de-page-et-les-réglages)                            | Responsables         | 1 min 32 |
+| 8   | [Publier une actualité](#8-publier-une-actualité)                                                                 | Rédaction            | 1 min 36 |
+| 9   | [Les formations et leurs sessions](#9-les-formations-et-leurs-sessions)                                           | Académie             | 1 min 39 |
+| 10  | [Les messages, les demandes et les réservations](#10-les-messages-les-demandes-et-les-réservations)               | Académie             | 1 min 39 |
+| 11  | [Une commande d’entreprise, de bout en bout](#11-une-commande-dentreprise-de-bout-en-bout)                        | Académie             | 1 min 49 |
+| 12  | [Les réductions, les factures et les réglages de vente](#12-les-réductions-les-factures-et-les-réglages-de-vente) | Académie, comptable  | 1 min 38 |
+| 13  | [Les adhésions et les dons](#13-les-adhésions-et-les-dons)                                                        | Association          | 1 min 48 |
+| 14  | [Les bénévoles, le bureau et les documents](#14-les-bénévoles-le-bureau-et-les-documents)                         | Association          | 1 min 30 |
+| 15  | [Préparer un cours en ligne](#15-préparer-un-cours-en-ligne)                                                      | Formateurs           | 1 min 31 |
+| 16  | [Publier un cours et inviter des apprenants](#16-publier-un-cours-et-inviter-des-apprenants)                      | Académie, apprenants | 1 min 52 |
+| 17  | [Lire les statistiques](#17-lire-les-statistiques)                                                                | Direction            | 1 min 23 |
+| 18  | [Ce qui manque, et ce que vous avez à décider](#18-ce-qui-manque-et-ce-que-vous-avez-à-décider)                   | Direction            | 2 min 07 |
 
-**Durée totale : environ 40 minutes.** Estimation : 130 mots lus par minute, plus quatre secondes de gestes par ligne. L’enregistrement la confirmera.
+**Durée totale : 29 min 36.** La vidéo existe en dix-huit fichiers, un par chapitre, et en un seul fichier avec les titres des chapitres.
 
 ## Lire ce script
 
-- **Dit :** le texte des sous-titres, et de la voix s’il y en a une.
+- **Dit :** le texte des sous-titres.
 - **Montre :** l’écran et les clics. « Académie », « Association » et « Administration » sont les trois adresses ; ce qui suit est la fin de l’adresse.
 - **Avant :** ce qui doit être activé ou rempli pour filmer le chapitre.
 - **💡** une astuce, affichée dans une autre couleur.
@@ -432,16 +431,19 @@ Un programme joue chaque chapitre dans un navigateur et enregistre l’image. Un
 | Sous-titres, assemblage, MP4      | ffmpeg                                                                                                    | Présent    |
 | Contenu                           | `pnpm sample-content add`, puis des comptes inventés ([contenu d’exemple](../runbooks/sample-content.md)) | Présent    |
 | Paiements                         | `pnpm stripe:simulator`                                                                                   | Présent    |
-| E-mails des chapitres 11 et 16    | Mailpit, de l’installation locale. Montrer la liste, jamais un lien personnel                             | À démarrer |
 
 - **Image :** 1920 × 1080. La page est affichée à 1280 × 640, agrandie une fois et demie, donc lisible sur un téléphone ou un projecteur.
 - **Bande du bas :** le lieu, puis le sous-titre. Elle ne cache jamais la page. Un fichier `.srt` est aussi produit.
 - **Clics :** un rond orange suit la souris, un anneau marque chaque clic.
 - **Attentes :** les chargements sont coupés.
+- **E-mails :** la vidéo en parle, mais n’en montre aucun : ils contiennent des liens personnels.
+- **Factures :** le PDF est montré comme une image de sa première page.
 - **Connexion :** faite avant l’enregistrement. Aucun mot de passe n’apparaît.
 - **Ordinateur :** environ 1,5 Go de mémoire pour le site et le navigateur. Un chapitre à la fois, sans autre travail lourd en même temps.
 
-### La voix : au choix du superviseur
+### La voix
+
+Le superviseur a choisi la vidéo sans voix, avec sous-titres. Les autres choix restent possibles :
 
 | Choix                                                            | Pour                                                             | Contre                                                                                          |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -450,11 +452,11 @@ Un programme joue chaque chapitre dans un navigateur et enregistre l’image. Un
 | **3. Piper**, voix libre qui fonctionne sur l’ordinateur         | En général plus naturelle ; sans connexion une fois installée    | À télécharger (accord du superviseur) ; la licence de chaque voix est à lire avant de choisir   |
 | **4. Une personne** lit ce script                                | La plus agréable, la plus humaine                                | Compter deux à trois fois la durée de la vidéo ; à relire à chaque changement d’écran           |
 
-**Notre conseil :** commencer par le choix 1, faire valider le contenu, puis passer au choix 4 pour les chapitres 1 et 18 au moins. Le script sert de texte à lire dans tous les cas.
+### Refaire un chapitre
 
-### Ce qu’il reste à préparer pour tout filmer
+1. Corriger la phrase dans ce script : les sous-titres sont lus ici.
+2. Remettre les données du chapitre, puis relancer ce chapitre seul.
+3. Le relire en entier : pas de mot de passe, pas de lien personnel, pas de promesse.
+4. Assembler de nouveau la vidéo complète, et corriger les durées ci-dessus.
 
-1. L’accord du superviseur sur le style de l’essai et sur la voix.
-2. Une préparation des données, chapitre par chapitre : les états « Avant » de ce script.
-3. Un scénario par chapitre, sur le modèle de l’essai.
-4. Une relecture de chaque vidéo : pas de mot de passe, pas de lien personnel, pas de promesse.
+Les vidéos et le programme qui filme sont gardés hors du dépôt, sur l’ordinateur de l’équipe technique.
