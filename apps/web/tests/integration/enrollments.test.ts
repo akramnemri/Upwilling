@@ -689,6 +689,20 @@ describe("the personal link", () => {
     expect(box?.admin).toMatchObject({ readOnly: false });
   });
 
+  it("sends one new link per tick: the answer to a save clears the box", async () => {
+    const { id } = await add(SEED_PUBLIC.email);
+    const first = await linkFor(SEED_PUBLIC.email);
+    // What the page shows after saving, and sends back with the next change.
+    const { resendLink } = await change(id, { resendLink: true });
+    expect(resendLink).toBe(false);
+    const second = await linkFor(SEED_PUBLIC.email);
+    expect(second).not.toBe(first);
+
+    await change(id, { resendLink });
+    expect(await linkFor(SEED_PUBLIC.email)).toBe(second);
+    expect(await claim(who.learner, second)).toMatchObject({ ok: true });
+  });
+
   it("stops after thirty days, at the end of the access, once withdrawn, or replaced", async () => {
     const { id } = await add(SEED_PUBLIC.email);
     const first = await linkFor(SEED_PUBLIC.email);
