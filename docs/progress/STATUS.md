@@ -1,8 +1,7 @@
 # STATUS
 
-Updated: 2026-12-29 by Claude (coordinating session — 7.3, 7.4, 7.5, 8.3, 8.4, 8.5, the trainer guide, 9.1 and 9.2 merged. M7 and M8 are built,
-all switched off until the decisions they wait for. Recette runs again, with the
-sample content.)
+Updated: 2026-12-30 by Claude (coordinating session — M7 and M8 are built, all switched off until the decisions they wait for. Recette runs
+with the sample content, and the PO video is recorded.)
 
 ## Handoff for the next session (read first)
 - **Working mode** (supervisor, 2026-12-28): autopilot, no "go" for obvious choices; several tasks and milestones in
@@ -22,10 +21,8 @@ sample content.)
   site on port 3000 **and the worker running** (`core/revalidation/task.ts`): one session at a time. Without the worker, a
   switch turned on in the admin never shows on the public pages. Run unit tests without `DATABASE_URL` in the
   shell: one readiness test expects it to be absent.
-- **After the build work** (supervisor, 2026-12-29), at a suitable stopping point and in this order: load presentable sample content, then
-  make a tutorial video in French for the PO: what was built, what is missing, both sites, every admin task, with simple tips.
-  Recette refuses `pnpm seed` on purpose (its administrator's password is public here): it needs a separate script without
-  accounts, through a PR, run by the supervisor.
+- Recette refuses `pnpm seed` on purpose (its administrator's password is public here): sample content comes from a separate script without
+  accounts (`docs/runbooks/sample-content.md`), run by the supervisor.
 - **M3 is closed** (supervisor, 2026-12-10, after the Essai 4 report); its follow-up (PR #54) is merged and tested.
 - **M4 started before the server move** (supervisor, 2026-12-28). The move of recette to the client's development server
   (ADR-027) is **postponed**: the machine is not available. Everything is ready, nothing has run there; **recette stays on
@@ -91,7 +88,7 @@ sample content.)
 ## Current position
 - Milestone: **M4 — Spikes & decision session**, started 2026-12-28. M3 closed 2026-12-10. **M2** waits only for the PO
   design review (all its tasks merged). M1 closed 2026-11-06.
-- `develop` = `a06076f` (2026-12-29, PR #118), plus this update. Open: PR #119 (French dates in the admin).
+- `develop` = PR #123 (2026-12-30), plus this update (PR #124). No other PR is open.
 - **M4:** both spikes done, code never merged: `spike/essai-5-lms` (kept until M8) and `spike/essai-6-payments` (kept
   until M7). The synthesis (4.3) is written; **the decision session with the PO has not taken place**.
 - **M5:** 5.1–5.8 merged, and the code side of the launch (5.9a). **5.9 itself is not done**: what blocks it, and who does it, is in
@@ -113,12 +110,16 @@ sample content.)
   emails to the buyer and to the participant (invitation to the course). Switched on for the demonstration: company orders, bank
   transfers, online courses (academy), memberships, donations (Career Boost, whose
   « Réglages du site » document was created). To stop and start it: database first,
-  then backup and sites, funnel, and the deploy agent last.
+  then backup and sites, funnel, and the deploy agent last. « Mesure d’audience » is on for both sites since 2026-12-30: page views sent from
+  inside recette are counted and rounded in the admin. A real browser is never counted on recette (its outer password refuses `/mesure`,
+  which is sent without credentials), and the course and purchase figures only cover what is created after the switch.
+- An update of recette can fail when the laptop is very busy (2026-12-30, 12:11 UTC: a site not healthy in time): the agent restored the
+  previous version by itself, and the next one installed normally.
 - **Known, not fixed:** in the admin, « Session » stays on « Chargement en cours… » when an order or a reservation is opened by its address
-  (Payload; right when opened from the list); recording a transfer after the login has ended answers « Seul un responsable de
-  l’académie peut faire cela » instead of asking to log in; « Réglages de vente » answers « Non autorisé » to a site manager until it is
+  (Payload; right when opened from the list); « Réglages de vente » answers « Non autorisé » to a site manager until it is
   filled in; « Créer » in « Pages » saves an empty draft at once.
-- **Video for the PO:** 18 chapters in French, being recorded from `docs/guides/video-po.md`.
+- **Video for the PO:** recorded and reviewed, 18 chapters in French with subtitles, 29 min 36 (`docs/guides/video-po.md`). The files and the
+  recording tools are on the supervisor's laptop, not in the repository. The supervisor sends it to the PO.
 - GitHub environments (re-checked 2026-11-06): `production` has the supervisor as required reviewer and accepts `main`
   only; `recette` accepts `develop` only. Branch rules: none exist (see the handoff).
 - Docker Desktop starts only when the supervisor works on the project (supervisor, 2026-10-26): recette is offline
@@ -380,7 +381,11 @@ sample content.)
   more often than the limit allows one address (PR #114, `tests/e2e/test.ts`).
 - (recette check) — « 1er » in French dates, sample content command for the deploy agent (PR #115); a link stays inside its sentence in alerts.
 - (PO video) — Script of 18 chapters, about 40 minutes (`docs/guides/video-po.md`, PR #116), and a trial of 29 seconds kept outside the
-  repository. **Waiting for the supervisor:** style and voice.
+  repository.
+- (recette and video checks) — Fixes found on the way: endless redirect of the admin for an account without a site (PR #118), French dates in
+  the admin (PR #119), the buyer tells the participants the date and place (PR #120), message when the login has ended and « Heure » in
+  the calendar (PR #121), « Envoyer un nouveau lien » can be ticked (PR #122) and clears once saved (PR #123).
+- (PO video) — Recorded: real durations and corrected sentences in the script (PR #124).
 
 ## What exists now (so a new session does not have to rediscover it)
 - pnpm 11 workspace + Turborepo: `apps/web` (Next.js 16.3.8, App Router, `src/`), `packages/config`
