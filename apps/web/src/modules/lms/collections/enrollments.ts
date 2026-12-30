@@ -93,6 +93,8 @@ export const Enrollments: CollectionConfig = {
       type: "checkbox",
       virtual: true,
       admin: {
+        // Payload greys out a virtual field unless told otherwise, and this one is there to be ticked.
+        readOnly: false,
         condition: (data) => data.status === "invited" && data.id !== undefined,
         description: `Un lien fonctionne ${String(LINK_LIFETIME_DAYS)} jours. Le nouveau remplace l’ancien.`,
       },

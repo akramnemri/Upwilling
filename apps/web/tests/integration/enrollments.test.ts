@@ -681,6 +681,14 @@ describe("the personal link", () => {
     expect((await read(id)).status).toBe("invited");
   });
 
+  it("a manager can tick the box that sends a new link", () => {
+    // From the finished configuration: Payload greys out every virtual field that does not say otherwise.
+    const box = payload.collections.enrollments.config.flattenedFields.find(
+      ({ name }) => name === "resendLink",
+    );
+    expect(box?.admin).toMatchObject({ readOnly: false });
+  });
+
   it("stops after thirty days, at the end of the access, once withdrawn, or replaced", async () => {
     const { id } = await add(SEED_PUBLIC.email);
     const first = await linkFor(SEED_PUBLIC.email);
